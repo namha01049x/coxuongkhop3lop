@@ -1,0 +1,19 @@
+{
+  "name": "xuong-khop-campaign",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Bộ công cụ kiểm tra tự động (Linter, Formatter, Compliance Test) cho dự án Xương Khớp",
+  "scripts": {
+    "format": "prettier --write \"AGENTS.md\" \"tests/*.mjs\"",
+    "format:check": "prettier --check \"AGENTS.md\" \"tests/*.mjs\"",
+    "lint:html": "html-validate \"Qua_Tang_Zalo/*.html\"",
+    "lint:md": "markdownlint-cli2 \"AGENTS.md\" \"Project_Xuong_Khop.md\" \"Quy_Trinh_Du_An_Mau_Xuong_Khop.md\"",
+    "test:compliance": "node --test tests/compliance.test.mjs",
+    "check": "npm run format:check && npm run lint:html && npm run lint:md && npm run test:compliance"
+  },
+  "devDependencies": {
+    "html-validate": "^9.0.0",
+    "markdownlint-cli2": "^0.17.1",
+    "prettier": "^3.4.2"
+  }
+}
