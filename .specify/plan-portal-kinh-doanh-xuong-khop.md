@@ -62,7 +62,7 @@
    - *Cô lập tuyệt đối (Row-Level Ownership):* Mọi truy vấn khách hàng, Zalo Copilot, mục tiêu tài chính, affiliate leads, lịch sử AI đều khóa cứng theo `owner_member_id` lấy từ `HttpOnly Session` trên Server (chống sửa URL/ID xem trộm dữ liệu người khác).
    - *Ranh giới Tuyến trên & Leader (S1, S2):* Tuyến trên / Leader / Super Admin chỉ xem được **chỉ số tổng hợp & tiến độ KPI** (số bộ, PV, cấp bậc, số lượng khách dưới dạng con số, % hoàn thành chăm sóc, tiến độ 72h). Tuyệt đối không thấy danh sách SĐT khách, mục tiêu cá nhân hay đoạn chat riêng của tuyến dưới — **trừ khi** thành viên chủ động bấm *"Nhờ Leader Cứu Ca"* hoặc *"Lưu Ca Đỉnh"*.
    - *Nhật ký Hỏi AI & Sổ tay riêng (S3, S6):* Mọi câu hỏi với Second Brain AI lưu vào bảng riêng `ai_conversations` (kèm tìm kiếm FTS5) theo từng tài khoản; thành viên có thêm ngăn **"Sổ tay riêng của tôi"** trong Second Brain (`owner_member_id = A`) mà người khác không thấy.
-   - *Chống nhìn trộm & Quản trị sự cố (S4, S5):* Mặc định che 4 số giữa SĐT (`098****865`) trên danh sách (chỉ hiện khi bấm nút mở mắt); có nút **"Đăng xuất tất cả thiết bị"** (`token_version`), ghi `audit_logs`, và cơ chế Leader bàn giao lịch chăm sóc nếu thành viên nghỉ/bị khóa quá 30 ngày.
+   - *Chống nhìn trộm & Quản trị sự cố (S4, S5):* Mặc định che 4 số giữa SĐT (`098****865`) trên danh sách (chỉ hiện khi bấm nút mở mắt); có nút **"Đăng xuất tất cả thiết bị"** (`token_version`), ghi `audit_logs`, và cơ chế Leader bàn giao lịch chăm sóc nếu thành viên nghỉ/bị khóa quá **60 ngày**.
 
 ---
 
