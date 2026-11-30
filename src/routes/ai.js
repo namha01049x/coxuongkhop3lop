@@ -66,25 +66,43 @@ export async function handleAskAi(request, env) {
 
   const body = await request.json().catch(() => ({}));
   const question = String(body.question || '').trim();
+  const notebookMode = ['qa', 'summary', 'script'].includes(body.notebook_mode) ? body.notebook_mode : 'qa';
   if (!question) return jsonResponse({ error: 'Vui lòng nhập câu hỏi.' }, 400);
 
-  // Tầng 1 & Tầng 2: Tìm trong Second Brain nội bộ
+  const tier1Rules =
+    'QUY TẮC TẦNG 1 (BẮT BUỘC): Sản phẩm Herbalife là thực phẩm bảo vệ sức khỏe / dinh dưỡng bổ sung, KHÔNG phải thuốc chữa bệnh (cấm nói chữa khỏi, đặc trị, thay thế thuốc). Luôn bán đúng giá niêm yết. Trụ cột Xtra-Cal + Joint Support = 31.60 PV (~50.000đ/ngày).';
+  const modeInstr =
+    notebookMode === 'summary'
+      ? 'Hãy tóm tắt ngắn gọn thành 3 gạch đầu dòng dễ nhớ nhất.'
+      : notebookMode === 'script'
+        ? 'Hãy chuyển thành đoạn thoại tư vấn tự nhiên, ấm áp để thành viên đọc gửi thẳng cho khách hàng.'
+        : 'Hãy trả lời trực tiếp câu hỏi, trích dẫn rõ [Nguồn: Tên tài liệu] theo phong cách NotebookLM.';
+
+  // Tầng 1 & Tầng 2: Tìm trong Second Brain nội bộ (NotebookLM Grounded RAG)
   const docs = await searchBrainDocs(env.DB, user.id, question, '');
   let tierUsed = 2;
   let answerMd = '';
   let sources = [];
 
   if (docs.length > 0) {
-    const topDocs = docs.slice(0, 2);
+    const topDocs = docs.slice(0, 3);
     sources = topDocs.map((d) => ({ id: d.id, title: d.title, pillar: d.pillar }));
-    answerMd = `[Theo giáo trình nội bộ]\n${topDocs.map((d) => `**${d.title}**\n${d.content_md}`).join('\n\n')}`;
+    const contextText = topDocs.map((d) => `### [Nguồn: ${d.title}]\n${d.content_md}`).join('\n\n');
+    const sys = `${tier1Rules}\nBạn là trợ lý NotebookLM nội bộ. Chỉ tổng hợp dựa trên các TÀI LIỆU NỘI BỘ dưới đây, không bịa thêm số liệu ngoài tài liệu. ${modeInstr}`;
+    const geminiText = await callGeminiIfConfigured(
+      env,
+      sys,
+      `TÀI LIỆU NỘI BỘ:\n${contextText}\n\nCÂU HỎI CỦA THÀNH VIÊN: ${question}`
+    );
+    answerMd = geminiText
+      ? `[Theo giáo trình nội bộ • Gemini NotebookLM]\n${geminiText}`
+      : `[Theo giáo trình nội bộ]\n${topDocs.map((d) => `**${d.title}**\n${d.content_md}`).join('\n\n')}`;
   } else {
     tierUsed = 3;
-    const sys =
-      'Bạn là trợ lý dinh dưỡng cơ xương khớp Herbalife. TUYỆT ĐỐI không nói chữa khỏi/đặc trị/thay thế thuốc, không giảm giá phá giá. Trả lời ngắn gọn bằng tiếng Việt.';
+    const sys = `${tier1Rules}\nBạn là trợ lý dinh dưỡng cơ xương khớp Herbalife. ${modeInstr} Trả lời ngắn gọn bằng tiếng Việt.`;
     const geminiText = await callGeminiIfConfigured(env, sys, question);
     answerMd = geminiText
-      ? `[Kiến thức bổ trợ]\n${geminiText}`
+      ? `[Kiến thức bổ trợ • Gemini]\n${geminiText}`
       : `[Kiến thức bổ trợ]\nCâu hỏi "${question}" chưa có bài chuyên sâu trong giáo trình nội bộ. Gợi ý nguyên tắc chuẩn: luôn tư vấn theo 3 lớp (Xương Xtra-Cal + Sụn Joint Support = 31.60 PV + Đạm F1/Omega-3), giữ ngôn ngữ thực phẩm bảo vệ sức khỏe và nhấn mạnh kiên trì 30–90 ngày (~50.000đ/ngày).`;
 
     await env.DB.prepare(

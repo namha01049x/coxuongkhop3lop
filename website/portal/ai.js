@@ -127,7 +127,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     const q = document.getElementById('aiQuestion').value.trim();
     const { ok, data } = await apiJson('/api/ai/ask', {
       method: 'POST',
-      body: JSON.stringify({ question: q }),
+      body: JSON.stringify({
+        question: q,
+        notebook_mode: document.getElementById('notebookMode')?.value || 'qa',
+      }),
     });
     const box = document.getElementById('aiAnswerBox');
     if (!ok) {
@@ -137,7 +140,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     lastAiAsk = { question: q, tier_used: data.tier_used };
     document.getElementById('aiTierBadge').innerHTML =
-      `<span class="badge ${data.tier_used === 2 ? 'badge-green' : 'badge-yellow'}">Tầng ${data.tier_used}: ${data.tier_used === 2 ? 'Giáo trình nội bộ' : 'Kiến thức bổ trợ'}</span>`;
+      `<span class="badge ${data.tier_used === 2 ? 'badge-green' : 'badge-yellow'}">Tầng ${data.tier_used}: ${data.tier_used === 2 ? 'NotebookLM Giáo trình nội bộ' : 'Gemini Kiến thức bổ trợ'}</span>`;
+    const srcRow = document.getElementById('aiSourcesRow');
+    if (srcRow) {
+      srcRow.innerHTML = (data.sources || [])
+        .map((s) => `<span class="badge badge-blue">📄 ${escHtml(s.title)}</span>`)
+        .join('');
+    }
     box.className = 'status-box ok';
     box.textContent = data.answer_md;
     document.getElementById('aiFeedbackRow').style.display = 'flex';
