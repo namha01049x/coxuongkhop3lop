@@ -35,7 +35,7 @@ export async function getAuthUser(request, env) {
   const payload = await verifySession(token, secret);
   if (!payload || !payload.sub) return null;
   const member = await env.DB.prepare(
-    'SELECT id, full_name, phone, email, member_code, sponsor_code, sponsor_name, discount_tier, role, status, token_version, zalo_url, onboarding_step FROM members WHERE id = ?'
+    'SELECT id, full_name, phone, email, member_code, sponsor_code, sponsor_name, tree_path, discount_tier, role, status, token_version, zalo_url, onboarding_step FROM members WHERE id = ?'
   )
     .bind(payload.sub)
     .first();
@@ -87,18 +87,21 @@ export async function handleRegister(request, env) {
 
   // Kiểm tra người bảo trợ đã có tài khoản active trên hệ thống chưa
   const sponsor = await env.DB.prepare(
-    'SELECT id, full_name, member_code, status FROM members WHERE member_code = ? AND status = ?'
+    'SELECT id, full_name, member_code, tree_path, status FROM members WHERE member_code = ? AND status = ?'
   )
     .bind(effectiveSponsorCode, 'active')
     .first();
 
   const initialStatus = sponsor ? 'pending_sponsor' : 'pending_leader';
+  const treePath = sponsor
+    ? `${sponsor.tree_path}${memberCode}/`
+    : `/${effectiveSponsorCode}/${memberCode}/`;
   const passwordHash = await hashPassword(password);
   const maskedPhone = maskPhone(phone);
 
   const res = await env.DB.prepare(
-    `INSERT INTO members (full_name, phone, phone_hash, email, member_code, sponsor_code, sponsor_name, discount_tier, role, status, zalo_url, password_hash)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'member', ?, ?, ?)`
+    `INSERT INTO members (full_name, phone, phone_hash, email, member_code, sponsor_code, sponsor_name, tree_path, discount_tier, role, status, zalo_url, password_hash)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'member', ?, ?, ?)`
   )
     .bind(
       fullName,
@@ -108,6 +111,7 @@ export async function handleRegister(request, env) {
       memberCode,
       effectiveSponsorCode,
       sponsorName || (sponsor ? sponsor.full_name : ''),
+      treePath,
       discountTier,
       initialStatus,
       zaloUrl,

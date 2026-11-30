@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS members (
   member_code TEXT NOT NULL UNIQUE,
   sponsor_code TEXT NOT NULL,
   sponsor_name TEXT NOT NULL DEFAULT '',
+  tree_path TEXT NOT NULL DEFAULT '/',
   discount_tier INTEGER NOT NULL DEFAULT 25 CHECK (discount_tier IN (25, 35, 42, 50)),
   role TEXT NOT NULL DEFAULT 'member' CHECK (role IN ('member', 'sponsor', 'leader', 'super_admin')),
   status TEXT NOT NULL DEFAULT 'pending_sponsor' CHECK (status IN ('pending_sponsor', 'pending_leader', 'active', 'suspended', 'rejected')),
@@ -22,6 +23,7 @@ CREATE TABLE IF NOT EXISTS members (
 
 CREATE INDEX IF NOT EXISTS idx_members_sponsor_code ON members(sponsor_code);
 CREATE INDEX IF NOT EXISTS idx_members_status ON members(status);
+CREATE INDEX IF NOT EXISTS idx_members_tree_path ON members(tree_path);
 
 -- Cây tuyến dưới gốc từ Project_Xuong_Khop.md để đối chiếu gợi ý khi đăng ký
 CREATE TABLE IF NOT EXISTS member_directory_seed (

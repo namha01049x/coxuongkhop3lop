@@ -60,9 +60,15 @@
    - `/portal` là **PWA (cài như App lên màn hình chính)**, thiết kế tối giản theo triết lý *"ít gõ chữ nhất"*, có **Onboarding 72 giờ đầu**, **Lịch nhắc chăm sóc tái mua Ngày 1–3–7–15–25**, **Bộ kiểm tra bài viết tuân thủ**, và **Radar Cấp bậc/VP + Điểm nghẽn đội nhóm** cho Leader.
 8. **Bảo mật, Cô lập Dữ liệu Đa người dùng & Phân quyền Phân cấp (S1–S6):**
    - *Cô lập tuyệt đối (Row-Level Ownership):* Mọi truy vấn khách hàng, Zalo Copilot, mục tiêu tài chính, affiliate leads, lịch sử AI đều khóa cứng theo `owner_member_id` lấy từ `HttpOnly Session` trên Server (chống sửa URL/ID xem trộm dữ liệu người khác).
-   - *Ranh giới Tuyến trên & Leader (S1, S2):* Tuyến trên / Leader / Super Admin chỉ xem được **chỉ số tổng hợp & tiến độ KPI** (số bộ, PV, cấp bậc, số lượng khách dưới dạng con số, % hoàn thành chăm sóc, tiến độ 72h). Tuyệt đối không thấy danh sách SĐT khách, mục tiêu cá nhân hay đoạn chat riêng của tuyến dưới — **trừ khi** thành viên chủ động bấm *"Nhờ Leader Cứu Ca"* hoặc *"Lưu Ca Đỉnh"*.
+   - *Ranh giới Tuyến trên, Leader & Khóa Cây Con Một Chiều (`tree_path` — S1, S2):*
+     - **Khóa một chiều từ trên xuống (`tree_path LIKE currentUser.tree_path || '%'`):** Mọi tài khoản (Thành viên, Bảo trợ, Leader nhánh, bạn `VA01089766`, hay Bảo trợ tuyến trên của bạn) **chỉ xem được từ mình đổ xuống** — tuyệt đối không nhìn ngược lên tuyến trên và không nhìn ngang sang nhánh khác (Leader nhánh A chỉ thấy nhánh dưới A, không thấy số liệu của bạn hay nhánh B).
+     - **Chỉ số được phép xem:** Ngay trong nhánh đổ xuống của mình, cũng chỉ thấy **chỉ số tổng hợp & tiến độ KPI** (số bộ, PV, cấp bậc, số lượng khách dưới dạng con số, % hoàn thành chăm sóc, tiến độ 72h) và duyệt thành viên thuộc nhánh đó. Tuyệt đối không thấy danh sách SĐT khách, mục tiêu cá nhân hay đoạn chat riêng — **trừ khi** thành viên chủ động bấm *"Nhờ Leader Cứu Ca"* hoặc *"Lưu Ca Đỉnh"*.
    - *Nhật ký Hỏi AI & Sổ tay riêng (S3, S6):* Mọi câu hỏi với Second Brain AI lưu vào bảng riêng `ai_conversations` (kèm tìm kiếm FTS5) theo từng tài khoản; thành viên có thêm ngăn **"Sổ tay riêng của tôi"** trong Second Brain (`owner_member_id = A`) mà người khác không thấy.
    - *Chống nhìn trộm & Quản trị sự cố (S4, S5):* Mặc định che 4 số giữa SĐT (`098****865`) trên danh sách (chỉ hiện khi bấm nút mở mắt); có nút **"Đăng xuất tất cả thiết bị"** (`token_version`), ghi `audit_logs`, và cơ chế Leader bàn giao lịch chăm sóc nếu thành viên nghỉ/bị khóa quá **60 ngày**.
+   - *Chống nhảy nhánh & Khóa cây bất biến (S7):* Sau khi duyệt lớp 2 (`active`), `sponsor_code` và `tree_path` bị khóa cứng; chỉ Super Admin (`VA01089766`) mới có quyền điều chỉnh nếu có sai sót và bắt buộc ghi `audit_logs`.
+   - *Xóa sạch Cache khi dùng chung thiết bị (S8):* Khi đăng xuất hoặc đổi tài khoản trên cùng 1 điện thoại/iPad, xóa sạch `localStorage`, `sessionStorage` và PWA Cache của người trước.
+   - *Tách Cache AI & Giới hạn Quota (S9):* Không bao giờ dùng chung cache AI cho dữ liệu Zalo Copilot / khách hàng riêng; áp dụng giới hạn lượt AI/ngày theo từng `member_id` chống cào dữ liệu hoặc cháy API Key.
+   - *Thu hồi quyền Leader & Giới hạn Ca Cứu hộ (S10):* Super Admin thu hồi quyền Leader tức thì (tăng `token_version`); ca bấm *"Nhờ Leader Cứu Ca"* chỉ hiển thị cho đúng Leader trực tiếp trên `tree_path` của thành viên đó và cho phép thành viên bấm *"Đóng chia sẻ"* sau khi xong.
 
 ---
 
@@ -83,7 +89,7 @@
 - `/api/*` (Cloudflare Worker Functions): Auth, Approvals, Affiliate Attribution, Customers, AI Endpoints, Orders/Leaderboard.
 
 ### 2.2. Thiết kế Bảng Dữ liệu (Cloudflare D1)
-1. `members`: `id`, `full_name`, `phone`, `email`, `member_code` (unique), `sponsor_code`, `sponsor_name`, `discount_tier` (25/35/42/50), `role` (`member` | `sponsor` | `leader` | `super_admin`), `status` (`pending_sponsor` | `pending_leader` | `active` | `suspended`), `token_version`, `zalo_url`, `password_hash`, `created_at`.
+1. `members`: `id`, `full_name`, `phone`, `email`, `member_code` (unique), `sponsor_code`, `sponsor_name`, `tree_path` (Materialized Path khóa cây con một chiều), `discount_tier` (25/35/42/50), `role` (`member` | `sponsor` | `leader` | `super_admin`), `status` (`pending_sponsor` | `pending_leader` | `active` | `suspended`), `token_version`, `zalo_url`, `password_hash`, `created_at`.
 2. `approval_logs`: `id`, `member_id`, `tier` (1 | 2), `approver_id`, `action` (`approved` | `rejected`), `note`, `created_at`.
 3. `affiliate_attributions`: `id`, `visitor_token`, `soft_fingerprint`, `phone_hash`, `phone_masked`, `owner_member_id`, `locked_until` (90 ngày), `notified_d83`, `notified_d87`, `last_care_at`, `status` (`locked` | `converted` | `expired`), `created_at`.
 4. `customers`: `id`, `owner_member_id`, `name`, `phone_hash`, `phone_masked`, `joint_issue`, `health_notes`, `living_profile_json`, `lead_temp` (`cold` | `warm` | `hot`), `tone_segment` (`women_35_55` | `elderly` | `for_parents`), `stage`, `next_care_date`, `converted_until`, `created_at`.
