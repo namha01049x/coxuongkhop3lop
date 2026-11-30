@@ -35,11 +35,12 @@ export async function getAuthUser(request, env) {
   const payload = await verifySession(token, secret);
   if (!payload || !payload.sub) return null;
   const member = await env.DB.prepare(
-    'SELECT id, full_name, phone, email, member_code, sponsor_code, sponsor_name, discount_tier, role, status, zalo_url, onboarding_step FROM members WHERE id = ?'
+    'SELECT id, full_name, phone, email, member_code, sponsor_code, sponsor_name, discount_tier, role, status, token_version, zalo_url, onboarding_step FROM members WHERE id = ?'
   )
     .bind(payload.sub)
     .first();
   if (!member || member.status !== 'active') return null;
+  if (payload.tv !== undefined && payload.tv !== member.token_version) return null;
   return member;
 }
 
@@ -206,7 +207,10 @@ export async function handleLogin(request, env) {
   }
 
   const secret = env.SESSION_SECRET || 'dev-local-secret-change-in-prod';
-  const token = await signSession({ sub: member.id, role: member.role, code: member.member_code }, secret);
+  const token = await signSession(
+    { sub: member.id, role: member.role, code: member.member_code, tv: member.token_version },
+    secret
+  );
   const isHttps = new URL(request.url).protocol === 'https:';
   const cookie = `${COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; Path=/; Max-Age=${60 * 60 * 24 * 30}; SameSite=Lax${isHttps ? '; Secure' : ''}`;
 

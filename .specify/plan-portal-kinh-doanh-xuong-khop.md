@@ -58,6 +58,11 @@
 7. **Tách lớp Công khai vs Nội bộ & Trải nghiệm Mobile (Q11 + Bổ sung):**
    - `/` giữ nguyên ngôn ngữ trung lập, tuân thủ `AGENTS.md`.
    - `/portal` là **PWA (cài như App lên màn hình chính)**, thiết kế tối giản theo triết lý *"ít gõ chữ nhất"*, có **Onboarding 72 giờ đầu**, **Lịch nhắc chăm sóc tái mua Ngày 1–3–7–15–25**, **Bộ kiểm tra bài viết tuân thủ**, và **Radar Cấp bậc/VP + Điểm nghẽn đội nhóm** cho Leader.
+8. **Bảo mật, Cô lập Dữ liệu Đa người dùng & Phân quyền Phân cấp (S1–S6):**
+   - *Cô lập tuyệt đối (Row-Level Ownership):* Mọi truy vấn khách hàng, Zalo Copilot, mục tiêu tài chính, affiliate leads, lịch sử AI đều khóa cứng theo `owner_member_id` lấy từ `HttpOnly Session` trên Server (chống sửa URL/ID xem trộm dữ liệu người khác).
+   - *Ranh giới Tuyến trên & Leader (S1, S2):* Tuyến trên / Leader / Super Admin chỉ xem được **chỉ số tổng hợp & tiến độ KPI** (số bộ, PV, cấp bậc, số lượng khách dưới dạng con số, % hoàn thành chăm sóc, tiến độ 72h). Tuyệt đối không thấy danh sách SĐT khách, mục tiêu cá nhân hay đoạn chat riêng của tuyến dưới — **trừ khi** thành viên chủ động bấm *"Nhờ Leader Cứu Ca"* hoặc *"Lưu Ca Đỉnh"*.
+   - *Nhật ký Hỏi AI & Sổ tay riêng (S3, S6):* Mọi câu hỏi với Second Brain AI lưu vào bảng riêng `ai_conversations` (kèm tìm kiếm FTS5) theo từng tài khoản; thành viên có thêm ngăn **"Sổ tay riêng của tôi"** trong Second Brain (`owner_member_id = A`) mà người khác không thấy.
+   - *Chống nhìn trộm & Quản trị sự cố (S4, S5):* Mặc định che 4 số giữa SĐT (`098****865`) trên danh sách (chỉ hiện khi bấm nút mở mắt); có nút **"Đăng xuất tất cả thiết bị"** (`token_version`), ghi `audit_logs`, và cơ chế Leader bàn giao lịch chăm sóc nếu thành viên nghỉ/bị khóa quá 30 ngày.
 
 ---
 
@@ -78,17 +83,19 @@
 - `/api/*` (Cloudflare Worker Functions): Auth, Approvals, Affiliate Attribution, Customers, AI Endpoints, Orders/Leaderboard.
 
 ### 2.2. Thiết kế Bảng Dữ liệu (Cloudflare D1)
-1. `members`: `id`, `full_name`, `phone`, `email`, `member_code` (unique), `sponsor_code`, `sponsor_name`, `discount_tier` (25/35/42/50), `role` (`member` | `sponsor` | `leader` | `super_admin`), `status` (`pending_sponsor` | `pending_leader` | `active` | `suspended`), `zalo_url`, `password_hash`, `created_at`.
+1. `members`: `id`, `full_name`, `phone`, `email`, `member_code` (unique), `sponsor_code`, `sponsor_name`, `discount_tier` (25/35/42/50), `role` (`member` | `sponsor` | `leader` | `super_admin`), `status` (`pending_sponsor` | `pending_leader` | `active` | `suspended`), `token_version`, `zalo_url`, `password_hash`, `created_at`.
 2. `approval_logs`: `id`, `member_id`, `tier` (1 | 2), `approver_id`, `action` (`approved` | `rejected`), `note`, `created_at`.
 3. `affiliate_attributions`: `id`, `visitor_token`, `soft_fingerprint`, `phone_hash`, `phone_masked`, `owner_member_id`, `locked_until` (90 ngày), `notified_d83`, `notified_d87`, `last_care_at`, `status` (`locked` | `converted` | `expired`), `created_at`.
 4. `customers`: `id`, `owner_member_id`, `name`, `phone_hash`, `phone_masked`, `joint_issue`, `health_notes`, `living_profile_json`, `lead_temp` (`cold` | `warm` | `hot`), `tone_segment` (`women_35_55` | `elderly` | `for_parents`), `stage`, `next_care_date`, `converted_until`, `created_at`.
 5. `customer_interactions`: `id`, `customer_id`, `channel` (`zalo` | `call` | `note`), `raw_input`, `ai_suggestion`, `created_at`.
 6. `orders_and_care`: `id`, `owner_member_id`, `customer_id`, `bundle_type` (`combo_2` | `combo_3`), `quantity`, `pv_total`, `order_code`, `proof_url`, `month_key`, `status` (`pending_leader` | `approved`), `care_steps_json`, `created_at`.
-7. `second_brain_docs`: `id`, `pillar` (`nutrition` | `consultation` | `care_process` | `sales_objection`), `title`, `content_md`, `source_type` (`text` | `pdf` | `voice`), `version`, `is_active`, `is_locked_source`, `updated_at` (kèm bảng ảo `second_brain_fts` FTS5).
-8. `knowledge_gaps`: `id`, `question`, `asked_by_member_id`, `ai_tier_used`, `status` (`open` | `resolved`), `created_at` (và `ai_feedback` 👍/👎).
-9. `content_scripts`: `id`, `category`, `title`, `body_text`, `updated_at`.
-10. `leaderboard_rewards`: `month_key`, `reward_top1`, `reward_top2`, `reward_top3`, `updated_by`.
-11. `notifications`: `id`, `member_id`, `type` (`approval` | `expiry_warning` | `expired_90d` | `care_reminder`), `title`, `body`, `is_read`, `created_at`.
+7. `second_brain_docs`: `id`, `owner_member_id` (NULL = kho chung hệ thống, `> 0` = sổ tay riêng của thành viên), `pillar` (`nutrition` | `consultation` | `care_process` | `sales_objection` | `personal_note`), `title`, `content_md`, `source_type` (`text` | `pdf` | `voice`), `version`, `is_active`, `is_locked_source`, `updated_at` (kèm bảng ảo `second_brain_fts` FTS5).
+8. `ai_conversations`: `id`, `owner_member_id`, `question`, `answer_md`, `tier_used`, `created_at` (kèm `ai_conversations_fts` FTS5 để thành viên tìm lại mọi câu đã hỏi AI).
+9. `knowledge_gaps`: `id`, `question`, `asked_by_member_id`, `ai_tier_used`, `status` (`open` | `resolved`), `created_at` (và `ai_feedback` 👍/👎).
+10. `content_scripts`: `id`, `category`, `title`, `body_text`, `updated_at`.
+11. `leaderboard_rewards`: `month_key`, `reward_top1`, `reward_top2`, `reward_top3`, `updated_by`.
+12. `notifications`: `id`, `member_id`, `type` (`approval` | `expiry_warning` | `expired_90d` | `care_reminder`), `title`, `body`, `is_read`, `created_at`.
+13. `audit_logs`: `id`, `actor_member_id`, `action`, `target_type`, `target_id`, `meta_json`, `created_at`.
 
 ---
 

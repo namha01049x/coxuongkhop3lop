@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS members (
   status TEXT NOT NULL DEFAULT 'pending_sponsor' CHECK (status IN ('pending_sponsor', 'pending_leader', 'active', 'suspended', 'rejected')),
   zalo_url TEXT NOT NULL DEFAULT '',
   password_hash TEXT NOT NULL,
+  token_version INTEGER NOT NULL DEFAULT 1,
   onboarding_step INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -73,6 +74,9 @@ CREATE TABLE IF NOT EXISTS customers (
   phone_masked TEXT NOT NULL,
   joint_issue TEXT NOT NULL DEFAULT '',
   health_notes TEXT NOT NULL DEFAULT '',
+  living_profile_json TEXT NOT NULL DEFAULT '{}',
+  lead_temp TEXT NOT NULL DEFAULT 'cold' CHECK (lead_temp IN ('cold', 'warm', 'hot')),
+  tone_segment TEXT NOT NULL DEFAULT 'women_35_55' CHECK (tone_segment IN ('women_35_55', 'elderly', 'for_parents')),
   stage TEXT NOT NULL DEFAULT 'lead' CHECK (stage IN ('lead', 'consulting', 'converted', 'inactive')),
   is_pre_launch_claim INTEGER NOT NULL DEFAULT 0,
   claim_status TEXT NOT NULL DEFAULT 'approved' CHECK (claim_status IN ('pending_leader', 'approved', 'rejected')),
@@ -118,7 +122,8 @@ CREATE INDEX IF NOT EXISTS idx_orders_month_status ON orders_and_care(month_key,
 
 CREATE TABLE IF NOT EXISTS second_brain_docs (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  pillar TEXT NOT NULL CHECK (pillar IN ('nutrition', 'consultation', 'care_process', 'sales_objection')),
+  owner_member_id INTEGER,
+  pillar TEXT NOT NULL CHECK (pillar IN ('nutrition', 'consultation', 'care_process', 'sales_objection', 'personal_note')),
   title TEXT NOT NULL,
   content_md TEXT NOT NULL,
   source_type TEXT NOT NULL DEFAULT 'text' CHECK (source_type IN ('text', 'pdf', 'voice')),
@@ -127,6 +132,39 @@ CREATE TABLE IF NOT EXISTS second_brain_docs (
   is_locked_source INTEGER NOT NULL DEFAULT 0,
   updated_by INTEGER,
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS ai_conversations (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  owner_member_id INTEGER NOT NULL,
+  question TEXT NOT NULL,
+  answer_md TEXT NOT NULL,
+  tier_used INTEGER NOT NULL DEFAULT 2,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (owner_member_id) REFERENCES members(id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_ai_conv_owner ON ai_conversations(owner_member_id, created_at);
+
+CREATE VIRTUAL TABLE IF NOT EXISTS ai_conversations_fts USING fts5(
+  question,
+  answer_md,
+  content='ai_conversations',
+  content_rowid='id'
+);
+
+CREATE TRIGGER IF NOT EXISTS ai_conv_ai AFTER INSERT ON ai_conversations BEGIN
+  INSERT INTO ai_conversations_fts(rowid, question, answer_md) VALUES (new.id, new.question, new.answer_md);
+END;
+
+CREATE TABLE IF NOT EXISTS audit_logs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  actor_member_id INTEGER,
+  action TEXT NOT NULL,
+  target_type TEXT NOT NULL DEFAULT '',
+  target_id TEXT NOT NULL DEFAULT '',
+  meta_json TEXT NOT NULL DEFAULT '{}',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
 CREATE VIRTUAL TABLE IF NOT EXISTS second_brain_fts USING fts5(
