@@ -11,10 +11,14 @@
    - *Lớp 1:* Người bảo trợ vào web bấm Duyệt (nếu người bảo trợ chưa kích hoạt web thì tự động chuyển lên Leader chỉ định).
    - *Lớp 2:* Nhóm Leader được Super Admin chỉ định duyệt lần cuối mới mở khóa vào hệ thống.
 2. **Thông báo duyệt (Q2):** Giai đoạn 1 gửi thông báo tức thì qua Email / Telegram Webhook + nút **"Copy thông báo gửi Zalo 1 chạm"**; chừa sẵn cổng webhook tích hợp Zalo OA/ZNS.
-3. **Affiliate & Chống tranh chấp 90 ngày (Q4, Q5):**
+3. **Affiliate & Chống tranh chấp 90 ngày trên Server D1 (Q4, Q5 + Khóa 3 tầng & Cron Thông báo):**
    - Mỗi thành viên có link riêng (`?ref=<member_code>`).
-   - Áp dụng **First-Click Lock 90 ngày** trên cả trình duyệt (cookie/localStorage) và **Khóa theo SĐT trên Server Database** (chống khách đổi máy/xóa cookie).
-   - Sau 90 ngày nếu khách chưa chuyển đổi thành khách hàng/thành viên (và không có gia hạn chăm sóc hợp lệ), nhãn cũ tự hủy để thành viên mới tiếp nhận minh bạch.
+   - **Tầng 1 (Ngay khi bấm link — chưa nhập SĐT):** Server Worker cấp `visitor_token` + `HttpOnly Cookie` 90 ngày, ghi ngay vào D1 (`affiliate_attributions`) kèm `Soft Fingerprint` (`ip_hash + device_signature` 24h để nối cầu app Zalo → Safari/Chrome), đồng thời **định tuyến nút Zalo công khai về đúng Zalo cá nhân của thành viên đó** (`zalo_url`).
+   - **Tầng 2 (Khi khách nhập SĐT):** Nâng cấp khóa cứng theo `phone_hash` trên Server D1 (90 ngày, chống đổi thiết bị / xóa cookie). Áp dụng **First-Click Lock 90 ngày** — không cho link sau ghi đè trong thời hạn khóa.
+   - **Đếm ngược 90 ngày & Thông báo tự động (Cron Trigger 08:00 sáng mỗi ngày):**
+     - Giao diện `/portal/customers` hiển thị huy hiệu đếm ngược theo màu (🟢 15–90 ngày / 🟡 4–14 ngày / 🔴 1–3 ngày).
+     - **Mốc còn 7 ngày (Ngày 83) & 3 ngày (Ngày 87):** Bật chuông thông báo đỏ trên Portal + gửi Email/Telegram nhắc chăm sóc hoặc gia hạn.
+     - **Mốc Ngày 90 (chưa chuyển đổi/gia hạn):** Tự động chuyển `locked` → `expired`, gửi thông báo kết thúc 90 ngày cho thành viên cũ và ghi log minh bạch chống tranh chấp.
    - Có công cụ **"Tra cứu trùng SĐT khách"** cho thành viên kiểm tra trước khi chăm.
 4. **Second Brain AI & Zalo Copilot (Q6, Q8):**
    - Dùng **Cloudflare Workers + D1 + R2 + Gemini API**.
@@ -51,28 +55,29 @@
 ### 2.2. Thiết kế Bảng Dữ liệu (Cloudflare D1)
 1. `members`: `id`, `full_name`, `phone`, `email`, `member_code` (unique), `sponsor_code`, `sponsor_name`, `discount_tier` (25/35/42/50), `role` (`member` | `sponsor` | `leader` | `super_admin`), `status` (`pending_sponsor` | `pending_leader` | `active` | `suspended`), `zalo_url`, `password_hash`, `created_at`.
 2. `approval_logs`: `id`, `member_id`, `tier` (1 | 2), `approver_id`, `action` (`approved` | `rejected`), `note`, `created_at`.
-3. `affiliate_attributions`: `id`, `visitor_token`, `phone_hash`, `phone_masked`, `owner_member_id`, `locked_until` (90 ngày), `last_care_at`, `status` (`locked` | `converted` | `expired`), `created_at`.
+3. `affiliate_attributions`: `id`, `visitor_token`, `soft_fingerprint`, `phone_hash`, `phone_masked`, `owner_member_id`, `locked_until` (90 ngày), `notified_d83`, `notified_d87`, `last_care_at`, `status` (`locked` | `converted` | `expired`), `created_at`.
 4. `customers`: `id`, `owner_member_id`, `name`, `phone_hash`, `phone_masked`, `joint_issue`, `health_notes`, `stage`, `next_care_date`, `created_at`.
 5. `customer_interactions`: `id`, `customer_id`, `channel` (`zalo` | `call` | `note`), `raw_input`, `ai_suggestion`, `created_at`.
 6. `orders_and_care`: `id`, `owner_member_id`, `customer_id`, `bundle_type` (`combo_2` | `combo_3`), `quantity`, `pv_total`, `month_key`, `status` (`pending_leader` | `approved`), `care_steps_json`, `created_at`.
 7. `second_brain_docs`: `id`, `category`, `title`, `content_md`, `is_locked_source`, `updated_at`.
 8. `content_scripts`: `id`, `category`, `title`, `body_text`, `updated_at`.
 9. `leaderboard_rewards`: `month_key`, `reward_top1`, `reward_top2`, `reward_top3`, `updated_by`.
+10. `notifications`: `id`, `member_id`, `type` (`approval` | `expiry_warning` | `expired_90d` | `care_reminder`), `title`, `body`, `is_read`, `created_at`.
 
 ---
 
 ## 3. Lộ trình Triển khai Từng Giai đoạn (Phased Roadmap)
 
 ### Giai đoạn 0 — Hạ tầng Cloudflare Worker + D1 + Auth Nền tảng
-- [ ] Chuyển cấu hình `wrangler.jsonc` từ static-only sang Worker + Assets (`main: "src/worker.js"`, binding `DB` D1, `ASSETS_BUCKET` R2, secret `GEMINI_API_KEY`, `SESSION_SECRET`).
-- [ ] Tạo `migrations/0001_init.sql` cho 9 bảng D1 + file seed từ `Project_Xuong_Khop.md` (Super Admin `VA01089766` + cây tuyến dưới + bảng giá/PV chuẩn).
+- [ ] Chuyển cấu hình `wrangler.jsonc` từ static-only sang Worker + Assets (`main: "src/worker.js"`, binding `DB` D1, `ASSETS_BUCKET` R2, Cron Trigger `0 1 * * *` lúc 08:00 sáng VN, secret `GEMINI_API_KEY`, `SESSION_SECRET`).
+- [ ] Tạo `migrations/0001_init.sql` cho 10 bảng D1 + file seed từ `Project_Xuong_Khop.md` (Super Admin `VA01089766` + cây tuyến dưới + bảng giá/PV chuẩn).
 - [ ] Xây dựng Auth API (`/api/auth/register`, `/api/auth/login`, `/api/auth/logout`, `/api/auth/me`) với session cookie `HttpOnly; Secure; SameSite=Lax`.
 
 ### Giai đoạn 1 — Cổng Đăng ký 2 Lớp, PWA & Affiliate 90 Ngày
 - [ ] Giao diện `/portal/register` và `/portal/login` + PWA (`manifest.webmanifest`, icon, giữ phiên đăng nhập).
 - [ ] Luồng duyệt 2 lớp (`/api/approvals/*`): Thông báo Email/Telegram webhook + nút copy tin nhắn báo Zalo cho Người bảo trợ & Leader.
-- [ ] Nâng cấp trang công khai `/` (`website/script.js`): Đọc `?ref=`, lưu `localStorage` + cookie 90 ngày, gắn vào nút Zalo và Form `#lien-he`, đồng bộ `POST /api/affiliate/track` lên D1 để khóa theo SĐT 90 ngày.
-- [ ] Công cụ **"Tra cứu trùng SĐT khách"** trong `/portal/customers`.
+- [ ] Nâng cấp trang công khai `/` (`website/script.js` + Worker): Cấp `visitor_token` (`HttpOnly Cookie` 90 ngày) + `Soft Fingerprint` 24h ngay khi bấm `?ref=`, định tuyến nút Zalo sang Zalo riêng của thành viên, đồng bộ `POST /api/affiliate/track` lên D1 để khóa theo `phone_hash` 90 ngày.
+- [ ] Cron Job 08:00 sáng quét mốc ngày 83, ngày 87 & ngày 90 + chuông thông báo trên Portal + công cụ **"Tra cứu trùng SĐT khách"** và huy hiệu đếm ngược màu trong `/portal/customers`.
 
 ### Giai đoạn 2 — Máy tính KPI 50 Triệu, Bảng vàng Top 10, Kịch bản & Kho Ảnh
 - [ ] **Máy tính Mục tiêu Tài chính (`/portal/goals`):** Thanh trượt 10–200 triệu, chọn cấp bậc 25/35/42/50%, chia tỷ lệ bán lẻ/bán sỉ, tính ngược ra số bộ, số khách hàng, số khách tiềm năng, lời mời/SĐT/tin nhắn mỗi ngày.
