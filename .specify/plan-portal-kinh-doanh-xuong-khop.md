@@ -37,7 +37,13 @@
      - *Tầng 2 (Kho tri thức nội bộ do Leader nạp — 4 ngăn):* (1) *Dinh dưỡng & Cơ chế Xương Khớp*, (2) *Tình huống Tư vấn & Bệnh nền*, (3) *Quy trình Chăm sóc 1–3–7–15–25*, (4) *Kỹ năng Bán hàng & Xử lý Từ chối*. Thành viên có thể vào đọc/lấy tài liệu trực tiếp hoặc hỏi AI (`[Theo giáo trình nội bộ]`).
      - *Tầng 3 (Tri thức mở rộng):* Khi Tầng 2 chưa viết chi tiết, AI tổng hợp kiến thức phổ thông chuẩn xác từ bên ngoài, gắn nhãn `[Kiến thức bổ trợ]` và đi qua Bộ lọc Tuân thủ.
    - **Quản trị & Nạp tri thức thông minh:** Hỗ trợ dán text / upload `.md`, `.txt`, `.pdf` / nói giọng nói (Voice-to-Second-Brain), quản lý phiên bản (`version` + `is_active`), **Vòng lặp Khoảng trống tri thức (Knowledge Gap Radar)** tự gom các câu hỏi chưa có trong Tầng 2 gửi Leader bổ sung, và nút phản hồi 👍 / 👎.
-   - **Zalo Copilot:** Giao diện 2 cột (Hồ sơ khách bên trái + Khung dán tin nhắn Zalo bên phải). Nhấn Enter → AI đọc toàn bộ lịch sử khách đó + Second Brain 3 tầng → trả câu tư vấn chuẩn và tự động lưu nhật ký.
+   - **Zalo Copilot (Đầu ra 4 lớp WOW & Bánh đà tự học):** Giao diện 2 cột (Hồ sơ khách bên trái + Khung dán tin nhắn Zalo bên phải). Nhấn Enter → AI đọc toàn bộ lịch sử khách đó + Second Brain 3 tầng → xuất câu trả lời chuẩn **4 lớp WOW** (*Đọc vị tâm lý → Chiến lược 3 bước → 2–3 mẫu tin nhắn Copy & Gửi ngay → Đèn cảnh báo tuân thủ/bệnh nền*) và tự nén **Hồ sơ Sống 5 dòng** cho từng khách hàng.
+   - **5 Cơ chế Self-Learning giúp Second Brain tự lớn lên:**
+     1. *Định dạng 4 lớp WOW* ở mọi câu trả lời tư vấn.
+     2. *Lưu Ca Đỉnh (Winning Case Capture):* Thành viên bấm lưu ca xử lý hay/chốt đơn → Leader duyệt 1 chạm → ẩn danh và nạp thành Case Study Tầng 2 cho cả đội.
+     3. *Bác sĩ Cấp cứu Ca Bị Bơ (Deal Doctor):* Dán đoạn chat bị khách xem không trả lời → AI chỉ rõ sai từ câu nào và viết tin nhắn phá băng.
+     4. *Bản tin Giải phẫu Tuần (Pattern Mining):* Cuối tuần Cron Job tổng hợp Top câu từ chối, mẫu câu chốt hiệu quả nhất và câu hỏi mới chưa có trong giáo trình.
+     5. *Phòng Tập Khách Ảo (AI Roleplay):* Thành viên mới tập tư vấn với khách hàng giả lập và được AI chấm điểm, sửa câu chữ trước khi nhắn khách thật.
 5. **Live Call Copilot (Q7 & Giới hạn iOS/Android):**
    - Nút **"Bật Trợ lý Cuộc gọi"** thu âm loa ngoài qua Web Audio + Streaming STT/Gemini, hiển thị hội thoại và thẻ gợi ý trả lời to, rõ theo thời gian thực.
    - Có sẵn **nút tình huống nhanh 1 chạm** phòng trường hợp thành viên dùng chung 1 điện thoại (iOS/Android khóa micro trình duyệt khi gọi).
@@ -102,11 +108,12 @@
 ### Giai đoạn 3 — Second Brain AI (3 Tầng), Zalo Copilot & Nhắc Chăm Sóc 1-3-7-15-25
 - [ ] **Kho tri thức Second Brain 4 ngăn (`/portal/brain` & `/portal/ai`):** Thành viên duyệt/lấy tài liệu theo 4 ngăn; Leader nạp/cập nhật bài mới qua Text, Upload file hoặc Voice-to-Second-Brain kèm `version` + `is_active`.
 - [ ] **AI Tháp ưu tiên 3 tầng:** Khóa cứng Tầng 1 (`Project_Xuong_Khop.md` + Từ cấm) → Tìm kiếm FTS5 Tầng 2 (`[Theo giáo trình nội bộ]`) → Tổng hợp Tầng 3 (`[Kiến thức bổ trợ]`) + Vòng lặp **Knowledge Gap Radar** + nút 👍/👎.
-- [ ] **Zalo Copilot:** Chọn/tạo nhanh hồ sơ khách → Dán đoạn chat Zalo + Enter → AI đọc toàn bộ lịch sử khách đó + Second Brain → xuất câu trả lời chuẩn và lưu vào `customer_interactions`.
+- [ ] **Zalo Copilot (4 lớp WOW + Hồ sơ Sống + Deal Doctor):** Chọn/tạo nhanh hồ sơ khách → Dán đoạn chat Zalo + Enter → AI đọc toàn bộ lịch sử khách đó + Second Brain → xuất câu trả lời 4 lớp WOW, tự nén Hồ sơ Sống 5 dòng, hỗ trợ chế độ **Deal Doctor** (chẩn đoán ca bị bơ) và nút **Lưu Ca Đỉnh** nạp vào Tầng 2.
 - [ ] **Lịch nhắc tái chăm sóc (1–3–7–15–25)** + **Checklist Onboarding 72 giờ đầu** cho thành viên mới.
 
-### Giai đoạn 4 — Live Call Copilot, Học viện Online & Radar Leader
+### Giai đoạn 4 — Live Call Copilot, AI Roleplay, Học viện Online & Radar Leader
 - [ ] **Live Call Copilot:** Thu âm micro loa ngoài (Web Audio + Streaming STT/Gemini) + thẻ gợi ý trả lời realtime + nút tình huống nhanh cho người dùng 1 điện thoại.
+- [ ] **Phòng Tập Thực Chiến (AI Roleplay) & Bản tin Giải phẫu Tuần:** Giả lập khách hàng ảo chấm điểm 1-1 cho thành viên mới + Cron cuối tuần tổng hợp Top câu từ chối/mẫu câu chốt gửi Leader.
 - [ ] **Học viện Quy trình Online (`/portal/academy`):** Tài liệu hướng dẫn Từ khóa → Kịch bản nội dung SEO/AI Top → Chuyển đổi 1-1 → Chăm sóc + nút kiểm tra tuân thủ bài viết trước khi đăng.
 - [ ] **Radar Leader (`/portal/admin`):** Bảng theo dõi tuyến dưới sắp lên cấp (35% → 42% → 50%), cảnh báo GSV thiếu điểm VP, và biểu đồ điểm nghẽn đội nhóm.
 
