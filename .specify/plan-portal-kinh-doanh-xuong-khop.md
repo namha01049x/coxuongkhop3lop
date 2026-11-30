@@ -58,7 +58,7 @@
 7. **Tách lớp Công khai vs Nội bộ & Trải nghiệm Mobile (Q11 + Bổ sung):**
    - `/` giữ nguyên ngôn ngữ trung lập, tuân thủ `AGENTS.md`.
    - `/portal` là **PWA (cài như App lên màn hình chính)**, thiết kế tối giản theo triết lý *"ít gõ chữ nhất"*, có **Onboarding 72 giờ đầu**, **Lịch nhắc chăm sóc tái mua Ngày 1–3–7–15–25**, **Bộ kiểm tra bài viết tuân thủ**, và **Radar Cấp bậc/VP + Điểm nghẽn đội nhóm** cho Leader.
-8. **Bảo mật, Cô lập Dữ liệu Đa người dùng & Phân quyền Phân cấp (S1–S6):**
+8. **Bảo mật, Cô lập Dữ liệu Đa người dùng & Phân quyền Phân cấp (S1–S13):**
    - *Cô lập tuyệt đối (Row-Level Ownership):* Mọi truy vấn khách hàng, Zalo Copilot, mục tiêu tài chính, affiliate leads, lịch sử AI đều khóa cứng theo `owner_member_id` lấy từ `HttpOnly Session` trên Server (chống sửa URL/ID xem trộm dữ liệu người khác).
    - *Ranh giới Tuyến trên, Leader & Khóa Cây Con Một Chiều (`tree_path` — S1, S2):*
      - **Khóa một chiều từ trên xuống (`tree_path LIKE currentUser.tree_path || '%'`):** Mọi tài khoản (Thành viên, Bảo trợ, Leader nhánh, bạn `VA01089766`, hay Bảo trợ tuyến trên của bạn) **chỉ xem được từ mình đổ xuống** — tuyệt đối không nhìn ngược lên tuyến trên và không nhìn ngang sang nhánh khác (Leader nhánh A chỉ thấy nhánh dưới A, không thấy số liệu của bạn hay nhánh B).
@@ -69,6 +69,8 @@
    - *Xóa sạch Cache khi dùng chung thiết bị (S8):* Khi đăng xuất hoặc đổi tài khoản trên cùng 1 điện thoại/iPad, xóa sạch `localStorage`, `sessionStorage` và PWA Cache của người trước.
    - *Tách Cache AI & Giới hạn Quota (S9):* Không bao giờ dùng chung cache AI cho dữ liệu Zalo Copilot / khách hàng riêng; áp dụng giới hạn lượt AI/ngày theo từng `member_id` chống cào dữ liệu hoặc cháy API Key.
    - *Thu hồi quyền Leader & Giới hạn Ca Cứu hộ (S10):* Super Admin thu hồi quyền Leader tức thì (tăng `token_version`); ca bấm *"Nhờ Leader Cứu Ca"* chỉ hiển thị cho đúng Leader trực tiếp trên `tree_path` của thành viên đó và cho phép thành viên bấm *"Đóng chia sẻ"* sau khi xong.
+   - *Nối lại cây khi Tuyến trên đăng ký sau Tuyến dưới (S11):* Khi một người bảo trợ được duyệt `active` sau tuyến dưới của họ, Server tự động chạy `Re-link Downlines` tìm toàn bộ thành viên có `sponsor_code` trùng mã người bảo trợ đó để cập nhật lại `tree_path` chuẩn xác cho cả nhánh con.
+   - *Mã hóa trường nhạy cảm trong D1 (S13):* Dùng `DATA_ENCRYPTION_KEY` (Worker Secret, tách rời Database) mã hóa **AES-GCM** cho SĐT gốc (`phone_encrypted`) và ghi chú bệnh nền (`health_notes`) trước khi lưu xuống D1.
 
 ---
 
