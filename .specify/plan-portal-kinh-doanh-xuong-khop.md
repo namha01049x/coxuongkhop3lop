@@ -22,7 +22,13 @@
    - **Cơ chế xác nhận "Đã mua hàng / Chuyển đổi" (`converted`) chống khai khống:**
      - *Nguồn 1 (Báo đơn lên Bảng vàng):* Thành viên báo đơn kèm mã đơn hàng / ảnh bill → Leader duyệt 1 chạm → hệ thống tự động cộng điểm Top 10, chuyển hồ sơ khách sang `converted` (dừng đếm hủy 90 ngày) và kích hoạt lịch chăm sóc Ngày 1–3–7–15–25.
      - *Nguồn 2 (Khách mở thẻ thành viên mới):* Khi khách đăng ký Portal và được duyệt 2 lớp, Server đối chiếu `phone_hash` tự động chuyển nhãn sang `converted` cho người gắn link ban đầu.
-     - *Nguồn 3 (Gia hạn chăm dở Ngày 83–89):* Thành viên có thể xin gia hạn +30 ngày kèm ảnh chụp đoạn chat gần nhất để Leader duyệt nhanh.
+     - *Nguồn 3 (Gia hạn chăm dở Ngày 83–89):* Thành viên có thể xin gia hạn **tối đa 1 lần (+30 ngày, tổng không quá 120 ngày)** kèm ảnh chụp đoạn chat gần nhất để Leader duyệt nhanh.
+   - **Quy tắc chống lách luật & tình huống đặc biệt:**
+     - *Chuẩn hóa SĐT:* Mọi SĐT Việt Nam đều chuẩn hóa về dạng `84xxxxxxxxx` (bỏ khoảng trắng/ký tự đặc biệt) trước khi băm SHA-256 `phone_hash`.
+     - *Chống tự gõ SĐT đặt gạch (Self-Claim Abuse):* Bật Cloudflare Turnstile + rate limit IP; nếu cùng 1 IP điền > 3 SĐT khác nhau/ngày vào link `?ref=`, tự động gắn cờ cảnh báo lên Leader.
+     - *Bảo vệ khách cũ trước khi có web:* Mở tính năng "Khai báo tệp khách đang chăm sẵn" trong **7 ngày đầu khai trương Portal** (Leader duyệt nếu trùng).
+     - *Khách vào thẳng `/` (Organic SEO không có `?ref=`):* Gắn vào `SYSTEM_POOL` (Zalo chung `0981501865`) để Leader điều phối hoặc chia thưởng thành viên Top Bảng vàng.
+     - *Bảo vệ sau mua (`converted`):* Giữ quyền chăm sóc **180 ngày** kể từ đơn hàng được duyệt gần nhất (tự gia hạn thêm 180 ngày mỗi lần khách tái mua).
    - Có công cụ **"Tra cứu trùng SĐT khách"** cho thành viên kiểm tra trước khi chăm.
 4. **Second Brain AI & Zalo Copilot (Q6, Q8):**
    - Dùng **Cloudflare Workers + D1 + R2 + Gemini API**.
