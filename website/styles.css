@@ -506,32 +506,6 @@ p {
   flex-shrink: 0;
 }
 
-@media (max-width: 1023px) {
-  .hero-layer-pills {
-    position: static;
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 8px;
-    margin-top: 14px;
-  }
-
-  .hero-proof-badge {
-    margin: 14px 0 0;
-  }
-}
-
-@media (max-width: 520px) {
-  .hero-layer-pills {
-    gap: 6px;
-    margin-top: 12px;
-  }
-  .hero-pill {
-    padding: 6px 11px;
-    font-size: 0.76rem;
-  }
-}
-
 .hero-proof-badge {
   position: relative;
   margin: -28px 18px 0;
@@ -555,6 +529,36 @@ p {
 .hero-proof-badge span {
   font-size: 0.85rem;
   color: var(--text-muted);
+}
+
+@media (max-width: 1120px) {
+  .hero-layer-pills {
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .hero-proof-badge {
+    margin: 14px 0 0;
+  }
+}
+
+@media (max-width: 520px) {
+  .hero-layer-pills {
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .hero-pill {
+    padding: 6px 11px;
+    font-size: 0.76rem;
+  }
+  .hero-proof-badge {
+    padding: 13px 15px;
+    flex-wrap: wrap;
+  }
 }
 
 /* 4-Column Clinical Metrics Strip */
@@ -832,6 +836,26 @@ p {
 
 .compare-table tr:last-child td {
   border-bottom: none;
+}
+
+@media (max-width: 639px) {
+  .compare-table {
+    min-width: 0;
+    width: 100%;
+    table-layout: fixed;
+  }
+
+  .compare-table th,
+  .compare-table td {
+    padding: 10px 8px;
+    font-size: 0.8rem;
+    word-break: break-word;
+  }
+
+  .compare-table th:first-child,
+  .compare-table td:first-child {
+    width: 24%;
+  }
 }
 
 .lifestyle-card {
