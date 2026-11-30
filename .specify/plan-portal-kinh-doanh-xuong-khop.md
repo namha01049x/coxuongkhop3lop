@@ -37,7 +37,11 @@
      - *Tầng 2 (Kho tri thức nội bộ do Leader nạp — 4 ngăn):* (1) *Dinh dưỡng & Cơ chế Xương Khớp*, (2) *Tình huống Tư vấn & Bệnh nền*, (3) *Quy trình Chăm sóc 1–3–7–15–25*, (4) *Kỹ năng Bán hàng & Xử lý Từ chối*. Thành viên có thể vào đọc/lấy tài liệu trực tiếp hoặc hỏi AI (`[Theo giáo trình nội bộ]`).
      - *Tầng 3 (Tri thức mở rộng):* Khi Tầng 2 chưa viết chi tiết, AI tổng hợp kiến thức phổ thông chuẩn xác từ bên ngoài, gắn nhãn `[Kiến thức bổ trợ]` và đi qua Bộ lọc Tuân thủ.
    - **Quản trị & Nạp tri thức thông minh:** Hỗ trợ dán text / upload `.md`, `.txt`, `.pdf` / nói giọng nói (Voice-to-Second-Brain), quản lý phiên bản (`version` + `is_active`), **Vòng lặp Khoảng trống tri thức (Knowledge Gap Radar)** tự gom các câu hỏi chưa có trong Tầng 2 gửi Leader bổ sung, và nút phản hồi 👍 / 👎.
-   - **Zalo Copilot (Đầu ra 4 lớp WOW & Bánh đà tự học):** Giao diện 2 cột (Hồ sơ khách bên trái + Khung dán tin nhắn Zalo bên phải). Nhấn Enter → AI đọc toàn bộ lịch sử khách đó + Second Brain 3 tầng → xuất câu trả lời chuẩn **4 lớp WOW** (*Đọc vị tâm lý → Chiến lược 3 bước → 2–3 mẫu tin nhắn Copy & Gửi ngay → Đèn cảnh báo tuân thủ/bệnh nền*) và tự nén **Hồ sơ Sống 5 dòng** cho từng khách hàng.
+   - **Zalo Copilot (Đầu ra 4 lớp WOW, Bộ nhớ 2 lớp & 5 Mảnh ghép Thực chiến):**
+     - *Nhận diện khách 1 giây:* Thanh chọn nhanh 1 chạm + **Auto-Detect SĐT/Tên khi dán** + nhập nhanh đoạn chat cũ từ Zalo 1 lần.
+     - *Bộ nhớ 2 lớp (`living_profile_json` + 5–10 lượt chat gần nhất):* Tự động nén **Thẻ Chân Dung Sống 6 trường** (*Bối cảnh, Vấn đề khớp, Bệnh nền, Rào cản, Phản ứng dùng, Điểm hẹn*) + **Thẻ Nhắc Nhớ 5 giây** khi mở lại hồ sơ khách.
+     - *Đầu ra 4 lớp WOW:* Đọc vị tâm lý → Chiến lược 3 bước → 2–3 mẫu tin nhắn Copy & Gửi ngay → Đèn cảnh báo tuân thủ/bệnh nền.
+     - *5 Mảnh ghép Thực chiến Chốt đơn:* (1) **Đọc ảnh chụp Zalo** (Gemini Vision đọc vỏ lọ canxi cũ / toa thuốc tây → nhắc uống cách 2h, không bỏ đơn bác sĩ); (2) **Nhiệt kế Chốt Đơn** (🔵 Dò la / 🟡 Cân nhắc / 🔴 Tín hiệu Chốt); (3) **Quy đổi giá theo ngày** (~50.000 đ/ngày cho Bộ đôi, tuyệt đối không phá giá); (4) **Chọn giọng văn 3 tệp** (`Chị em 35–55t` | `Cô/Chú lớn tuổi` | `Mua cho Bố Mẹ`); (5) **Nút "Nhờ Leader Cứu Ca Khó"** 1 chạm (Leader hỗ trợ xong tự lưu thành Ca Đỉnh).
    - **5 Cơ chế Self-Learning giúp Second Brain tự lớn lên:**
      1. *Định dạng 4 lớp WOW* ở mọi câu trả lời tư vấn.
      2. *Lưu Ca Đỉnh (Winning Case Capture):* Thành viên bấm lưu ca xử lý hay/chốt đơn → Leader duyệt 1 chạm → ẩn danh và nạp thành Case Study Tầng 2 cho cả đội.
@@ -76,7 +80,7 @@
 1. `members`: `id`, `full_name`, `phone`, `email`, `member_code` (unique), `sponsor_code`, `sponsor_name`, `discount_tier` (25/35/42/50), `role` (`member` | `sponsor` | `leader` | `super_admin`), `status` (`pending_sponsor` | `pending_leader` | `active` | `suspended`), `zalo_url`, `password_hash`, `created_at`.
 2. `approval_logs`: `id`, `member_id`, `tier` (1 | 2), `approver_id`, `action` (`approved` | `rejected`), `note`, `created_at`.
 3. `affiliate_attributions`: `id`, `visitor_token`, `soft_fingerprint`, `phone_hash`, `phone_masked`, `owner_member_id`, `locked_until` (90 ngày), `notified_d83`, `notified_d87`, `last_care_at`, `status` (`locked` | `converted` | `expired`), `created_at`.
-4. `customers`: `id`, `owner_member_id`, `name`, `phone_hash`, `phone_masked`, `joint_issue`, `health_notes`, `stage`, `next_care_date`, `created_at`.
+4. `customers`: `id`, `owner_member_id`, `name`, `phone_hash`, `phone_masked`, `joint_issue`, `health_notes`, `living_profile_json`, `lead_temp` (`cold` | `warm` | `hot`), `tone_segment` (`women_35_55` | `elderly` | `for_parents`), `stage`, `next_care_date`, `converted_until`, `created_at`.
 5. `customer_interactions`: `id`, `customer_id`, `channel` (`zalo` | `call` | `note`), `raw_input`, `ai_suggestion`, `created_at`.
 6. `orders_and_care`: `id`, `owner_member_id`, `customer_id`, `bundle_type` (`combo_2` | `combo_3`), `quantity`, `pv_total`, `order_code`, `proof_url`, `month_key`, `status` (`pending_leader` | `approved`), `care_steps_json`, `created_at`.
 7. `second_brain_docs`: `id`, `pillar` (`nutrition` | `consultation` | `care_process` | `sales_objection`), `title`, `content_md`, `source_type` (`text` | `pdf` | `voice`), `version`, `is_active`, `is_locked_source`, `updated_at` (kèm bảng ảo `second_brain_fts` FTS5).
@@ -108,7 +112,7 @@
 ### Giai đoạn 3 — Second Brain AI (3 Tầng), Zalo Copilot & Nhắc Chăm Sóc 1-3-7-15-25
 - [ ] **Kho tri thức Second Brain 4 ngăn (`/portal/brain` & `/portal/ai`):** Thành viên duyệt/lấy tài liệu theo 4 ngăn; Leader nạp/cập nhật bài mới qua Text, Upload file hoặc Voice-to-Second-Brain kèm `version` + `is_active`.
 - [ ] **AI Tháp ưu tiên 3 tầng:** Khóa cứng Tầng 1 (`Project_Xuong_Khop.md` + Từ cấm) → Tìm kiếm FTS5 Tầng 2 (`[Theo giáo trình nội bộ]`) → Tổng hợp Tầng 3 (`[Kiến thức bổ trợ]`) + Vòng lặp **Knowledge Gap Radar** + nút 👍/👎.
-- [ ] **Zalo Copilot (4 lớp WOW + Hồ sơ Sống + Deal Doctor):** Chọn/tạo nhanh hồ sơ khách → Dán đoạn chat Zalo + Enter → AI đọc toàn bộ lịch sử khách đó + Second Brain → xuất câu trả lời 4 lớp WOW, tự nén Hồ sơ Sống 5 dòng, hỗ trợ chế độ **Deal Doctor** (chẩn đoán ca bị bơ) và nút **Lưu Ca Đỉnh** nạp vào Tầng 2.
+- [ ] **Zalo Copilot (4 lớp WOW + Bộ nhớ 2 lớp + 5 Mảnh ghép Thực chiến):** Nhận diện khách 1 giây (Auto-Detect tên/SĐT khi dán), nén **Thẻ Chân Dung Sống 6 trường**, hiện **Thẻ Nhắc Nhớ 5 giây**, hỗ trợ **đọc ảnh chụp Zalo** (Gemini Vision), **Nhiệt kế Chốt Đơn**, quy đổi giá theo ngày, chọn giọng văn 3 tệp, **Deal Doctor**, nút **Lưu Ca Đỉnh** và nút **Nhờ Leader Cứu Ca Khó**.
 - [ ] **Lịch nhắc tái chăm sóc (1–3–7–15–25)** + **Checklist Onboarding 72 giờ đầu** cho thành viên mới.
 
 ### Giai đoạn 4 — Live Call Copilot, AI Roleplay, Học viện Online & Radar Leader
