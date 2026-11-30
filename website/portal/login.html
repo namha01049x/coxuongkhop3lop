@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Đăng nhập Cổng Đối Tác | Cơ Xương Khớp 3 Lớp</title>
+  <link rel="manifest" href="/portal/manifest.webmanifest">
+  <link rel="stylesheet" href="/portal/portal.css">
+</head>
+<body data-mode="simple">
+  <main class="auth-wrap">
+    <div class="card">
+      <h1 style="margin-top:0;color:var(--navy);font-size:1.45rem;">Cổng Đối Tác Cơ Xương Khớp 3 Lớp</h1>
+      <p style="color:var(--muted);margin-top:0;">Chỉ dành cho thành viên tuyến dưới đã được duyệt 2 lớp.</p>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label class="form-label" for="identifier">Mã số thành viên hoặc SĐT</label>
+          <input class="form-control" id="identifier" type="text" required placeholder="VD: VA01089766 hoặc 0981501865">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="password">Mật khẩu</label>
+          <input class="form-control" id="password" type="password" required placeholder="Nhập mật khẩu">
+        </div>
+        <button class="btn btn-primary btn-full" type="submit">Đăng nhập vào hệ thống</button>
+      </form>
+
+      <div id="loginStatus" class="status-box" aria-live="polite"></div>
+
+      <div style="margin-top:16px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:14px;">
+        <a href="/portal/register.html">Chưa có tài khoản? Đăng ký</a>
+        <a href="#resetBox" id="toggleReset">Quên mật khẩu?</a>
+      </div>
+
+      <form id="resetBox" style="display:none;margin-top:16px;border-top:1px solid var(--border);padding-top:14px;">
+        <h3 style="margin-top:0;font-size:1rem;">Đặt lại mật khẩu (Mã 1 lần từ Leader)</h3>
+        <div class="form-group">
+          <label class="form-label" for="rCode">Mã số thành viên</label>
+          <input class="form-control" id="rCode" type="text" required placeholder="VD: VNY012345">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="rToken">Mã khôi phục 6 số (hạn 15 phút)</label>
+          <input class="form-control" id="rToken" type="text" required placeholder="Nhập mã 6 số Leader gửi">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="rPass">Mật khẩu mới (>= 6 ký tự)</label>
+          <input class="form-control" id="rPass" type="password" required minlength="6">
+        </div>
+        <button class="btn btn-navy btn-full" type="submit">Xác nhận đổi mật khẩu</button>
+      </form>
+    </div>
+  </main>
+
+  <script>
+    const loginForm = document.getElementById('loginForm');
+    const statusBox = document.getElementById('loginStatus');
+    const showStatus = (msg, ok) => {
+      statusBox.textContent = msg;
+      statusBox.className = 'status-box ' + (ok ? 'ok' : 'err');
+    };
+
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          identifier: document.getElementById('identifier').value,
+          password: document.getElementById('password').value
+        })
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        localStorage.clear();
+        window.location.href = '/portal/';
+      } else {
+        showStatus(data.error || 'Đăng nhập thất bại.', false);
+      }
+    });
+
+    document.getElementById('toggleReset').addEventListener('click', (e) => {
+      e.preventDefault();
+      const box = document.getElementById('resetBox');
+      box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    });
+
+    document.getElementById('resetBox').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await fetch('/api/auth/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          member_code: document.getElementById('rCode').value,
+          reset_token: document.getElementById('rToken').value,
+          new_password: document.getElementById('rPass').value
+        })
+      });
+      const data = await res.json();
+      showStatus(data.message || data.error, res.ok);
+    });
+  </script>
+</body>
+</html>

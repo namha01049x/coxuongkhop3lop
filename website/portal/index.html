@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cổng Đối Tác | Cơ Xương Khớp 3 Lớp</title>
+  <link rel="manifest" href="/portal/manifest.webmanifest">
+  <link rel="stylesheet" href="/portal/portal.css">
+</head>
+<body data-mode="simple">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <strong id="userName">Đang tải...</strong>
+        <div id="userMeta" style="font-size:13px;color:#cbd5e1;"></div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div class="mode-switch" role="group" aria-label="Chế độ giao diện">
+          <button id="modeSimpleBtn" class="mode-btn active" type="button">Nhanh (Gọn nhẹ)</button>
+          <button id="modeProBtn" class="mode-btn" type="button">Đầy đủ</button>
+        </div>
+        <button id="notifBtn" class="btn btn-outline" type="button" style="min-height:38px;padding:6px 12px;">
+          🔔 <span id="notifCount">0</span>
+        </button>
+        <button id="logoutBtn" class="btn btn-outline" type="button" style="min-height:38px;padding:6px 12px;">
+          Đăng xuất
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="portal-wrap">
+    <section id="notifPanel" class="card" style="display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h2 style="margin:0;font-size:1.1rem;">Thông báo hệ thống</h2>
+        <button id="markReadBtn" class="btn btn-outline" type="button" style="min-height:36px;">Đánh dấu đã đọc</button>
+      </div>
+      <div id="notifList"></div>
+    </section>
+
+    <!-- 4 Ô LỚN (Chế độ Nhanh & Đầy đủ đều thấy) -->
+    <section class="grid-2 simple-grid">
+      <div class="card">
+        <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem;">1. Link của tôi (Khóa 90 ngày)</h2>
+        <div class="form-group">
+          <label class="form-label" for="affLink">Link gửi khách hàng (Affiliate)</label>
+          <input id="affLink" class="form-control" type="text" readonly>
+        </div>
+        <button id="copyAffBtn" class="btn btn-primary btn-full" type="button">Copy Link Gửi Khách</button>
+
+        <div class="form-group" style="margin-top:14px;">
+          <label class="form-label" for="inviteLink">Link mời Tuyến dưới (Khóa bảo trợ)</label>
+          <input id="inviteLink" class="form-control" type="text" readonly>
+        </div>
+        <button id="copyInviteBtn" class="btn btn-navy btn-full" type="button">Copy Link Mời Tuyến Dưới</button>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem;">2. Tra cứu trùng SĐT khách</h2>
+        <p style="margin-top:0;color:var(--muted);font-size:14px;">Kiểm tra SĐT khách đã được thành viên nào giữ quyền 90 ngày chưa.</p>
+        <div class="form-group">
+          <input id="checkPhoneInput" class="form-control" type="tel" placeholder="Nhập SĐT cần kiểm tra">
+        </div>
+        <button id="checkPhoneBtn" class="btn btn-primary btn-full" type="button">Kiểm tra SĐT ngay</button>
+        <div id="checkPhoneResult" class="status-box" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- Danh sách Khách hàng 4 Thị trường -->
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+        <h2 style="margin:0;color:var(--navy);font-size:1.2rem;">3. Khách hàng của tôi (Bảo mật riêng)</h2>
+        <button id="toggleAddCustBtn" class="btn btn-primary" type="button">+ Thêm khách mới</button>
+      </div>
+
+      <div class="pill-row" id="marketFilterRow">
+        <button class="pill active" data-market="" type="button">Tất cả</button>
+        <button class="pill" data-market="hot" type="button">🔥 Nóng</button>
+        <button class="pill" data-market="warm" type="button">🌤️ Ấm</button>
+        <button class="pill" data-market="cold_offline" type="button">❄️ Lạnh Offline</button>
+        <button class="pill" data-market="online_affiliate" type="button">🌐 Online</button>
+      </div>
+
+      <form id="addCustForm" style="display:none;padding:14px;background:#f1f5f9;border-radius:12px;margin-bottom:16px;">
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="cName">Tên khách hàng *</label>
+            <input id="cName" class="form-control" type="text" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="cPhone">Số điện thoại / Zalo *</label>
+            <input id="cPhone" class="form-control" type="tel" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="cMarket">Thị trường *</label>
+            <select id="cMarket" class="form-control">
+              <option value="hot">🔥 Thị trường Nóng (Gia đình/Bạn thân)</option>
+              <option value="warm">🌤️ Thị trường Ấm (Đồng nghiệp/Quen)</option>
+              <option value="cold_offline">❄️ Thị trường Lạnh Offline</option>
+              <option value="online_affiliate">🌐 Thị trường Online</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="cIssue">Vấn đề khớp quan tâm</label>
+            <input id="cIssue" class="form-control" type="text" placeholder="VD: Đau lưng, khô khớp gối...">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="cNotes">Ghi chú sức khỏe / bệnh nền (được mã hóa AES-GCM)</label>
+          <input id="cNotes" class="form-control" type="text" placeholder="VD: Dạ dày nhạy cảm, đang uống thuốc huyết áp...">
+        </div>
+        <button class="btn btn-primary" type="submit">Lưu khách hàng &amp; Khóa 90 ngày</button>
+        <div id="addCustStatus" class="status-box" aria-live="polite"></div>
+      </form>
+
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Khách hàng</th>
+              <th scope="col">SĐT (Che 4 số)</th>
+              <th scope="col">Thị trường</th>
+              <th scope="col">Giữ quyền 90 ngày</th>
+              <th scope="col">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="custTableBody">
+            <tr><td colspan="5">Đang tải danh sách...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Duyệt Thành viên 2 Lớp & Chỉ số Nhánh (tree_path 1 chiều) -->
+    <section class="card" id="approvalsSection">
+      <h2 style="margin-top:0;color:var(--navy);font-size:1.2rem;">4. Duyệt Thành viên &amp; Nhánh Tuyến dưới</h2>
+      <div id="approvalsList"><p style="color:var(--muted);">Đang kiểm tra hồ sơ chờ duyệt...</p></div>
+
+      <div class="pro-only" id="subtreeStatsBox" style="margin-top:18px;border-top:1px solid var(--border);padding-top:14px;">
+        <h3 style="margin-top:0;font-size:1.05rem;">Chỉ số tổng hợp nhánh đổ xuống (Khóa 1 chiều tree_path)</h3>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Thành viên</th>
+                <th>Mã TV</th>
+                <th>Cấp bậc</th>
+                <th>Số khách</th>
+                <th>Bộ đã duyệt</th>
+                <th>Tổng PV</th>
+              </tr>
+            </thead>
+            <tbody id="subtreeBody"></tbody>
+          </table>
+        </div>
+
+        <div id="resetIssuerBox" style="display:none;margin-top:16px;padding:12px;background:#f8fafc;border:1px solid var(--border);border-radius:10px;">
+          <strong>Cấp mã đặt lại mật khẩu 1 lần (15 phút) cho thành viên trong nhánh:</strong>
+          <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+            <input id="resetTargetCode" class="form-control" type="text" style="max-width:220px;" placeholder="Nhập Mã TV (VD: VNY...)">
+            <button id="issueResetBtn" class="btn btn-navy" type="button">Tạo mã 1 lần</button>
+          </div>
+          <div id="issueResetResult" class="status-box" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div class="pro-only" style="margin-top:16px;display:flex;justify-content:flex-end;">
+        <button id="logoutAllBtn" class="btn btn-danger" type="button">Đăng xuất khỏi tất cả thiết bị</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="/portal/portal.js" defer></script>
+</body>
+</html>

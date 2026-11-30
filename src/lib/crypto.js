@@ -147,3 +147,66 @@ export async function verifySession(token, secret) {
   if (!data.exp || data.exp < Math.floor(Date.now() / 1000)) return null;
   return data;
 }
+
+/**
+ * Ký mã Link Mời Bảo trợ (HMAC-SHA256) chống sửa tay URL (Auto-Pass Lớp 1).
+ * @param {string} sponsorCode
+ * @param {string} secret
+ */
+export async function signInviteLink(sponsorCode, secret) {
+  const code = String(sponsorCode || '').trim().toUpperCase();
+  const key = await crypto.subtle.importKey(
+    'raw',
+    textEncoder.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const sig = await crypto.subtle.sign('HMAC', key, textEncoder.encode(`invite:${code}`));
+  return toBase64Url(new Uint8Array(sig)).slice(0, 24);
+}
+
+/**
+ * Xác thực chữ ký Link Mời Bảo trợ.
+ * @param {string} sponsorCode
+ * @param {string} sig
+ * @param {string} secret
+ */
+export async function verifyInviteLink(sponsorCode, sig, secret) {
+  if (!sponsorCode || !sig || !secret) return false;
+  const expected = await signInviteLink(sponsorCode, secret);
+  return expected.length === String(sig).length && expected === String(sig);
+}
+
+async function importAesKey(secretKey) {
+  const digest = await crypto.subtle.digest('SHA-256', textEncoder.encode(secretKey));
+  return crypto.subtle.importKey('raw', digest, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+}
+
+/**
+ * Mã hóa AES-GCM 256-bit cho trường nhạy cảm trong D1 (S13: SĐT gốc, bệnh nền).
+ * @param {string} plaintext
+ * @param {string} secretKey
+ */
+export async function encryptFieldAES(plaintext, secretKey) {
+  if (!plaintext) return '';
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await importAesKey(secretKey);
+  const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, textEncoder.encode(plaintext));
+  return `aes1$${toBase64Url(iv)}$${toBase64Url(new Uint8Array(cipher))}`;
+}
+
+/**
+ * Giải mã AES-GCM 256-bit.
+ * @param {string} encoded
+ * @param {string} secretKey
+ */
+export async function decryptFieldAES(encoded, secretKey) {
+  const parts = String(encoded || '').split('$');
+  if (parts.length !== 3 || parts[0] !== 'aes1') return '';
+  const iv = fromBase64Url(parts[1]);
+  const cipher = fromBase64Url(parts[2]);
+  const key = await importAesKey(secretKey);
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, cipher);
+  return textDecoder.decode(plain);
+}

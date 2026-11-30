@@ -181,7 +181,23 @@
       issue +
       ". Nhờ tư vấn lộ trình 1-1 và gửi quà tặng giúp mình.";
 
-    const zaloUrl = "https://zalo.me/" + ZALO_PHONE + "?text=" + encodeURIComponent(message);
+    const zaloUrl =
+      (window.__cxkAffiliateZalo || "https://zalo.me/" + ZALO_PHONE) +
+      "?text=" +
+      encodeURIComponent(message);
+
+    // Ghi nhận khóa SĐT 90 ngày trên Server D1 (nếu Worker đang chạy)
+    fetch("/api/affiliate/lead", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: name,
+        phone: phone,
+        issue: issue,
+        ref: localStorage.getItem("cxk_ref_code") || "",
+        visitor_token: localStorage.getItem("cxk_ref_vid") || ""
+      })
+    }).catch(function () {});
 
     statusBox.className = "form-status is-visible";
     statusBox.setAttribute("role", "status");
@@ -206,4 +222,39 @@
       return map[match];
     });
   }
+
+  // Khóa Affiliate 90 ngày & định tuyến nút Zalo về đúng thành viên ?ref=
+  (function initAffiliateLock() {
+    const params = new URLSearchParams(window.location.search);
+    const refParam = (params.get("ref") || "").trim().toUpperCase();
+    const savedRef = localStorage.getItem("cxk_ref_code") || "";
+    const refToSend = savedRef || refParam; // First-Click Lock
+
+    if (!refToSend && !localStorage.getItem("cxk_ref_vid")) return;
+
+    fetch("/api/affiliate/track", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ref: refToSend,
+        visitor_token: localStorage.getItem("cxk_ref_vid") || ""
+      })
+    })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (!data || !data.ok) return;
+        if (data.visitor_token) localStorage.setItem("cxk_ref_vid", data.visitor_token);
+        if (data.locked && data.owner_code && data.owner_code !== "SYSTEM_POOL") {
+          localStorage.setItem("cxk_ref_code", data.owner_code);
+        }
+        if (data.zalo_url && data.zalo_url.indexOf("https://zalo.me/") === 0) {
+          window.__cxkAffiliateZalo = data.zalo_url.split("?")[0];
+          document.querySelectorAll('a[href*="zalo.me/"]').forEach(function (a) {
+            const qIdx = a.href.indexOf("?");
+            a.href = window.__cxkAffiliateZalo + (qIdx >= 0 ? a.href.slice(qIdx) : "");
+          });
+        }
+      })
+      .catch(function () {});
+  })();
 })();

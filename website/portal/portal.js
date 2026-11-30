@@ -1,0 +1,291 @@
+// Portal Client Script (Giai đoạn 1): Auth, Dual-Mode, Notifications, 4-Market Customers, 90-Day Lock & 2-Tier Approvals
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/portal/sw.js').catch(() => {});
+}
+
+const MARKET_LABELS = {
+  hot: '🔥 Nóng',
+  warm: '🌤️ Ấm',
+  cold_offline: '❄️ Lạnh',
+  online_affiliate: '🌐 Online',
+};
+
+let currentUser = null;
+let currentMarketFilter = '';
+
+async function clearDeviceCaches() {
+  localStorage.clear();
+  sessionStorage.clear();
+  if ('caches' in window) {
+    const keys = await caches.keys();
+    await Promise.all(keys.map((k) => caches.delete(k)));
+  }
+}
+
+function applyUiMode(mode) {
+  const m = mode === 'pro' ? 'pro' : 'simple';
+  document.body.setAttribute('data-mode', m);
+  document.getElementById('modeSimpleBtn').classList.toggle('active', m === 'simple');
+  document.getElementById('modeProBtn').classList.toggle('active', m === 'pro');
+}
+
+async function initPortal() {
+  const res = await fetch('/api/auth/me');
+  if (!res.ok) {
+    window.location.href = '/portal/login.html';
+    return;
+  }
+  const data = await res.json();
+  currentUser = data.user;
+
+  document.getElementById('userName').textContent = `${currentUser.full_name} (${currentUser.member_code})`;
+  document.getElementById('userMeta').textContent = `Chiết khấu ${currentUser.discount_tier}% · Vai trò: ${currentUser.role}`;
+  applyUiMode(currentUser.ui_mode);
+
+  const origin = window.location.origin;
+  document.getElementById('affLink').value = origin + data.affiliate_link;
+  document.getElementById('inviteLink').value = origin + data.invite_link;
+
+  if (currentUser.role === 'leader' || currentUser.role === 'super_admin') {
+    document.getElementById('resetIssuerBox').style.display = 'block';
+  }
+
+  await Promise.all([loadNotifications(), loadCustomers(), loadApprovals(), loadSubtreeStats()]);
+}
+
+async function loadNotifications() {
+  const res = await fetch('/api/notifications');
+  if (!res.ok) return;
+  const data = await res.json();
+  document.getElementById('notifCount').textContent = data.unread || 0;
+  const list = document.getElementById('notifList');
+  if (!data.notifications.length) {
+    list.innerHTML = '<p style="color:var(--muted);">Chưa có thông báo nào.</p>';
+    return;
+  }
+  list.innerHTML = data.notifications
+    .map(
+      (n) => `<div style="padding:10px;border-bottom:1px solid #e2e8f0;${n.is_read ? '' : 'background:#f0fdf4;'}">
+        <strong>${escapeHtml(n.title)}</strong>
+        <div style="font-size:14px;color:var(--muted);">${escapeHtml(n.body)}</div>
+      </div>`
+    )
+    .join('');
+}
+
+async function loadCustomers() {
+  const q = currentMarketFilter ? `?market_source=${encodeURIComponent(currentMarketFilter)}` : '';
+  const res = await fetch('/api/customers' + q);
+  if (!res.ok) return;
+  const data = await res.json();
+  const tbody = document.getElementById('custTableBody');
+  if (!data.customers.length) {
+    tbody.innerHTML = '<tr><td colspan="5">Chưa có khách hàng nào trong mục này.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = data.customers
+    .map((c) => {
+      let badge = '<span class="badge badge-blue">Chưa khóa</span>';
+      if (c.lock_status === 'converted') {
+        badge = '<span class="badge badge-green">Đã mua</span>';
+      } else if (c.days_left !== null) {
+        const cls = c.days_left <= 3 ? 'badge-red' : c.days_left <= 14 ? 'badge-yellow' : 'badge-green';
+        badge = `<span class="badge ${cls}">Còn ${c.days_left} ngày</span>`;
+      }
+      return `<tr>
+        <td><strong>${escapeHtml(c.name)}</strong><div style="font-size:12px;color:var(--muted);">${escapeHtml(c.joint_issue || '')}</div></td>
+        <td><span id="phone-${c.id}">${escapeHtml(c.phone_masked)}</span></td>
+        <td>${MARKET_LABELS[c.market_source] || c.market_source}</td>
+        <td>${badge}</td>
+        <td><button class="btn btn-outline" style="min-height:34px;padding:4px 10px;font-size:13px;" onclick="revealPhone(${c.id})">👁️ Hiện SĐT</button></td>
+      </tr>`;
+    })
+    .join('');
+}
+
+window.revealPhone = async (id) => {
+  const res = await fetch(`/api/customers/${id}/reveal-phone`);
+  const data = await res.json();
+  if (res.ok && data.phone) {
+    document.getElementById(`phone-${id}`).textContent = data.phone;
+  }
+};
+
+async function loadApprovals() {
+  const res = await fetch('/api/approvals');
+  if (!res.ok) return;
+  const data = await res.json();
+  const all = [...(data.tier1_pending || []), ...(data.tier2_pending || [])];
+  const box = document.getElementById('approvalsList');
+  if (!all.length) {
+    box.innerHTML = '<p style="color:var(--muted);">Không có hồ sơ tuyến dưới nào đang chờ bạn duyệt.</p>';
+    return;
+  }
+  box.innerHTML = all
+    .map((m) => {
+      const matchBadge =
+        m.bizworks_match === 'green_exact'
+          ? '<span class="badge badge-green">🟢 Khớp 100% Cây Gốc</span>'
+          : m.bizworks_match === 'red_mismatch'
+          ? '<span class="badge badge-red">🔴 Lệch Bảo Trợ BizWorks</span>'
+          : '<span class="badge badge-yellow">🟡 Mã Mới</span>';
+      const tierLabel = m.status === 'pending_sponsor' ? 'Lớp 1 (Bảo trợ)' : 'Lớp 2 (Leader)';
+      return `<div style="padding:12px;border:1px solid var(--border);border-radius:12px;margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <div>
+            <strong>${escapeHtml(m.full_name)}</strong> (${escapeHtml(m.member_code)}) · ${escapeHtml(m.phone)}
+            <div style="font-size:13px;color:var(--muted);">Bảo trợ: ${escapeHtml(m.sponsor_code)} · ${tierLabel}</div>
+          </div>
+          <div>${matchBadge}</div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px;">
+          <button class="btn btn-primary" style="min-height:38px;" onclick="approveMember(${m.id}, 'approve', ${m.bizworks_match === 'red_mismatch'})">✅ Duyệt</button>
+          <button class="btn btn-danger" style="min-height:38px;" onclick="approveMember(${m.id}, 'reject', false)">❌ Từ chối</button>
+        </div>
+      </div>`;
+    })
+    .join('');
+}
+
+window.approveMember = async (memberId, action, isMismatch) => {
+  if (action === 'approve' && isMismatch && !confirm('Cảnh báo: Mã bảo trợ lệch cây gốc BizWorks. Bạn vẫn chắc chắn muốn duyệt?')) {
+    return;
+  }
+  const res = await fetch('/api/approvals/action', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ member_id: memberId, action, force_mismatch: isMismatch }),
+  });
+  const data = await res.json();
+  alert(data.message || data.error);
+  await Promise.all([loadApprovals(), loadSubtreeStats(), loadNotifications()]);
+};
+
+async function loadSubtreeStats() {
+  const res = await fetch('/api/subtree/stats');
+  if (!res.ok) return;
+  const data = await res.json();
+  const tbody = document.getElementById('subtreeBody');
+  if (!data.downlines.length) {
+    tbody.innerHTML = '<tr><td colspan="6">Chưa có thành viên tuyến dưới active trong nhánh.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = data.downlines
+    .map(
+      (d) => `<tr>
+      <td><strong>${escapeHtml(d.full_name)}</strong></td>
+      <td>${escapeHtml(d.member_code)}</td>
+      <td>${d.discount_tier}%</td>
+      <td>${d.customer_count} khách</td>
+      <td>${d.approved_bundles}</td>
+      <td>${d.approved_pv} PV</td>
+    </tr>`
+    )
+    .join('');
+}
+
+function escapeHtml(str) {
+  return String(str || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// Event Listeners
+document.getElementById('modeSimpleBtn').addEventListener('click', async () => {
+  applyUiMode('simple');
+  await fetch('/api/auth/ui-mode', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ui_mode: 'simple' }) });
+});
+document.getElementById('modeProBtn').addEventListener('click', async () => {
+  applyUiMode('pro');
+  await fetch('/api/auth/ui-mode', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ui_mode: 'pro' }) });
+});
+
+document.getElementById('notifBtn').addEventListener('click', () => {
+  const p = document.getElementById('notifPanel');
+  p.style.display = p.style.display === 'none' ? 'block' : 'none';
+});
+document.getElementById('markReadBtn').addEventListener('click', async () => {
+  await fetch('/api/notifications/read', { method: 'POST' });
+  await loadNotifications();
+});
+
+document.getElementById('copyAffBtn').addEventListener('click', () => {
+  navigator.clipboard.writeText(document.getElementById('affLink').value);
+  document.getElementById('copyAffBtn').textContent = 'Đã copy Link Gửi Khách!';
+});
+document.getElementById('copyInviteBtn').addEventListener('click', () => {
+  navigator.clipboard.writeText(document.getElementById('inviteLink').value);
+  document.getElementById('copyInviteBtn').textContent = 'Đã copy Link Mời Tuyến Dưới!';
+});
+
+document.getElementById('checkPhoneBtn').addEventListener('click', async () => {
+  const phone = document.getElementById('checkPhoneInput').value;
+  const res = await fetch(`/api/affiliate/check-phone?phone=${encodeURIComponent(phone)}`);
+  const data = await res.json();
+  const box = document.getElementById('checkPhoneResult');
+  box.textContent = data.message || data.error;
+  box.className = 'status-box ' + (res.ok && data.available ? 'ok' : 'err');
+});
+
+document.getElementById('marketFilterRow').addEventListener('click', async (e) => {
+  const btn = e.target.closest('.pill');
+  if (!btn) return;
+  document.querySelectorAll('#marketFilterRow .pill').forEach((b) => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentMarketFilter = btn.dataset.market || '';
+  await loadCustomers();
+});
+
+document.getElementById('toggleAddCustBtn').addEventListener('click', () => {
+  const f = document.getElementById('addCustForm');
+  f.style.display = f.style.display === 'none' ? 'block' : 'none';
+});
+
+document.getElementById('addCustForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const res = await fetch('/api/customers', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name: document.getElementById('cName').value,
+      phone: document.getElementById('cPhone').value,
+      market_source: document.getElementById('cMarket').value,
+      joint_issue: document.getElementById('cIssue').value,
+      health_notes: document.getElementById('cNotes').value,
+    }),
+  });
+  const data = await res.json();
+  const box = document.getElementById('addCustStatus');
+  box.textContent = res.ok ? 'Đã lưu khách hàng & khóa 90 ngày!' : data.error;
+  box.className = 'status-box ' + (res.ok ? 'ok' : 'err');
+  if (res.ok) {
+    e.target.reset();
+    await loadCustomers();
+  }
+});
+
+document.getElementById('issueResetBtn').addEventListener('click', async () => {
+  const code = document.getElementById('resetTargetCode').value;
+  const res = await fetch('/api/approvals/reset-token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ member_code: code }),
+  });
+  const data = await res.json();
+  const box = document.getElementById('issueResetResult');
+  box.textContent = res.ok ? data.zalo_text : data.error;
+  box.className = 'status-box ' + (res.ok ? 'ok' : 'err');
+});
+
+document.getElementById('logoutBtn').addEventListener('click', async () => {
+  await fetch('/api/auth/logout', { method: 'POST' });
+  await clearDeviceCaches();
+  window.location.href = '/portal/login.html';
+});
+
+document.getElementById('logoutAllBtn').addEventListener('click', async () => {
+  await fetch('/api/auth/logout-all', { method: 'POST' });
+  await clearDeviceCaches();
+  window.location.href = '/portal/login.html';
+});
+
+initPortal();

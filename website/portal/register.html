@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Đăng ký Thành viên Tuyến dưới | Cơ Xương Khớp 3 Lớp</title>
+  <link rel="manifest" href="/portal/manifest.webmanifest">
+  <link rel="stylesheet" href="/portal/portal.css">
+</head>
+<body data-mode="simple">
+  <main class="auth-wrap">
+    <div class="card">
+      <h1 style="margin-top:0;color:var(--navy);font-size:1.45rem;">Đăng ký Thành viên Tuyến dưới</h1>
+      <p style="color:var(--muted);margin-top:0;">Hồ sơ sẽ được Người bảo trợ (Lớp 1) &amp; Leader (Lớp 2) xác nhận trước khi vào hệ thống.</p>
+
+      <form id="regForm">
+        <div class="form-group">
+          <label class="form-label" for="full_name">Họ và tên *</label>
+          <input class="form-control" id="full_name" type="text" required placeholder="VD: Nguyễn Thị Hiền">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="phone">Số điện thoại / Zalo *</label>
+          <input class="form-control" id="phone" type="tel" required placeholder="VD: 0981501865">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="email">Email</label>
+          <input class="form-control" id="email" type="email" placeholder="email@example.com">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="member_code">Mã số thành viên (Herbalife ID) *</label>
+          <input class="form-control" id="member_code" type="text" required placeholder="VD: VA01235423 hoặc VNY...">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="sponsor_code">Mã số Người bảo trợ *</label>
+          <input class="form-control" id="sponsor_code" type="text" required placeholder="VD: VA01089766">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="sponsor_name">Họ tên Người bảo trợ</label>
+          <input class="form-control" id="sponsor_name" type="text" placeholder="VD: Lê Phương Lan">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="zalo_url">Link Zalo cá nhân (để nhận khách qua link Affiliate)</label>
+          <input class="form-control" id="zalo_url" type="url" placeholder="https://zalo.me/098xxxxxxx">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="password">Mật khẩu (>= 6 ký tự) *</label>
+          <input class="form-control" id="password" type="password" required minlength="6">
+        </div>
+        <button class="btn btn-primary btn-full" type="submit">Gửi đăng ký tham gia</button>
+      </form>
+
+      <div id="regStatus" class="status-box" aria-live="polite"></div>
+
+      <div id="zaloNotifyBox" style="display:none;margin-top:14px;padding:14px;background:var(--emerald-soft);border-radius:12px;">
+        <p style="margin-top:0;font-weight:700;">Bấm copy tin nhắn này gửi qua Zalo để được duyệt nhanh:</p>
+        <textarea id="zaloNotifyText" class="form-control" rows="3" readonly></textarea>
+        <button id="copyZaloBtn" class="btn btn-navy btn-full" style="margin-top:8px;" type="button">Copy tin nhắn báo duyệt Zalo</button>
+      </div>
+
+      <p style="margin-top:16px;text-align:center;font-size:14px;">
+        Đã được duyệt? <a href="/portal/login.html">Đăng nhập ngay</a>
+      </p>
+    </div>
+  </main>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const urlSponsor = (params.get('sponsor') || '').trim().toUpperCase();
+    const urlSig = (params.get('sig') || '').trim();
+    if (urlSponsor && urlSig) {
+      const spInput = document.getElementById('sponsor_code');
+      spInput.value = urlSponsor;
+      spInput.readOnly = true;
+    }
+
+    document.getElementById('regForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const box = document.getElementById('regStatus');
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          full_name: document.getElementById('full_name').value,
+          phone: document.getElementById('phone').value,
+          email: document.getElementById('email').value,
+          member_code: document.getElementById('member_code').value,
+          sponsor_code: document.getElementById('sponsor_code').value,
+          sponsor_name: document.getElementById('sponsor_name').value,
+          zalo_url: document.getElementById('zalo_url').value,
+          password: document.getElementById('password').value,
+          invite_sig: urlSig
+        })
+      });
+      const data = await res.json();
+      box.textContent = data.message || data.error;
+      box.className = 'status-box ' + (res.ok ? 'ok' : 'err');
+      if (res.ok && data.zalo_notify_text) {
+        document.getElementById('zaloNotifyBox').style.display = 'block';
+        document.getElementById('zaloNotifyText').value = data.zalo_notify_text;
+      }
+    });
+
+    document.getElementById('copyZaloBtn').addEventListener('click', () => {
+      navigator.clipboard.writeText(document.getElementById('zaloNotifyText').value);
+      document.getElementById('copyZaloBtn').textContent = 'Đã copy! Dán gửi Zalo ngay';
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "Cơ Xương Khớp 3 Lớp — Cổng Đối Tác",
+  "short_name": "CXK 3 Lớp",
+  "start_url": "/portal/",
+  "scope": "/portal/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0b6e4f",
+  "lang": "vi"
+}
