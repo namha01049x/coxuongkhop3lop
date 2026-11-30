@@ -77,6 +77,8 @@ CREATE TABLE IF NOT EXISTS customers (
   phone_masked TEXT NOT NULL,
   joint_issue TEXT NOT NULL DEFAULT '',
   health_notes TEXT NOT NULL DEFAULT '',
+  market_source TEXT NOT NULL DEFAULT 'warm' CHECK (market_source IN ('hot', 'warm', 'cold_offline', 'online_affiliate')),
+  source_detail TEXT NOT NULL DEFAULT '',
   living_profile_json TEXT NOT NULL DEFAULT '{}',
   lead_temp TEXT NOT NULL DEFAULT 'cold' CHECK (lead_temp IN ('cold', 'warm', 'hot')),
   tone_segment TEXT NOT NULL DEFAULT 'women_35_55' CHECK (tone_segment IN ('women_35_55', 'elderly', 'for_parents')),
@@ -203,7 +205,7 @@ CREATE TABLE IF NOT EXISTS knowledge_gaps (
 CREATE TABLE IF NOT EXISTS content_scripts (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   market_temp TEXT NOT NULL DEFAULT 'all' CHECK (market_temp IN ('hot', 'warm', 'cold', 'all')),
-  category TEXT NOT NULL CHECK (category IN ('warmup', 'sales', 'objection', 'referral', 'seo_outline')),
+  category TEXT NOT NULL CHECK (category IN ('warmup', 'sales', 'objection', 'referral', 'seo_outline', 'consult_step', 'upsell')),
   title TEXT NOT NULL,
   body_text TEXT NOT NULL,
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))

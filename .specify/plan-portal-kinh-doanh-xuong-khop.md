@@ -103,11 +103,15 @@
    - *Thu hồi quyền Leader & Giới hạn Ca Cứu hộ (S10):* Super Admin thu hồi quyền Leader tức thì (tăng `token_version`); ca bấm *"Nhờ Leader Cứu Ca"* chỉ hiển thị cho đúng Leader trực tiếp trên `tree_path` của thành viên đó và cho phép thành viên bấm *"Đóng chia sẻ"* sau khi xong.
    - *Nối lại cây khi Tuyến trên đăng ký sau Tuyến dưới (S11):* Khi một người bảo trợ được duyệt `active` sau tuyến dưới của họ, Server tự động chạy `Re-link Downlines` tìm toàn bộ thành viên có `sponsor_code` trùng mã người bảo trợ đó để cập nhật lại `tree_path` chuẩn xác cho cả nhánh con.
    - *Mã hóa trường nhạy cảm trong D1 (S13):* Dùng `DATA_ENCRYPTION_KEY` (Worker Secret, tách rời Database) mã hóa **AES-GCM** cho SĐT gốc (`phone_encrypted`) và ghi chú bệnh nền (`health_notes`) trước khi lưu xuống D1.
-   - *Khôi phục mật khẩu cho thành viên quên mật khẩu:* Leader / Super Admin tạo được **Mã đặt lại mật khẩu 1 lần (hết hạn sau 15 phút)** gửi qua Zalo cho đúng thành viên nhánh mình khi họ quên mật khẩu (ghi `audit_logs`).
+    - *Khôi phục mật khẩu cho thành viên quên mật khẩu:* Leader / Super Admin tạo được **Mã đặt lại mật khẩu 1 lần (hết hạn sau 15 phút)** gửi qua Zalo cho đúng thành viên nhánh mình khi họ quên mật khẩu (ghi `audit_logs`).
 9. **Thư viện Tin nhắn Mở lời (Nóng / Ấm / Lạnh) & 30 Tình huống Xử lý Từ chối Chuẩn Eric Worre & Blair Singer:**
-   - *Tin nhắn Mở lời 3 Thị trường (`market_temp`: `hot` | `warm` | `cold`):* Mẫu mở lời tách riêng cho **Thị trường Nóng** (người thân/bố mẹ/bạn thân), **Thị trường Ấm** (đồng nghiệp/hội thể thao/khách quen), và **Thị trường Lạnh** (MXH/link `?ref=`), kèm nút Copy 1 chạm tự điền tên.
-   - *30 Tình huống Xử lý Từ chối Chuyên sâu Xương Khớp (`migrations/0003_objections_seed.sql`):* Chia 5 nhóm (*Giá cả & Tài chính [01–06]*, *Tác dụng phụ & Bệnh nền [07–13]*, *Niềm tin & So sánh Thuốc tây/TPCN [14–20]*, *Thời gian & Kiên trì [21–25]*, *Gia đình, Trì hoãn & Nóng/Lạnh [26–30]*).
-   - *Cấu trúc đào tạo 3 lớp mỗi tình huống:* **【Tâm lý & Tiếng nói nhỏ (Blair Singer)】** → **【Hướng dẫn xử lý (Eric Worre Feel–Felt–Found, Posture, Reframe)】** → **【Câu trả lời mẫu Copy & Gửi ngay】** (100% tuân thủ `AGENTS.md`).
+   - *Tin nhắn Mở lời 3 Thị trường (`market_temp`: `hot` | `warm` | `cold`):* Mẫu mở lời tách riêng cho **Thị trường Nóng**, **Thị trường Ấm**, và **Thị trường Lạnh**, kèm nút Copy 1 chạm tự điền tên.
+   - *30 Tình huống Xử lý Từ chối Chuyên sâu Xương Khớp (`migrations/0003_objections_seed.sql`):* Chia 5 nhóm (*Giá cả [01–06]*, *Tác dụng phụ & Bệnh nền [07–13]*, *Niềm tin & So sánh [14–20]*, *Thời gian & Kiên trì [21–25]*, *Gia đình, Trì hoãn & Nóng/Lạnh [26–30]*), mỗi tình huống có đủ 3 lớp (*Tâm lý Blair Singer → Hướng dẫn Eric Worre → Câu trả lời mẫu*).
+10. **2 Quy trình Bán hàng (Nóng/Ấm vs Lạnh/Online), Danh sách Khách 4 Thị trường & Giáo trình Đọc-Luyện Khớp Miệng:**
+    - *Phân loại 4 Thị trường ngay trong `/portal/customers` (`market_source`):* **🔥 Nóng (`hot`)**, **🌤️ Ấm (`warm`)**, **❄️ Lạnh Offline (`cold_offline`)**, **🌐 Online (`online_affiliate` — tự gắn khi qua link `?ref=`)**; kèm 4 tự động hóa (*AI Zalo Copilot tự đổi chiến thuật theo nhãn*, *Lọc 1 chạm*, *Warming Tracker từ Lạnh→Ấm→Mua*, *Đo tỷ lệ chốt theo từng kênh*).
+    - *Quy trình Bán hàng Nóng & Ấm (5 Bước):* Lọc 30 người → Tặng quà 0đ → Kỹ thuật **Mượn lực Tuyến trên / Zoom** → Chốt 2 lựa chọn + VAT → Xin lời giới thiệu Ngày 14–30.
+    - *Quy trình Bán hàng Lạnh & Online (6 Bước):* Hook nội dung SEO/Video → Phản hồi 3 phút + Hỏi 2–3 câu → Xây niềm tin VAT/3 lớp → Gọi 10p/Zalo Copilot chốt → Chuỗi nuôi dưỡng 3–7–14 ngày (chống đã xem không trả lời) → Chăm 1-3-7-15-25 & chuyển hóa 25%.
+    - *Giáo trình Đọc-Luyện Khớp Miệng 1-1 (`migrations/0004_consult_upsell_playbook.sql`):* Chia 7 bước Tư vấn 1-1 & Chốt Sale (có đủ *Câu hỏi tương tác*, *Xử lý từ chối TRƯỚC khi bị từ chối [Pre-empting]*, *Báo giá ~50k/ngày*, *Chốt 1 trong 2*) + **4 Kịch bản Upsell / Cross-sell** (*Bộ Đôi → Bộ 3 F1*, *Herbalifeline/Xơ/Lô Hội*, *Đạm PPP/Trà*, *Lên Thành viên 25% Ngày 25*) để thành viên cầm đọc thành tiếng, luyện trơn tru.
 
 ---
 
@@ -131,13 +135,13 @@
 1. `members`: `id`, `full_name`, `phone`, `email`, `member_code` (unique), `sponsor_code`, `sponsor_name`, `tree_path` (Materialized Path khóa cây con một chiều), `discount_tier` (25/35/42/50), `role` (`member` | `sponsor` | `leader` | `super_admin`), `status` (`pending_sponsor` | `pending_leader` | `active` | `suspended`), `ui_mode` (`simple` | `pro`), `token_version`, `zalo_url`, `password_hash`, `created_at`.
 2. `approval_logs`: `id`, `member_id`, `tier` (1 | 2), `approver_id`, `action` (`approved` | `rejected`), `note`, `created_at`.
 3. `affiliate_attributions`: `id`, `visitor_token`, `soft_fingerprint`, `phone_hash`, `phone_masked`, `owner_member_id`, `locked_until` (90 ngày), `notified_d83`, `notified_d87`, `last_care_at`, `status` (`locked` | `converted` | `expired`), `created_at`.
-4. `customers`: `id`, `owner_member_id`, `name`, `phone_hash`, `phone_masked`, `phone_encrypted` (AES-GCM), `joint_issue`, `health_notes`, `living_profile_json`, `lead_temp`, `tone_segment`, `stage`, `is_pre_launch_claim`, `claim_status`, `next_care_date`, `converted_until`, `created_at`.
+4. `customers`: `id`, `owner_member_id`, `name`, `phone_hash`, `phone_masked`, `phone_encrypted` (AES-GCM), `market_source` (`hot` | `warm` | `cold_offline` | `online_affiliate`), `source_detail`, `joint_issue`, `health_notes`, `living_profile_json`, `lead_temp`, `tone_segment`, `stage`, `is_pre_launch_claim`, `claim_status`, `next_care_date`, `converted_until`, `created_at`.
 5. `customer_interactions`: `id`, `customer_id`, `owner_member_id`, `channel` (`zalo` | `call` | `note`), `raw_input`, `ai_suggestion`, `compliance_flags`, `created_at`.
 6. `orders_and_care`: `id`, `owner_member_id`, `customer_id`, `bundle_type`, `quantity`, `pv_total`, `has_core_pillar` (cọc `31.60 PV`), `order_code`, `proof_url`, `month_key`, `status` (`pending_leader` | `approved`), `care_steps_json`, `created_at`.
 7. `second_brain_docs`: `id`, `owner_member_id` (NULL = kho chung hệ thống, `> 0` = sổ tay riêng), `pillar`, `title`, `content_md`, `source_type`, `version`, `is_active`, `is_locked_source`, `updated_at` (kèm `second_brain_fts` FTS5).
 8. `ai_conversations`: `id`, `owner_member_id`, `question`, `answer_md`, `tier_used`, `created_at` (kèm `ai_conversations_fts` FTS5).
 9. `knowledge_gaps`: `id`, `question`, `asked_by_member_id`, `ai_tier_used`, `feedback`, `status` (`open` | `resolved`), `created_at`.
-10. `content_scripts`: `id`, `market_temp` (`hot` | `warm` | `cold` | `all`), `category`, `title`, `body_text`, `updated_at`.
+10. `content_scripts`: `id`, `market_temp` (`hot` | `warm` | `cold` | `all`), `category` (`warmup` | `sales` | `objection` | `referral` | `seo_outline` | `consult_step` | `upsell`), `title`, `body_text`, `updated_at`.
 11. `leaderboard_rewards` & `campaign_settings`: `month_key`, quà Top 1–3, giá vốn Bộ cứu ngải, mốc PV (`49/100/200/350`), tỷ lệ Quỹ Team (`50/30/20`).
 12. `monthly_goals`: `id`, `owner_member_id`, `month_key`, `target_income_hidden`, `target_bundles`, `target_pv`, `funnel_preset_json`, `daily_progress_json`, `is_committed`, `committed_at` (phục vụ Goal Roll-Up & Pace Alert).
 13. `support_escalations`: `id`, `customer_id`, `owner_member_id`, `assigned_leader_id`, `status` (`open` | `resolved` | `closed_by_member`), `leader_reply`, `saved_as_winning_case`, `created_at`.
@@ -175,7 +179,7 @@
 ### Giai đoạn 4 — Live Call Copilot, AI Roleplay, Học viện Online & Radar Leader
 - [ ] **Live Call Copilot:** Thu âm micro loa ngoài (Web Audio + Streaming STT/Gemini) + thẻ gợi ý trả lời realtime + nút tình huống nhanh cho người dùng 1 điện thoại.
 - [ ] **Phòng Tập Thực Chiến (AI Roleplay) & Bản tin Giải phẫu Tuần:** Giả lập khách hàng ảo chấm điểm 1-1 cho thành viên mới + Cron cuối tuần tổng hợp Top câu từ chối/mẫu câu chốt gửi Leader.
-- [ ] **Học viện Quy trình Online (`/portal/academy`):** Tài liệu hướng dẫn Từ khóa → Kịch bản nội dung SEO/AI Top → Chuyển đổi 1-1 → Chăm sóc + nút kiểm tra tuân thủ bài viết trước khi đăng.
+- [ ] **Học viện Quy trình Online, 2 Quy trình Bán hàng (Nóng/Ấm & Lạnh) & Đọc-Luyện 1-1 (`/portal/academy` & `/portal/scripts`):** Hướng dẫn Từ khóa → Kịch bản SEO/AI Top + Quy trình Nóng/Ấm (5 bước) & Lạnh/Online (6 bước) + **Giáo trình Đọc-Luyện Khớp Miệng 7 bước Tư vấn 1-1 & Chốt Sale + 4 Kịch bản Upsell/Cross-sell** (`migrations/0004_consult_upsell_playbook.sql`) + nút kiểm tra tuân thủ bài viết trước khi đăng.
 - [ ] **Radar Leader (`/portal/admin`):** Bảng theo dõi tuyến dưới sắp lên cấp (35% → 42% → 50%), cảnh báo GSV thiếu điểm VP, và biểu đồ điểm nghẽn đội nhóm.
 
 ---
