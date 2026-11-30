@@ -63,6 +63,13 @@
        3. *Chuyên Hệ thống GSV 50% + Hoa hồng Lãnh đạo 5% RO*;
        4. *Kết hợp Tổng lực cả 3 nguồn (Bán lẻ + Bán sỉ + Hệ thống 50% & 5% RO)* — bám sát mô hình thực chiến trong `Project_Xuong_Khop.md`.
      - Chọn **Loại Combo chủ lực** (*Bộ đôi 31.60 PV* | *Bộ 3 kèm F1 55.55 PV* | *Pha trộn*), và **Số khách cũ đang tái mua đều** (tự trừ vào chỉ tiêu mới).
+     - **Bảng Tra Cứu Lãi & Điểm PV Tương Tác 1 Chạm (Cross-Tier Profit & PV Matrix):**
+       - Thành viên bấm chọn nhanh **Bộ Đôi (`31.60 PV`)**, **Bộ 3 (`55.55 PV`)**, hoặc **tick pha trộn tự do** (`Bộ Đôi` + `Herbalifeline` / `Lô Hội` / `Xơ hoạt hóa` / `Trà` / `Đạm PPP`) + bấm chọn cấp bậc của mình (`50%` | `42%` | `35%` | `25%`).
+       - Hệ thống tự động hiện **Ma trận Lãi & PV đầy đủ**:
+         - Mức **`50%`**: Lãi bán lẻ (`100%`), lãi sỉ qua `25%`, qua `35%`, qua `42%` (hiển thị cả trước thuế & thực nhận sau thuế TNCN 5%).
+         - Mức **`42%`**: Lãi bán lẻ (`100%`), lãi sỉ qua `25%`, qua `35%`.
+         - Mức **`35%`**: Lãi bán lẻ (`100%`), lãi sỉ qua `25%`.
+         - Mức **`25%`**: Lãi bán lẻ (`100%`).
      - Tính chính xác theo **tiền thực nhận (sau thuế TNCN 5%)** từ `Project_Xuong_Khop.md` → tự động xuất ra **3 tầng kế hoạch**: **Kế hoạch Tháng → Kế hoạch Tuần (4 tuần) → Kế hoạch Ngày (26 ngày)** gồm: *Số bộ lẻ, Số bộ sỉ, Tổng điểm PV, Số khách hàng, Số thành viên tiềm năng, Nguồn tiềm năng cần chuẩn bị (`1,3×`), Số lời mời/ngày, Số SĐT/ngày, Số cuộc gọi chất lượng/ngày*.
      - **Phễu 5 bước Tự điều chỉnh theo năng lực cá nhân:** Hỗ trợ 3 Preset chọn nhanh 1 chạm (*🟢 Chắc tay: 10 SĐT → 5 gọi chất lượng → 1 khách* | *🟡 Đang rèn: 15 SĐT → 7,5 gọi chất lượng → 1 khách* | *🟠 Thành viên mới: 20 SĐT → 8 gọi chất lượng → 1 khách*), cho phép tự kéo/nhập từng tỷ lệ (`Lời mời→SĐT`, `SĐT→Cuộc gọi chất lượng`, `Chất lượng→Chốt`) và gợi ý `Auto-Calibrate` theo kết quả tick thực tế sau 2 tuần.
      - Nút **"Chốt thành Kế hoạch Tháng & Tick tiến độ hằng ngày" (Goal Roll-Up Ladder theo `tree_path`):**
@@ -143,7 +150,7 @@
 - [ ] Cron Job 08:00 sáng quét mốc ngày 83, ngày 87 & ngày 90 + chuông thông báo trên Portal + công cụ **"Tra cứu trùng SĐT khách"** và huy hiệu đếm ngược màu trong `/portal/customers`.
 
 ### Giai đoạn 2 — Máy tính KPI 50+ Triệu (Tháng/Tuần/Ngày), Bảng vàng Top 10, Kịch bản & Kho Ảnh
-- [ ] **Máy tính Mục tiêu Tài chính (`/portal/goals`):** Hỗ trợ mục tiêu > 50 triệu/tháng, chọn cấp bậc 25/35/42/50%/GET, **4 chế độ (hoặc kéo tỷ trọng % 3 nguồn: 100% Bán lẻ / Lẻ+Sỉ / Hệ thống 50%+5% RO / Kết hợp Tổng lực cả 3 nguồn)**, chọn *Bộ đôi vs Bộ 3*, trừ khách cũ tái mua, **Phễu 5 bước tự điều chỉnh (3 Preset 10/15/20 SĐT → 1 khách + Cuộc gọi chất lượng + `Auto-Calibrate`)**, tính tiền thực nhận sau thuế TNCN 5%, xuất **Kế hoạch Tháng → Tuần → Ngày**, nút **Chốt Kế hoạch Tháng (Goal Roll-Up tự nhảy bậc `tree_path` + ẩn số tiền + Pace Alert)**.
+- [ ] **Máy tính Mục tiêu Tài chính & Bảng Tra Cứu Lãi 1 Chạm (`/portal/goals`):** Tích hợp **Ma trận Lãi & PV tương tác** (bấm chọn Bộ Đôi / Bộ 3 / Pha trộn tự do + chọn cấp 50/42/35/25% để xem ngay lãi bán lẻ và lãi sỉ qua từng cấp trước & sau thuế TNCN 5%); hỗ trợ mục tiêu > 50 triệu/tháng, 4 chế độ (hoặc kéo tỷ trọng % 3 nguồn: 100% Bán lẻ / Lẻ+Sỉ / Hệ thống 50%+5% RO / Kết hợp Tổng lực cả 3 nguồn), trừ khách cũ tái mua, **Phễu 5 bước tự điều chỉnh (3 Preset 10/15/20 SĐT → 1 khách + Cuộc gọi chất lượng + `Auto-Calibrate`)**, xuất **Kế hoạch Tháng → Tuần → Ngày**, nút **Chốt Kế hoạch Tháng (Goal Roll-Up tự nhảy bậc `tree_path` + ẩn số tiền + Pace Alert)**.
 - [ ] **Bảng vàng Thi đua Top 10 & Quà Bộ cứu ngải (`/portal/leaderboard`):** Khai báo doanh số (bắt buộc cọc `31.60 PV`, hỗ trợ pha trộn `F1/Herbalifeline/Lô Hội/Xơ/Trà/Đạm PPP`), Leader duyệt 1 chạm, mặc định hiện Top 10 + nút xem toàn bộ thành viên, thống kê `Số bộ bán lẻ | Tổng PV | 🎁 Quà Bộ cứu ngải` theo mốc `49 / 100 / 200 / 350 PV` & cấu hình **Quỹ Team 50/30/20**.
 - [ ] **Thư viện Tin nhắn & Ảnh Combo (`/portal/scripts`):** Checklist tin nhắn Mở lời → Bán hàng → Xử lý từ chối → Xin giới thiệu Ngày 14/30 (copy 1 chạm) + Kho ảnh combo (R2) + **Bộ lọc Tuân thủ** bôi đỏ từ cấm y khoa/phá giá.
 
