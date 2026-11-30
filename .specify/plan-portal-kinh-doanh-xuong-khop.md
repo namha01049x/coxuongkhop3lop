@@ -19,6 +19,10 @@
      - Giao diện `/portal/customers` hiển thị huy hiệu đếm ngược theo màu (🟢 15–90 ngày / 🟡 4–14 ngày / 🔴 1–3 ngày).
      - **Mốc còn 7 ngày (Ngày 83) & 3 ngày (Ngày 87):** Bật chuông thông báo đỏ trên Portal + gửi Email/Telegram nhắc chăm sóc hoặc gia hạn.
      - **Mốc Ngày 90 (chưa chuyển đổi/gia hạn):** Tự động chuyển `locked` → `expired`, gửi thông báo kết thúc 90 ngày cho thành viên cũ và ghi log minh bạch chống tranh chấp.
+   - **Cơ chế xác nhận "Đã mua hàng / Chuyển đổi" (`converted`) chống khai khống:**
+     - *Nguồn 1 (Báo đơn lên Bảng vàng):* Thành viên báo đơn kèm mã đơn hàng / ảnh bill → Leader duyệt 1 chạm → hệ thống tự động cộng điểm Top 10, chuyển hồ sơ khách sang `converted` (dừng đếm hủy 90 ngày) và kích hoạt lịch chăm sóc Ngày 1–3–7–15–25.
+     - *Nguồn 2 (Khách mở thẻ thành viên mới):* Khi khách đăng ký Portal và được duyệt 2 lớp, Server đối chiếu `phone_hash` tự động chuyển nhãn sang `converted` cho người gắn link ban đầu.
+     - *Nguồn 3 (Gia hạn chăm dở Ngày 83–89):* Thành viên có thể xin gia hạn +30 ngày kèm ảnh chụp đoạn chat gần nhất để Leader duyệt nhanh.
    - Có công cụ **"Tra cứu trùng SĐT khách"** cho thành viên kiểm tra trước khi chăm.
 4. **Second Brain AI & Zalo Copilot (Q6, Q8):**
    - Dùng **Cloudflare Workers + D1 + R2 + Gemini API**.
@@ -58,7 +62,7 @@
 3. `affiliate_attributions`: `id`, `visitor_token`, `soft_fingerprint`, `phone_hash`, `phone_masked`, `owner_member_id`, `locked_until` (90 ngày), `notified_d83`, `notified_d87`, `last_care_at`, `status` (`locked` | `converted` | `expired`), `created_at`.
 4. `customers`: `id`, `owner_member_id`, `name`, `phone_hash`, `phone_masked`, `joint_issue`, `health_notes`, `stage`, `next_care_date`, `created_at`.
 5. `customer_interactions`: `id`, `customer_id`, `channel` (`zalo` | `call` | `note`), `raw_input`, `ai_suggestion`, `created_at`.
-6. `orders_and_care`: `id`, `owner_member_id`, `customer_id`, `bundle_type` (`combo_2` | `combo_3`), `quantity`, `pv_total`, `month_key`, `status` (`pending_leader` | `approved`), `care_steps_json`, `created_at`.
+6. `orders_and_care`: `id`, `owner_member_id`, `customer_id`, `bundle_type` (`combo_2` | `combo_3`), `quantity`, `pv_total`, `order_code`, `proof_url`, `month_key`, `status` (`pending_leader` | `approved`), `care_steps_json`, `created_at`.
 7. `second_brain_docs`: `id`, `category`, `title`, `content_md`, `is_locked_source`, `updated_at`.
 8. `content_scripts`: `id`, `category`, `title`, `body_text`, `updated_at`.
 9. `leaderboard_rewards`: `month_key`, `reward_top1`, `reward_top2`, `reward_top3`, `updated_by`.
