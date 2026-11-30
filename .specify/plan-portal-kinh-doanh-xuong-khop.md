@@ -100,6 +100,10 @@
    - *Thu hồi quyền Leader & Giới hạn Ca Cứu hộ (S10):* Super Admin thu hồi quyền Leader tức thì (tăng `token_version`); ca bấm *"Nhờ Leader Cứu Ca"* chỉ hiển thị cho đúng Leader trực tiếp trên `tree_path` của thành viên đó và cho phép thành viên bấm *"Đóng chia sẻ"* sau khi xong.
    - *Nối lại cây khi Tuyến trên đăng ký sau Tuyến dưới (S11):* Khi một người bảo trợ được duyệt `active` sau tuyến dưới của họ, Server tự động chạy `Re-link Downlines` tìm toàn bộ thành viên có `sponsor_code` trùng mã người bảo trợ đó để cập nhật lại `tree_path` chuẩn xác cho cả nhánh con.
    - *Mã hóa trường nhạy cảm trong D1 (S13):* Dùng `DATA_ENCRYPTION_KEY` (Worker Secret, tách rời Database) mã hóa **AES-GCM** cho SĐT gốc (`phone_encrypted`) và ghi chú bệnh nền (`health_notes`) trước khi lưu xuống D1.
+9. **Thư viện Tin nhắn Mở lời (Nóng / Ấm / Lạnh) & 30 Tình huống Xử lý Từ chối Chuẩn Eric Worre & Blair Singer:**
+   - *Tin nhắn Mở lời 3 Thị trường (`market_temp`: `hot` | `warm` | `cold`):* Mẫu mở lời tách riêng cho **Thị trường Nóng** (người thân/bố mẹ/bạn thân), **Thị trường Ấm** (đồng nghiệp/hội thể thao/khách quen), và **Thị trường Lạnh** (MXH/link `?ref=`), kèm nút Copy 1 chạm tự điền tên.
+   - *30 Tình huống Xử lý Từ chối Chuyên sâu Xương Khớp (`migrations/0003_objections_seed.sql`):* Chia 5 nhóm (*Giá cả & Tài chính [01–06]*, *Tác dụng phụ & Bệnh nền [07–13]*, *Niềm tin & So sánh Thuốc tây/TPCN [14–20]*, *Thời gian & Kiên trì [21–25]*, *Gia đình, Trì hoãn & Nóng/Lạnh [26–30]*).
+   - *Cấu trúc đào tạo 3 lớp mỗi tình huống:* **【Tâm lý & Tiếng nói nhỏ (Blair Singer)】** → **【Hướng dẫn xử lý (Eric Worre Feel–Felt–Found, Posture, Reframe)】** → **【Câu trả lời mẫu Copy & Gửi ngay】** (100% tuân thủ `AGENTS.md`).
 
 ---
 
