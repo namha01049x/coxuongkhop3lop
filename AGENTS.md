@@ -43,3 +43,4 @@ AI **KHÔNG ĐƯỢC** báo cáo "Đã hoàn thành" nếu chưa thực hiện �
    Lệnh này phải trả về **100% PASS (exit code 0)** cho: Prettier format, HTML lint, Markdown lint và bộ Test tuân thủ (`tests/compliance.test.mjs`).
 2. Nộp báo cáo **Proof of Verification** theo mẫu `.agents/skills/xuong-khop-pipeline/templates/verification-report.md` (ghi rõ file đã sửa, kết quả `npm run check`, và xác nhận trực quan file PDF/HTML).
 3. **Nguyên tắc Compound Engineering:** Nếu một lỗi xảy ra từ lần thứ 2 trở lên, bắt buộc bổ sung quy tắc chặn vào mục 4 của `AGENTS.md` hoặc viết thêm test vào `tests/compliance.test.mjs`.
+4. **Tự động đồng bộ GitHub:** Sau mỗi lần chỉnh sửa hoàn tất và `npm run check` đạt 100% PASS, tự động `git add`, `git commit` và `git push` lên GitHub (`origin/main`), trừ trường hợp người dùng yêu cầu riêng không cập nhật lên GitHub.

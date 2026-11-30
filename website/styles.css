@@ -378,6 +378,10 @@ p {
   align-items: center;
 }
 
+.hero-grid > * {
+  min-width: 0;
+}
+
 @media (min-width: 900px) {
   .hero-grid {
     grid-template-columns: 1.05fr 0.95fr;
@@ -436,8 +440,8 @@ p {
     width: 100%;
   }
   .hero-proof-badge {
-    margin: -18px 10px 0;
     padding: 13px 15px;
+    flex-wrap: wrap;
   }
 }
 
@@ -502,15 +506,29 @@ p {
   flex-shrink: 0;
 }
 
+@media (max-width: 1023px) {
+  .hero-layer-pills {
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .hero-proof-badge {
+    margin: 14px 0 0;
+  }
+}
+
 @media (max-width: 520px) {
   .hero-layer-pills {
-    top: 10px;
-    left: 10px;
-    gap: 5px;
+    gap: 6px;
+    margin-top: 12px;
   }
   .hero-pill {
-    padding: 5px 10px;
-    font-size: 0.72rem;
+    padding: 6px 11px;
+    font-size: 0.76rem;
   }
 }
 
@@ -757,6 +775,10 @@ p {
   align-items: center;
 }
 
+.proof-grid > * {
+  min-width: 0;
+}
+
 @media (min-width: 900px) {
   .proof-grid {
     grid-template-columns: 1.15fr 0.85fr;
@@ -766,6 +788,7 @@ p {
 
 .table-scroll {
   width: 100%;
+  max-width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   border-radius: var(--radius-md);
