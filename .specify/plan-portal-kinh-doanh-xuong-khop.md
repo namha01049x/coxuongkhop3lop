@@ -30,10 +30,14 @@
      - *Khách vào thẳng `/` (Organic SEO không có `?ref=`):* Gắn vào `SYSTEM_POOL` (Zalo chung `0981501865`) để Leader điều phối hoặc chia thưởng thành viên Top Bảng vàng.
      - *Bảo vệ sau mua (`converted`):* Giữ quyền chăm sóc **180 ngày** kể từ đơn hàng được duyệt gần nhất (tự gia hạn thêm 180 ngày mỗi lần khách tái mua).
    - Có công cụ **"Tra cứu trùng SĐT khách"** cho thành viên kiểm tra trước khi chăm.
-4. **Second Brain AI & Zalo Copilot (Q6, Q8):**
-   - Dùng **Cloudflare Workers + D1 + R2 + Gemini API**.
-   - **Grounded Second Brain:** Khóa cứng bảng giá, PV, Earn Base, chu kỳ 30 ngày từ `Project_Xuong_Khop.md` làm nguồn sự thật duy nhất (chống AI bịa giá/liều dùng) + lớp lọc tuân thủ (chặn từ cấm y khoa/phá giá).
-   - **Zalo Copilot:** Giao diện 2 cột (Hồ sơ khách bên trái + Khung dán tin nhắn Zalo bên phải). Nhấn Enter → AI đọc toàn bộ lịch sử khách đó + Second Brain → trả câu tư vấn chuẩn và tự động lưu nhật ký.
+4. **Second Brain AI & Zalo Copilot (Q6, Q8 + Tháp ưu tiên 3 tầng & Nạp tri thức):**
+   - Dùng **Cloudflare Workers + D1 (kèm FTS5 Full-Text Search) + R2 + Gemini API**.
+   - **Tháp ưu tiên 3 tầng (Tiered Grounding):**
+     - *Tầng 1 (Luật cứng bất biến):* Bảng giá, PV, Earn Base, chu kỳ 30 ngày trong `Project_Xuong_Khop.md` + Bộ lọc từ cấm y khoa/phá giá (không cho nguồn ngoài ghi đè).
+     - *Tầng 2 (Kho tri thức nội bộ do Leader nạp — 4 ngăn):* (1) *Dinh dưỡng & Cơ chế Xương Khớp*, (2) *Tình huống Tư vấn & Bệnh nền*, (3) *Quy trình Chăm sóc 1–3–7–15–25*, (4) *Kỹ năng Bán hàng & Xử lý Từ chối*. Thành viên có thể vào đọc/lấy tài liệu trực tiếp hoặc hỏi AI (`[Theo giáo trình nội bộ]`).
+     - *Tầng 3 (Tri thức mở rộng):* Khi Tầng 2 chưa viết chi tiết, AI tổng hợp kiến thức phổ thông chuẩn xác từ bên ngoài, gắn nhãn `[Kiến thức bổ trợ]` và đi qua Bộ lọc Tuân thủ.
+   - **Quản trị & Nạp tri thức thông minh:** Hỗ trợ dán text / upload `.md`, `.txt`, `.pdf` / nói giọng nói (Voice-to-Second-Brain), quản lý phiên bản (`version` + `is_active`), **Vòng lặp Khoảng trống tri thức (Knowledge Gap Radar)** tự gom các câu hỏi chưa có trong Tầng 2 gửi Leader bổ sung, và nút phản hồi 👍 / 👎.
+   - **Zalo Copilot:** Giao diện 2 cột (Hồ sơ khách bên trái + Khung dán tin nhắn Zalo bên phải). Nhấn Enter → AI đọc toàn bộ lịch sử khách đó + Second Brain 3 tầng → trả câu tư vấn chuẩn và tự động lưu nhật ký.
 5. **Live Call Copilot (Q7 & Giới hạn iOS/Android):**
    - Nút **"Bật Trợ lý Cuộc gọi"** thu âm loa ngoài qua Web Audio + Streaming STT/Gemini, hiển thị hội thoại và thẻ gợi ý trả lời to, rõ theo thời gian thực.
    - Có sẵn **nút tình huống nhanh 1 chạm** phòng trường hợp thành viên dùng chung 1 điện thoại (iOS/Android khóa micro trình duyệt khi gọi).
@@ -69,10 +73,11 @@
 4. `customers`: `id`, `owner_member_id`, `name`, `phone_hash`, `phone_masked`, `joint_issue`, `health_notes`, `stage`, `next_care_date`, `created_at`.
 5. `customer_interactions`: `id`, `customer_id`, `channel` (`zalo` | `call` | `note`), `raw_input`, `ai_suggestion`, `created_at`.
 6. `orders_and_care`: `id`, `owner_member_id`, `customer_id`, `bundle_type` (`combo_2` | `combo_3`), `quantity`, `pv_total`, `order_code`, `proof_url`, `month_key`, `status` (`pending_leader` | `approved`), `care_steps_json`, `created_at`.
-7. `second_brain_docs`: `id`, `category`, `title`, `content_md`, `is_locked_source`, `updated_at`.
-8. `content_scripts`: `id`, `category`, `title`, `body_text`, `updated_at`.
-9. `leaderboard_rewards`: `month_key`, `reward_top1`, `reward_top2`, `reward_top3`, `updated_by`.
-10. `notifications`: `id`, `member_id`, `type` (`approval` | `expiry_warning` | `expired_90d` | `care_reminder`), `title`, `body`, `is_read`, `created_at`.
+7. `second_brain_docs`: `id`, `pillar` (`nutrition` | `consultation` | `care_process` | `sales_objection`), `title`, `content_md`, `source_type` (`text` | `pdf` | `voice`), `version`, `is_active`, `is_locked_source`, `updated_at` (kèm bảng ảo `second_brain_fts` FTS5).
+8. `knowledge_gaps`: `id`, `question`, `asked_by_member_id`, `ai_tier_used`, `status` (`open` | `resolved`), `created_at` (và `ai_feedback` 👍/👎).
+9. `content_scripts`: `id`, `category`, `title`, `body_text`, `updated_at`.
+10. `leaderboard_rewards`: `month_key`, `reward_top1`, `reward_top2`, `reward_top3`, `updated_by`.
+11. `notifications`: `id`, `member_id`, `type` (`approval` | `expiry_warning` | `expired_90d` | `care_reminder`), `title`, `body`, `is_read`, `created_at`.
 
 ---
 
@@ -94,8 +99,9 @@
 - [ ] **Bảng vàng Thi đua Top 10 (`/portal/leaderboard`):** Khai báo doanh số, Leader duyệt 1 chạm, hiển thị Top 10 tháng & quà tặng dẫn đầu.
 - [ ] **Thư viện Tin nhắn & Ảnh Combo (`/portal/scripts`):** Checklist tin nhắn Mở lời → Bán hàng → Xử lý từ chối → Xin giới thiệu Ngày 14/30 (copy 1 chạm) + Kho ảnh combo (R2) + **Bộ lọc Tuân thủ** bôi đỏ từ cấm y khoa/phá giá.
 
-### Giai đoạn 3 — Second Brain AI, Zalo Copilot & Nhắc Chăm Sóc 1-3-7-15-25
-- [ ] **Second Brain Hỏi–Đáp (`/portal/ai`):** Nạp tri thức dinh dưỡng xương khớp, quy trình chăm sóc và bảng giá `Project_Xuong_Khop.md`; trả lời có kiểm soát (không ảo giác, không từ cấm).
+### Giai đoạn 3 — Second Brain AI (3 Tầng), Zalo Copilot & Nhắc Chăm Sóc 1-3-7-15-25
+- [ ] **Kho tri thức Second Brain 4 ngăn (`/portal/brain` & `/portal/ai`):** Thành viên duyệt/lấy tài liệu theo 4 ngăn; Leader nạp/cập nhật bài mới qua Text, Upload file hoặc Voice-to-Second-Brain kèm `version` + `is_active`.
+- [ ] **AI Tháp ưu tiên 3 tầng:** Khóa cứng Tầng 1 (`Project_Xuong_Khop.md` + Từ cấm) → Tìm kiếm FTS5 Tầng 2 (`[Theo giáo trình nội bộ]`) → Tổng hợp Tầng 3 (`[Kiến thức bổ trợ]`) + Vòng lặp **Knowledge Gap Radar** + nút 👍/👎.
 - [ ] **Zalo Copilot:** Chọn/tạo nhanh hồ sơ khách → Dán đoạn chat Zalo + Enter → AI đọc toàn bộ lịch sử khách đó + Second Brain → xuất câu trả lời chuẩn và lưu vào `customer_interactions`.
 - [ ] **Lịch nhắc tái chăm sóc (1–3–7–15–25)** + **Checklist Onboarding 72 giờ đầu** cho thành viên mới.
 

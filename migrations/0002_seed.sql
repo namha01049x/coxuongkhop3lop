@@ -1,0 +1,51 @@
+-- Seed 0002: Dữ liệu gốc từ Project_Xuong_Khop.md (Lê Phương Lan - VA01089766)
+
+INSERT OR IGNORE INTO member_directory_seed (member_code, full_name, sponsor_code, tier_level, discount_tier, rank_label) VALUES
+  ('VA01089766', 'Lê Phương Lan', 'VA01089766', 0, 50, 'GET Team (Super Admin)'),
+  ('VA01083806', 'Nguyễn Oanh Thùy', 'VA01089766', 1, 50, 'World Team'),
+  ('VNY0260089', 'Nguyễn Thị Thu Ngân', 'VA01089766', 1, 50, 'Giám Sát Viên'),
+  ('VNY0122742', 'Trần Thị Minh Hoa', 'VA01089766', 1, 50, 'Giám Sát Viên'),
+  ('VNY0363121', 'Phạm Lê Điệp', 'VA01089766', 1, 50, 'Giám Sát Viên'),
+  ('VNY0407606', 'Nguyễn Thị Cẩm Duyên', 'VA01089766', 1, 50, 'Tân Giám Sát Viên'),
+  ('VA01235423', 'Lê Hà Hiền', 'VA01089766', 2, 50, 'World Team'),
+  ('VNY0371291', 'Phạm Thị Hưng', 'VA01089766', 2, 50, 'Giám Sát Viên'),
+  ('VNY0405749', 'Lê Thị Hạnh', 'VA01089766', 3, 50, 'Giám Sát Viên'),
+  ('VNY0379809', 'Phạm Lê Quang', 'VA01089766', 3, 50, 'Tân Giám Sát Viên'),
+  ('VA01083807', 'Nguyễn Thu Hồng', 'VA01089766', 1, 42, 'Qualified Producer'),
+  ('VA01480635', 'Lê Thị Minh', 'VA01089766', 1, 42, 'Qualified Producer'),
+  ('VNY0271961', 'Trần Văn Hào', 'VA01089766', 1, 42, 'Success Builder'),
+  ('VA01194531', 'Nguyễn Thị Hoài Phương', 'VA01089766', 1, 35, 'Senior Consultant'),
+  ('VNY0093195', 'Nguyễn Tài Năng', 'VA01089766', 1, 35, 'Senior Consultant'),
+  ('VNY0364459', 'Ngô Thị Thu', 'VA01089766', 1, 25, 'Thành Viên');
+
+-- Tầng 1 Second Brain (Khóa cứng từ Project_Xuong_Khop.md)
+INSERT OR IGNORE INTO second_brain_docs (id, pillar, title, content_md, source_type, version, is_active, is_locked_source) VALUES
+  (
+    1,
+    'nutrition',
+    'Bảng giá, PV, Earn Base & Chu kỳ tiêu hao Bộ Xương Khớp (Chuẩn Project_Xuong_Khop.md)',
+    'Bộ đôi chuyên Xương Khớp (Xtra-Cal + Joint Support Advanced): Tổng 31.60 PV/bộ | Cơ sở thu nhập (Earn Base): 1.335.800 đ/bộ.
+- Xtra-Cal (90 viên - 10.70 PV): Giá lẻ 549.720 đ | Giá 25%: 427.940 đ | Giá 35%: 379.230 đ | Giá 42%: 345.130 đ | Giá 50%: 306.160 đ. Chu kỳ dùng 30 ngày (3 viên/ngày sau ăn sáng/trưa).
+- Joint Support Advanced (90 viên - 20.90 PV): Giá lẻ 959.040 đ | Giá 25%: 746.860 đ | Giá 35%: 661.990 đ | Giá 42%: 602.580 đ | Giá 50%: 534.690 đ. Chu kỳ dùng 30-45 ngày (2-3 viên/ngày).
+- Tổng Bộ đôi (31.60 PV): Giá lẻ 1.508.760 đ | Giá 25%: 1.174.800 đ | Giá 35%: 1.041.220 đ | Giá 42%: 947.710 đ | Giá 50%: 840.850 đ.
+- Bộ 3 đầy đủ (kèm Hỗn Hợp Dinh Dưỡng F1 23.95 PV): Tổng 55.55 PV | Giá lẻ 2.687.040 đ | Giá 25%: 2.097.460 đ | Giá 50%: 1.507.900 đ.
+- Liệu trình khuyên dùng: 3-6 tháng đều đặn. Lưu ý: Thực phẩm bảo vệ sức khỏe không phải là thuốc và không thay thế thuốc chữa bệnh.',
+    'text',
+    1,
+    1,
+    1
+  ),
+  (
+    2,
+    'care_process',
+    'Quy trình chăm sóc khách hàng 30 ngày (Mốc 1 - 3 - 7 - 15 - 25)',
+    '- Ngày 1: Hướng dẫn uống đúng cữ sau ăn sáng hoặc trưa kèm đủ 1.5 - 2 lít nước/ngày để êm dạ dày.
+- Ngày 3: Hỏi thăm tiêu hóa (có bị đầy bụng hay táo bón không), nhắc uống đủ nước.
+- Ngày 7: Gửi kèm bài tập 5 phút trên ghế giữ cơ đùi & giãn lưng nhẹ.
+- Ngày 15: Hỏi cảm nhận giấc ngủ và độ linh hoạt khi vận động, xin phản hồi thực tế / gợi ý giới thiệu người thân nếu thấy thoải mái.
+- Ngày 25: Nhắc nhẹ sắp hết hộp ngày 30 để chuẩn bị nối tiếp liệu trình tháng thứ 2 không bị gián đoạn.',
+    'text',
+    1,
+    1,
+    1
+  );

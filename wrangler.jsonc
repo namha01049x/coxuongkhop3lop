@@ -1,8 +1,20 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "coxuongkhop3lop",
+  "main": "src/worker.js",
   "compatibility_date": "2026-11-29",
   "assets": {
-    "directory": "./website"
-  }
+    "directory": "./website",
+    "binding": "ASSETS"
+  },
+  "triggers": {
+    "crons": ["0 1 * * *"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "coxuongkhop3lop-db",
+      "database_id": "REPLACE_WITH_CLOUDFLARE_D1_ID"
+    }
+  ]
 }
