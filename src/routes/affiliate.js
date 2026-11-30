@@ -1,5 +1,5 @@
 import { hashPhoneVN, maskPhone, sha256Hex } from '../lib/crypto.js';
-import { jsonResponse, parseCookies, requireAuth } from '../lib/http.js';
+import { isInSubtree, isLeaderOrAdmin, jsonResponse, parseCookies, requireAuth, verifyTurnstile } from '../lib/http.js';
 
 const VISITOR_COOKIE = 'cxk_ref_vid';
 const LOCK_DAYS = 90;
@@ -119,6 +119,9 @@ export async function handlePublicLeadCapture(request, env) {
 
   if (!name || !phone) {
     return jsonResponse({ error: 'Vui lòng nhập tên và số điện thoại/Zalo.' }, 400);
+  }
+  if (!(await verifyTurnstile(request, env, body.cf_turnstile_response))) {
+    return jsonResponse({ error: 'Xác thực chống bot Turnstile không hợp lệ.' }, 400);
   }
 
   const phoneHash = await hashPhoneVN(phone);
@@ -277,4 +280,83 @@ export async function handleCheckPhoneAttribution(request, env) {
         ? `Khách này đang thuộc quyền chăm sóc của bạn (còn ${daysLeft} ngày).`
         : `SĐT này đang được thành viên ${row.owner_name} (${row.owner_code}) giữ quyền chăm sóc (còn ${daysLeft} ngày).`,
   });
+}
+
+/**
+ * Gia hạn chăm dở Ngày 83-89 (+30 ngày, tối đa 120 ngày tổng).
+ */
+export async function handleRequestAffiliateExtension(request, env) {
+  const { user, errorResponse } = await requireAuth(request, env);
+  if (errorResponse) return errorResponse;
+
+  const body = await request.json().catch(() => ({}));
+  const phoneHash = body.phone_hash || (body.phone ? await hashPhoneVN(body.phone) : '');
+  const proofUrl = String(body.proof_url || '').trim();
+  if (!phoneHash) return jsonResponse({ error: 'Thiếu thông tin khách cần gia hạn.' }, 400);
+
+  const row = await env.DB.prepare(
+    "SELECT id, locked_until, extension_count FROM affiliate_attributions WHERE owner_member_id = ? AND phone_hash = ? AND status = 'locked'"
+  )
+    .bind(user.id, phoneHash)
+    .first();
+  if (!row) return jsonResponse({ error: 'Không tìm thấy hồ sơ đang khóa của bạn.' }, 404);
+  if (Number(row.extension_count || 0) >= 1) {
+    return jsonResponse({ error: 'Hồ sơ này đã hết lượt gia hạn (tối đa 1 lần +30 ngày).' }, 400);
+  }
+
+  const daysLeft = Math.ceil((new Date(row.locked_until).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+  if (daysLeft > 7 || daysLeft < 0) {
+    return jsonResponse({ error: 'Chỉ được xin gia hạn trong khoảng Ngày 83–89 (khi còn <= 7 ngày).' }, 400);
+  }
+
+  await env.DB.prepare(
+    'UPDATE affiliate_attributions SET extension_requested = 1, extension_proof_url = ? WHERE id = ?'
+  )
+    .bind(proofUrl, row.id)
+    .run();
+
+  return jsonResponse({ ok: true, attribution_id: row.id, message: 'Đã gửi yêu cầu gia hạn +30 ngày chờ Leader duyệt.' });
+}
+
+/**
+ * Leader duyệt gia hạn +30 ngày (tổng không quá 120 ngày kể từ created_at).
+ */
+export async function handleApproveAffiliateExtension(request, env) {
+  const { user, errorResponse } = await requireAuth(request, env);
+  if (errorResponse) return errorResponse;
+  if (!isLeaderOrAdmin(user)) {
+    return jsonResponse({ error: 'Chỉ Leader hoặc Super Admin mới được duyệt gia hạn.' }, 403);
+  }
+
+  const body = await request.json().catch(() => ({}));
+  const attrId = Number(body.attribution_id || 0);
+  const action = body.action === 'reject' ? 'reject' : 'approve';
+  if (!attrId) return jsonResponse({ error: 'Thiếu attribution_id.' }, 400);
+
+  const row = await env.DB.prepare(
+    `SELECT a.*, m.tree_path FROM affiliate_attributions a JOIN members m ON m.id = a.owner_member_id WHERE a.id = ?`
+  )
+    .bind(attrId)
+    .first();
+  if (!row) return jsonResponse({ error: 'Không tìm thấy yêu cầu gia hạn.' }, 404);
+  if (user.role !== 'super_admin' && !isInSubtree(user.tree_path, row.tree_path)) {
+    return jsonResponse({ error: 'Chỉ được duyệt gia hạn cho nhánh dưới của bạn.' }, 403);
+  }
+
+  if (action === 'reject') {
+    await env.DB.prepare('UPDATE affiliate_attributions SET extension_requested = 0 WHERE id = ?').bind(row.id).run();
+    return jsonResponse({ ok: true, status: 'rejected' });
+  }
+
+  const maxCapMs = new Date(row.created_at).getTime() + 120 * 24 * 60 * 60 * 1000;
+  const plus30Ms = new Date(row.locked_until).getTime() + 30 * 24 * 60 * 60 * 1000;
+  const newLockedUntil = new Date(Math.min(maxCapMs, plus30Ms)).toISOString();
+
+  await env.DB.prepare(
+    'UPDATE affiliate_attributions SET locked_until = ?, extension_requested = 0, extension_count = extension_count + 1 WHERE id = ?'
+  )
+    .bind(newLockedUntil, row.id)
+    .run();
+
+  return jsonResponse({ ok: true, status: 'approved', locked_until: newLockedUntil });
 }

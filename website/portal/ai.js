@@ -61,6 +61,18 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (!user) return;
 
   document.getElementById('copilotRunBtn').addEventListener('click', async () => {
+    const file = document.getElementById('copilotMediaInput')?.files?.[0];
+    let media_base64 = '';
+    let media_mime_type = '';
+    if (file) {
+      media_mime_type = file.type || 'image/jpeg';
+      const buf = await file.arrayBuffer();
+      const bytes = new Uint8Array(buf);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      media_base64 = btoa(bin);
+    }
+
     const { ok, data } = await apiJson('/api/ai/copilot', {
       method: 'POST',
       body: JSON.stringify({
@@ -68,6 +80,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         tone: document.getElementById('copilotTone').value,
         raw_input: document.getElementById('copilotInput').value,
         customer_id: lastDetectedCustomerId || undefined,
+        media_base64: media_base64 || undefined,
+        media_mime_type: media_mime_type || undefined,
       }),
     });
     const out = document.getElementById('copilotOutput');

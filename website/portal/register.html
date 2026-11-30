@@ -46,6 +46,7 @@
           <label class="form-label" for="password">Mật khẩu (>= 6 ký tự) *</label>
           <input class="form-control" id="password" type="password" required minlength="6">
         </div>
+        <div id="turnstileBox" style="margin-bottom:12px;"></div>
         <button class="btn btn-primary btn-full" type="submit">Gửi đăng ký tham gia</button>
       </form>
 
@@ -73,6 +74,21 @@
       spInput.readOnly = true;
     }
 
+    fetch('/api/config/public')
+      .then((r) => r.json())
+      .then((cfg) => {
+        if (!cfg?.turnstile_site_key) return;
+        const div = document.createElement('div');
+        div.className = 'cf-turnstile';
+        div.setAttribute('data-sitekey', cfg.turnstile_site_key);
+        document.getElementById('turnstileBox').appendChild(div);
+        const s = document.createElement('script');
+        s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js';
+        s.async = true;
+        document.head.appendChild(s);
+      })
+      .catch(() => {});
+
     document.getElementById('regForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const box = document.getElementById('regStatus');
@@ -88,7 +104,8 @@
           sponsor_name: document.getElementById('sponsor_name').value,
           zalo_url: document.getElementById('zalo_url').value,
           password: document.getElementById('password').value,
-          invite_sig: urlSig
+          invite_sig: urlSig,
+          cf_turnstile_response: document.querySelector('[name="cf-turnstile-response"]')?.value || ''
         })
       });
       const data = await res.json();

@@ -1,5 +1,5 @@
 import { checkCompliance } from '../lib/compliance.js';
-import { isLeaderOrAdmin, jsonResponse, requireAuth } from '../lib/http.js';
+import { isInSubtree, isLeaderOrAdmin, jsonResponse, requireAuth } from '../lib/http.js';
 
 const SEO_KEYWORDS = [
   { keyword: 'chăm sóc khớp gối người lớn tuổi', intent: 'Thông tin & Giải pháp 3 lớp', volume: 'Cao (+38%)' },
@@ -186,4 +186,56 @@ export async function handleRevokeLeader(request, env) {
     .run();
 
   return jsonResponse({ ok: true, member_id: memberId, role: 'member' });
+}
+
+/**
+ * Bàn giao lịch chăm sóc & tệp khách khi thành viên nghỉ > 60 ngày hoặc bị khóa (S5).
+ */
+export async function handleHandoverCare(request, env) {
+  const { user, errorResponse } = await requireAuth(request, env);
+  if (errorResponse) return errorResponse;
+  if (!isLeaderOrAdmin(user)) {
+    return jsonResponse({ error: 'Chỉ Leader hoặc Super Admin mới được bàn giao lịch chăm sóc.' }, 403);
+  }
+
+  const body = await request.json().catch(() => ({}));
+  const fromId = Number(body.from_member_id || 0);
+  const toId = Number(body.to_member_id || 0);
+  if (!fromId || !toId || fromId === toId) {
+    return jsonResponse({ error: 'Vui lòng chọn thành viên nguồn và thành viên nhận bàn giao hợp lệ.' }, 400);
+  }
+
+  const fromM = await env.DB.prepare('SELECT id, tree_path, status, updated_at FROM members WHERE id = ?')
+    .bind(fromId)
+    .first();
+  const toM = await env.DB.prepare('SELECT id, tree_path, status FROM members WHERE id = ?').bind(toId).first();
+  if (!fromM || !toM || toM.status !== 'active') {
+    return jsonResponse({ error: 'Không tìm thấy hồ sơ hợp lệ để bàn giao.' }, 404);
+  }
+  if (user.role !== 'super_admin' && (!isInSubtree(user.tree_path, fromM.tree_path) || !isInSubtree(user.tree_path, toM.tree_path))) {
+    return jsonResponse({ error: 'Chỉ được bàn giao trong phạm vi nhánh của bạn.' }, 403);
+  }
+
+  const inactiveDays = (Date.now() - new Date(fromM.updated_at).getTime()) / (1000 * 60 * 60 * 24);
+  if (fromM.status !== 'suspended' && inactiveDays < 60 && !body.force_handover) {
+    return jsonResponse({ error: 'Thành viên nguồn chưa nghỉ quá 60 ngày (S5).' }, 400);
+  }
+
+  const custRes = await env.DB.prepare('UPDATE customers SET owner_member_id = ? WHERE owner_member_id = ?')
+    .bind(toM.id, fromM.id)
+    .run();
+  await env.DB.prepare("UPDATE affiliate_attributions SET owner_member_id = ? WHERE owner_member_id = ? AND status = 'locked'")
+    .bind(toM.id, fromM.id)
+    .run();
+  await env.DB.prepare('UPDATE orders_and_care SET owner_member_id = ? WHERE owner_member_id = ?')
+    .bind(toM.id, fromM.id)
+    .run();
+
+  await env.DB.prepare(
+    "INSERT INTO audit_logs (actor_member_id, action, target_type, target_id, meta_json) VALUES (?, 'handover_care_60d', 'member', ?, ?)"
+  )
+    .bind(user.id, String(fromM.id), JSON.stringify({ to_member_id: toM.id, transferred_customers: custRes.meta?.changes || 0 }))
+    .run();
+
+  return jsonResponse({ ok: true, transferred_customers: custRes.meta?.changes || 0, to_member_id: toM.id });
 }

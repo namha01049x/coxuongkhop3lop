@@ -75,5 +75,20 @@ document.addEventListener('DOMContentLoaded', async () => {
     box.textContent = ok ? `Đã import ${data.imported} dòng BizWorks thành công!` : (data.error || 'Lỗi import.');
   });
 
+  document.getElementById('handoverBtn').addEventListener('click', async () => {
+    const { ok, data } = await apiJson('/api/admin/handover-care', {
+      method: 'POST',
+      body: JSON.stringify({
+        from_member_id: Number(document.getElementById('handoverFrom').value || 0),
+        to_member_id: Number(document.getElementById('handoverTo').value || 0),
+      }),
+    });
+    const box = document.getElementById('handoverMsg');
+    box.className = `status-box ${ok ? 'ok' : 'err'}`;
+    box.textContent = ok
+      ? `Đã bàn giao ${data.transferred_customers} hồ sơ khách sang thành viên #${data.to_member_id}!`
+      : (data.error || 'Lỗi bàn giao.');
+  });
+
   await Promise.all([loadRadar(), loadWeekly()]);
 });

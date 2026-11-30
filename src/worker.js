@@ -1,7 +1,9 @@
 import {
   handleAffiliateTrack,
+  handleApproveAffiliateExtension,
   handleCheckPhoneAttribution,
   handlePublicLeadCapture,
+  handleRequestAffiliateExtension,
 } from './routes/affiliate.js';
 import {
   handleApprovalAction,
@@ -69,6 +71,7 @@ import {
 } from './routes/insights.js';
 import {
   handleAcademyGenerate,
+  handleHandoverCare,
   handleImportBizworks,
   handleLeaderRadar,
   handleRevokeLeader,
@@ -82,6 +85,9 @@ export default {
 
     if (pathname === '/api/health') {
       return Response.json({ ok: true, service: 'coxuongkhop3lop' });
+    }
+    if (pathname === '/api/config/public') {
+      return Response.json({ ok: true, turnstile_site_key: env.TURNSTILE_SITE_KEY || '' });
     }
 
     // Auth APIs
@@ -99,10 +105,12 @@ export default {
     if (pathname === '/api/approvals/reset-token' && request.method === 'POST') return handleIssueResetToken(request, env);
     if (pathname === '/api/subtree/stats' && request.method === 'GET') return handleSubtreeStats(request, env);
 
-    // Affiliate 90-day Lock
+    // Affiliate 90-day Lock & Day 83-89 Extension
     if (pathname === '/api/affiliate/track' && request.method === 'POST') return handleAffiliateTrack(request, env);
     if (pathname === '/api/affiliate/lead' && request.method === 'POST') return handlePublicLeadCapture(request, env);
     if (pathname === '/api/affiliate/check-phone' && request.method === 'GET') return handleCheckPhoneAttribution(request, env);
+    if (pathname === '/api/affiliate/extend-request' && request.method === 'POST') return handleRequestAffiliateExtension(request, env);
+    if (pathname === '/api/affiliate/extend-approve' && request.method === 'POST') return handleApproveAffiliateExtension(request, env);
 
     // Customers & Notifications
     if (pathname === '/api/customers' && request.method === 'GET') return handleListCustomers(request, env);
@@ -157,6 +165,7 @@ export default {
     if (pathname === '/api/admin/radar' && request.method === 'GET') return handleLeaderRadar(request, env);
     if (pathname === '/api/admin/import-bizworks' && request.method === 'POST') return handleImportBizworks(request, env);
     if (pathname === '/api/admin/revoke-leader' && request.method === 'POST') return handleRevokeLeader(request, env);
+    if (pathname === '/api/admin/handover-care' && request.method === 'POST') return handleHandoverCare(request, env);
 
     // Cloudflare R2 File Upload & Retrieval
     if (pathname === '/api/files/upload' && request.method === 'POST') return handleFileUpload(request, env);

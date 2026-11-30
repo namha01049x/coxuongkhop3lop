@@ -77,6 +77,22 @@
       <button id="importBizBtn" class="btn btn-primary" type="button">Import Cây BizWorks</button>
       <div id="importBizMsg" class="status-box"></div>
     </section>
+
+    <section id="handoverCard" class="card">
+      <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem;">4. Bàn Giao Lịch Chăm Sóc Thành Viên Nghỉ &gt; 60 Ngày (S5)</h2>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label" for="handoverFrom">ID thành viên nghỉ / bị khóa</label>
+          <input id="handoverFrom" class="form-control" type="number" min="1" placeholder="VD: 3">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="handoverTo">ID thành viên active nhận chăm sóc</label>
+          <input id="handoverTo" class="form-control" type="number" min="1" placeholder="VD: 1">
+        </div>
+      </div>
+      <button id="handoverBtn" class="btn btn-navy" type="button">Bàn Giao Khách &amp; Lịch Chăm Sóc</button>
+      <div id="handoverMsg" class="status-box"></div>
+    </section>
   </main>
 
   <script type="module" src="/portal/admin.js"></script>

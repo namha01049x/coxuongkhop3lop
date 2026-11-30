@@ -180,6 +180,8 @@ export async function handleZaloCopilot(request, env) {
   const body = await request.json().catch(() => ({}));
   const action = String(body.action || 'reply');
   const rawInput = String(body.raw_input || '').trim();
+  const mediaBase64 = String(body.media_base64 || '').trim();
+  const mediaMimeType = String(body.media_mime_type || '').trim();
   const tone = ['elder', 'office', 'young'].includes(body.tone) ? body.tone : 'elder';
   let customerId = Number(body.customer_id || 0);
 
@@ -250,9 +252,11 @@ export async function handleZaloCopilot(request, env) {
     return jsonResponse({ ok: true, escalation_id: escRes.meta.last_row_id, assigned_leader_id: leaderId });
   }
 
-  if (!rawInput) return jsonResponse({ error: 'Vui lòng dán tin nhắn khách hoặc mô tả tình huống.' }, 400);
+  if (!rawInput && !mediaBase64) {
+    return jsonResponse({ error: 'Vui lòng dán tin nhắn khách hoặc tải ảnh/file ghi âm Zalo.' }, 400);
+  }
 
-  // Phân tích Nhiệt kế chốt đơn & gợi ý
+  // Phân tích Nhiệt kế chốt đơn & gợi ý (hỗ trợ Gemini Multimodal cho Ảnh vỏ lọ / Toa thuốc / Voice Zalo)
   const lower = rawInput.toLowerCase();
   let thermometer = 'warm';
   if (/đặt|gửi|stk|chuyển khoản|lấy 1 bộ|bao nhiêu tiền/.test(lower)) thermometer = 'ready';
@@ -261,7 +265,43 @@ export async function handleZaloCopilot(request, env) {
 
   const toneIntro = TONE_PREFIX[tone];
   let suggestion = '';
-  if (action === 'deal_doctor') {
+  if (mediaBase64 && mediaMimeType) {
+    let mmReply = null;
+    if (env.GEMINI_API_KEY) {
+      try {
+        const gRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [
+                {
+                  role: 'user',
+                  parts: [
+                    {
+                      text: `Bạn là Zalo Copilot dinh dưỡng xương khớp. Hãy đọc ảnh vỏ lọ/toa thuốc hoặc nghe file ghi âm Zalo này rồi gợi ý câu trả lời (${toneIntro}). LUÔN nhắc uống thực phẩm bổ sung cách thuốc tây 2 tiếng, KHÔNG khuyên bỏ đơn bác sĩ, KHÔNG nói chữa khỏi bệnh. Ghi chú thêm từ thành viên: ${rawInput}`,
+                    },
+                    { inlineData: { mimeType: mediaMimeType, data: mediaBase64 } },
+                  ],
+                },
+              ],
+            }),
+          }
+        );
+        if (gRes.ok) {
+          const gData = await gRes.json();
+          mmReply = gData?.candidates?.[0]?.content?.parts?.[0]?.text || null;
+        }
+      } catch {
+        mmReply = null;
+      }
+    }
+    const isAudio = mediaMimeType.startsWith('audio/');
+    suggestion =
+      mmReply ||
+      `${toneIntro}\n[${isAudio ? 'Phân tích Tin nhắn Thoại Zalo' : 'Phân tích Ảnh Vỏ Lọ / Toa Thuốc'}]\n- Tuyệt đối không tự ý ngưng đơn bác sĩ đang kê.\n- Nhắc khách uống Bộ Đôi Xtra-Cal + Joint Support sau ăn và cách thuốc tây ít nhất 2 tiếng để hấp thu êm dịu.\n- Gợi ý nhắn: "Dạ cô/chú cứ giữ nguyên đơn bác sĩ nhé, mình dùng thêm dinh dưỡng xương khớp cách thuốc 2 tiếng để hỗ trợ nền xương và sụn êm hơn ạ!"`;
+  } else if (action === 'deal_doctor') {
     suggestion = `${toneIntro}\n[Deal Doctor - Gỡ thế bí]\n1) Hạ phòng thủ: "Em hoàn toàn hiểu băn khoăn của anh/chị."\n2) Chốt lại giá trị 3 lớp (Xương - Sụn - Cơ) và quy đổi chỉ ~50.000đ/ngày.\n3) Đề xuất lựa chọn nhẹ: "Anh/chị bắt đầu thử Bộ Đôi Trụ Cột (31.60 PV) trước 30 ngày, em đồng hành nhắc uống 1-1 mỗi tuần nhé!"`;
   } else if (action === 'wake_sleeping') {
     suggestion = `${toneIntro}\n[Đánh thức Khách Ngủ Đông]\n"Chào ${detectedCustomer?.name || 'anh/chị'}, dạo này thời tiết thay đổi nên em nhớ tới anh/chị ngay. Em mới tổng hợp bài tập giãn khớp 5 phút buổi sáng rất nhẹ nhàng, em gửi tặng anh/chị xem thử cho đỡ mỏi nhé!"`;

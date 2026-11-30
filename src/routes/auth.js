@@ -8,7 +8,8 @@ import {
   verifyInviteLink,
   verifyPassword,
 } from '../lib/crypto.js';
-import { COOKIE_NAME, getAuthUser, jsonResponse, requireAuth } from '../lib/http.js';
+import { COOKIE_NAME, getAuthUser, jsonResponse, requireAuth, verifyTurnstile } from '../lib/http.js';
+import { sendEmailNotification } from '../lib/notify.js';
 import { relinkDownlines, wouldCreateCycle } from '../lib/tree.js';
 
 function normalizeZaloUrl(raw, fallbackPhone = '') {
@@ -44,6 +45,9 @@ export async function handleRegister(request, env) {
       { error: 'Vui lòng điền đủ Họ tên, SĐT, Mã số thành viên, Người bảo trợ và mật khẩu (>= 6 ký tự).' },
       400
     );
+  }
+  if (!(await verifyTurnstile(request, env, body.cf_turnstile_response))) {
+    return jsonResponse({ error: 'Xác thực chống bot Turnstile không hợp lệ, vui lòng thử lại.' }, 400);
   }
 
   const phoneHash = await hashPhoneVN(phone);

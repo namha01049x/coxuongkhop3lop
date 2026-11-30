@@ -1,3 +1,4 @@
+import { sendEmailNotification } from '../lib/notify.js';
 import { generateWeeklyInsights } from './insights.js';
 
 /**
@@ -6,9 +7,10 @@ import { generateWeeklyInsights } from './insights.js';
  */
 export async function runDailyCron(env, nowMs = Date.now()) {
   const { results } = await env.DB.prepare(
-    `SELECT id, owner_member_id, phone_masked, locked_until, notified_d83, notified_d87
-     FROM affiliate_attributions
-     WHERE status = 'locked'`
+    `SELECT a.id, a.owner_member_id, a.phone_masked, a.locked_until, a.notified_d83, a.notified_d87, m.email AS owner_email
+     FROM affiliate_attributions a
+     JOIN members m ON m.id = a.owner_member_id
+     WHERE a.status = 'locked'`
   ).all();
 
   let warned83 = 0;
@@ -33,6 +35,11 @@ export async function runDailyCron(env, nowMs = Date.now()) {
         )
         .run();
       expired90++;
+      await sendEmailNotification(env, {
+        to: row.owner_email,
+        subject: `Đã hết hạn giữ link 90 ngày (${label})`,
+        text: `Hồ sơ ${label} chưa phát sinh chuyển đổi sau 90 ngày nên hệ thống đã mở khóa về trạng thái chung.`,
+      });
     } else if (daysLeft <= 3 && !row.notified_d87) {
       await env.DB.prepare('UPDATE affiliate_attributions SET notified_d87 = 1 WHERE id = ?')
         .bind(row.id)
@@ -46,6 +53,11 @@ export async function runDailyCron(env, nowMs = Date.now()) {
         )
         .run();
       warned87++;
+      await sendEmailNotification(env, {
+        to: row.owner_email,
+        subject: `⚠️ Còn ${daysLeft} ngày hết hạn giữ khách (${label})`,
+        text: `Hồ sơ ${label} chỉ còn ${daysLeft} ngày nữa là mở khóa 90 ngày. Hãy nhắn chăm sóc hoặc xin gia hạn +30 ngày trên Portal!`,
+      });
     } else if (daysLeft <= 7 && !row.notified_d83) {
       await env.DB.prepare('UPDATE affiliate_attributions SET notified_d83 = 1 WHERE id = ?')
         .bind(row.id)

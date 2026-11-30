@@ -67,3 +67,24 @@ export function isInSubtree(actorPath, targetPath) {
   if (!actorPath || !targetPath) return false;
   return targetPath.startsWith(actorPath);
 }
+
+/**
+ * Xác thực Cloudflare Turnstile khi biến môi trường TURNSTILE_SECRET_KEY được cấu hình.
+ */
+export async function verifyTurnstile(request, env, token) {
+  if (!env.TURNSTILE_SECRET_KEY) return true;
+  const tok = String(token || '').trim();
+  if (!tok) return false;
+  try {
+    const ip = request.headers.get('CF-Connecting-IP') || '';
+    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ secret: env.TURNSTILE_SECRET_KEY, response: tok, remoteip: ip }),
+    });
+    const data = await res.json();
+    return Boolean(data?.success);
+  } catch {
+    return false;
+  }
+}

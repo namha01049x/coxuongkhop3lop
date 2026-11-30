@@ -15,6 +15,7 @@ function createD1Mock() {
     "migrations/0005_online_care_remarketing.sql",
     "migrations/0006_stage1_extensions.sql",
     "migrations/0007_stage3_onboarding_and_brain_seed.sql",
+    "migrations/0008_stage5_polish.sql",
   ]) {
     let sql = fs.readFileSync(fn, "utf8");
     sql = sql.replace(/CREATE VIRTUAL TABLE[\s\S]*?;\s*/gi, "");
@@ -330,4 +331,70 @@ test("Stage 4 E2E: Weekly Insights (Sunday Cron), Leader Radar, BizWorks CSV Imp
     env,
   );
   assert.equal(getFileRes.status, 200);
+
+  // Public Turnstile config
+  const cfgRes = await api(env, "/api/config/public", "GET");
+  assert.equal(cfgRes.status, 200);
+  assert.equal(cfgRes.data.ok, true);
+
+  // Zalo Copilot Multimodal (image/audio)
+  const mmRes = await api(
+    env,
+    "/api/ai/copilot",
+    "POST",
+    {
+      raw_input: "Ảnh vỏ hộp canxi cũ của cô",
+      media_base64: "ZmFrZQ==",
+      media_mime_type: "image/png",
+    },
+    adminCookie,
+  );
+  assert.equal(mmRes.status, 200);
+  assert.ok(mmRes.data.suggestion.includes("2 tiếng"));
+
+  // Day 83-89 +30d Extension
+  DB._raw
+    .prepare(
+      "INSERT INTO affiliate_attributions (visitor_token, phone_hash, phone_masked, owner_member_id, locked_until, status, created_at) VALUES ('v_ext_1', 'h_ext_1', '098****111', 1, datetime('now', '+4 days'), 'locked', datetime('now', '-86 days'))",
+    )
+    .run();
+  const extReq = await api(
+    env,
+    "/api/affiliate/extend-request",
+    "POST",
+    { phone_hash: "h_ext_1", proof_url: upData.url },
+    adminCookie,
+  );
+  assert.equal(extReq.status, 200);
+  const extApp = await api(
+    env,
+    "/api/affiliate/extend-approve",
+    "POST",
+    { attribution_id: extReq.data.attribution_id, action: "approve" },
+    adminCookie,
+  );
+  assert.equal(extApp.status, 200);
+  assert.equal(extApp.data.status, "approved");
+
+  // 60-day Care Handover (S5)
+  DB._raw
+    .prepare(
+      "UPDATE members SET updated_at = datetime('now', '-65 days') WHERE id = ?",
+    )
+    .run(f1Id);
+  DB._raw
+    .prepare(
+      "INSERT INTO customers (owner_member_id, name, phone_hash, phone_masked, market_source) VALUES (?, 'Khách Bàn Giao', 'h_hand_1', '091****999', 'warm')",
+    )
+    .run(f1Id);
+
+  const handRes = await api(
+    env,
+    "/api/admin/handover-care",
+    "POST",
+    { from_member_id: f1Id, to_member_id: 1 },
+    adminCookie,
+  );
+  assert.equal(handRes.status, 200);
+  assert.ok(handRes.data.transferred_customers >= 1);
 });
