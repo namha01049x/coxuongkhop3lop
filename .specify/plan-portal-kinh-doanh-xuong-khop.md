@@ -1,0 +1,100 @@
+# Kế hoạch Triển khai: Cổng Kinh doanh Nội bộ & Hệ sinh thái AI Xương Khớp 3 Lớp
+
+> **Ngày lập:** 30/11/2026 | **Chủ đầu tư / Super Admin:** Lê Phương Lan (`VA01089766`)
+> **Phạm vi:** Mở rộng từ website công khai `https://coxuongkhop3lop.namha01049x.workers.dev/` thành hệ thống 2 lớp: Mặt tiền công khai + Affiliate Tracking (`/`) và Cổng đối tác nội bộ khóa 2 lớp (`/portal`).
+
+---
+
+## 1. Các quyết định đã chốt (Q1–Q11 & Bổ sung Quản trị)
+
+1. **Đăng ký & Xác thực Tuyến dưới (Q1, Q3):** Form đăng ký gồm *Họ tên, SĐT, Email, Mã số thành viên (`VA...`/`VNY...`), Họ tên/Mã người bảo trợ*. Đối chiếu gợi ý với cây 89 tuyến dưới trong `Project_Xuong_Khop.md`. Quy trình duyệt **2 lớp**:
+   - *Lớp 1:* Người bảo trợ vào web bấm Duyệt (nếu người bảo trợ chưa kích hoạt web thì tự động chuyển lên Leader chỉ định).
+   - *Lớp 2:* Nhóm Leader được Super Admin chỉ định duyệt lần cuối mới mở khóa vào hệ thống.
+2. **Thông báo duyệt (Q2):** Giai đoạn 1 gửi thông báo tức thì qua Email / Telegram Webhook + nút **"Copy thông báo gửi Zalo 1 chạm"**; chừa sẵn cổng webhook tích hợp Zalo OA/ZNS.
+3. **Affiliate & Chống tranh chấp 90 ngày (Q4, Q5):**
+   - Mỗi thành viên có link riêng (`?ref=<member_code>`).
+   - Áp dụng **First-Click Lock 90 ngày** trên cả trình duyệt (cookie/localStorage) và **Khóa theo SĐT trên Server Database** (chống khách đổi máy/xóa cookie).
+   - Sau 90 ngày nếu khách chưa chuyển đổi thành khách hàng/thành viên (và không có gia hạn chăm sóc hợp lệ), nhãn cũ tự hủy để thành viên mới tiếp nhận minh bạch.
+   - Có công cụ **"Tra cứu trùng SĐT khách"** cho thành viên kiểm tra trước khi chăm.
+4. **Second Brain AI & Zalo Copilot (Q6, Q8):**
+   - Dùng **Cloudflare Workers + D1 + R2 + Gemini API**.
+   - **Grounded Second Brain:** Khóa cứng bảng giá, PV, Earn Base, chu kỳ 30 ngày từ `Project_Xuong_Khop.md` làm nguồn sự thật duy nhất (chống AI bịa giá/liều dùng) + lớp lọc tuân thủ (chặn từ cấm y khoa/phá giá).
+   - **Zalo Copilot:** Giao diện 2 cột (Hồ sơ khách bên trái + Khung dán tin nhắn Zalo bên phải). Nhấn Enter → AI đọc toàn bộ lịch sử khách đó + Second Brain → trả câu tư vấn chuẩn và tự động lưu nhật ký.
+5. **Live Call Copilot (Q7 & Giới hạn iOS/Android):**
+   - Nút **"Bật Trợ lý Cuộc gọi"** thu âm loa ngoài qua Web Audio + Streaming STT/Gemini, hiển thị hội thoại và thẻ gợi ý trả lời to, rõ theo thời gian thực.
+   - Có sẵn **nút tình huống nhanh 1 chạm** phòng trường hợp thành viên dùng chung 1 điện thoại (iOS/Android khóa micro trình duyệt khi gọi).
+6. **Công cụ Mục tiêu Tài chính & Bảng vàng (Q9, Q10):**
+   - Kéo mục tiêu thu nhập (VD: **50 triệu/tháng**), chọn cấp bậc (25% / 35% / 42% / 50%) → tính ngược ra số bộ bán lẻ, bán sỉ, số khách hàng, số khách tiềm năng, số lời mời/SĐT/cuộc gọi mỗi ngày.
+   - **Bảng vàng Top 10 theo tháng dương lịch:** Thành viên cập nhật sản lượng → Leader duyệt 1 chạm → lên bảng xếp hạng kèm banner phần quà Top 1–3.
+7. **Tách lớp Công khai vs Nội bộ & Trải nghiệm Mobile (Q11 + Bổ sung):**
+   - `/` giữ nguyên ngôn ngữ trung lập, tuân thủ `AGENTS.md`.
+   - `/portal` là **PWA (cài như App lên màn hình chính)**, thiết kế tối giản theo triết lý *"ít gõ chữ nhất"*, có **Onboarding 72 giờ đầu**, **Lịch nhắc chăm sóc tái mua Ngày 1–3–7–15–25**, **Bộ kiểm tra bài viết tuân thủ**, và **Radar Cấp bậc/VP + Điểm nghẽn đội nhóm** cho Leader.
+
+---
+
+## 2. Kiến trúc Hệ thống & Cơ sở dữ liệu (Cloudflare D1)
+
+### 2.1. Phân chia Route
+- `/` (Public): Landing page chăm sóc cơ xương khớp 3 lớp + script bắt `?ref=` Affiliate 90 ngày.
+- `/portal` (Private PWA):
+  - `/portal/login`, `/portal/register`
+  - `/portal/onboarding` (Checklist 72h đầu)
+  - `/portal/ai` (Second Brain Hỏi–Đáp + Zalo Copilot + Live Call Copilot)
+  - `/portal/customers` (Hồ sơ khách, tra cứu trùng SĐT, lịch nhắc 1-3-7-15-25)
+  - `/portal/goals` (Máy tính KPI ngược 50 triệu/tháng)
+  - `/portal/leaderboard` (Bảng vàng Top 10 & Quà tặng)
+  - `/portal/scripts` (Tin nhắn mẫu Copy-Paste, Xử lý từ chối, Kho ảnh Combo, Bộ lọc tuân thủ)
+  - `/portal/academy` (Quy trình Online: Từ khóa → Nội dung SEO/GEO → Chuyển đổi 1-1)
+  - `/portal/admin` (Duyệt 2 lớp, duyệt doanh số, phân quyền Leader, Radar Cấp bậc/VP & Điểm nghẽn)
+- `/api/*` (Cloudflare Worker Functions): Auth, Approvals, Affiliate Attribution, Customers, AI Endpoints, Orders/Leaderboard.
+
+### 2.2. Thiết kế Bảng Dữ liệu (Cloudflare D1)
+1. `members`: `id`, `full_name`, `phone`, `email`, `member_code` (unique), `sponsor_code`, `sponsor_name`, `discount_tier` (25/35/42/50), `role` (`member` | `sponsor` | `leader` | `super_admin`), `status` (`pending_sponsor` | `pending_leader` | `active` | `suspended`), `zalo_url`, `password_hash`, `created_at`.
+2. `approval_logs`: `id`, `member_id`, `tier` (1 | 2), `approver_id`, `action` (`approved` | `rejected`), `note`, `created_at`.
+3. `affiliate_attributions`: `id`, `visitor_token`, `phone_hash`, `phone_masked`, `owner_member_id`, `locked_until` (90 ngày), `last_care_at`, `status` (`locked` | `converted` | `expired`), `created_at`.
+4. `customers`: `id`, `owner_member_id`, `name`, `phone_hash`, `phone_masked`, `joint_issue`, `health_notes`, `stage`, `next_care_date`, `created_at`.
+5. `customer_interactions`: `id`, `customer_id`, `channel` (`zalo` | `call` | `note`), `raw_input`, `ai_suggestion`, `created_at`.
+6. `orders_and_care`: `id`, `owner_member_id`, `customer_id`, `bundle_type` (`combo_2` | `combo_3`), `quantity`, `pv_total`, `month_key`, `status` (`pending_leader` | `approved`), `care_steps_json`, `created_at`.
+7. `second_brain_docs`: `id`, `category`, `title`, `content_md`, `is_locked_source`, `updated_at`.
+8. `content_scripts`: `id`, `category`, `title`, `body_text`, `updated_at`.
+9. `leaderboard_rewards`: `month_key`, `reward_top1`, `reward_top2`, `reward_top3`, `updated_by`.
+
+---
+
+## 3. Lộ trình Triển khai Từng Giai đoạn (Phased Roadmap)
+
+### Giai đoạn 0 — Hạ tầng Cloudflare Worker + D1 + Auth Nền tảng
+- [ ] Chuyển cấu hình `wrangler.jsonc` từ static-only sang Worker + Assets (`main: "src/worker.js"`, binding `DB` D1, `ASSETS_BUCKET` R2, secret `GEMINI_API_KEY`, `SESSION_SECRET`).
+- [ ] Tạo `migrations/0001_init.sql` cho 9 bảng D1 + file seed từ `Project_Xuong_Khop.md` (Super Admin `VA01089766` + cây tuyến dưới + bảng giá/PV chuẩn).
+- [ ] Xây dựng Auth API (`/api/auth/register`, `/api/auth/login`, `/api/auth/logout`, `/api/auth/me`) với session cookie `HttpOnly; Secure; SameSite=Lax`.
+
+### Giai đoạn 1 — Cổng Đăng ký 2 Lớp, PWA & Affiliate 90 Ngày
+- [ ] Giao diện `/portal/register` và `/portal/login` + PWA (`manifest.webmanifest`, icon, giữ phiên đăng nhập).
+- [ ] Luồng duyệt 2 lớp (`/api/approvals/*`): Thông báo Email/Telegram webhook + nút copy tin nhắn báo Zalo cho Người bảo trợ & Leader.
+- [ ] Nâng cấp trang công khai `/` (`website/script.js`): Đọc `?ref=`, lưu `localStorage` + cookie 90 ngày, gắn vào nút Zalo và Form `#lien-he`, đồng bộ `POST /api/affiliate/track` lên D1 để khóa theo SĐT 90 ngày.
+- [ ] Công cụ **"Tra cứu trùng SĐT khách"** trong `/portal/customers`.
+
+### Giai đoạn 2 — Máy tính KPI 50 Triệu, Bảng vàng Top 10, Kịch bản & Kho Ảnh
+- [ ] **Máy tính Mục tiêu Tài chính (`/portal/goals`):** Thanh trượt 10–200 triệu, chọn cấp bậc 25/35/42/50%, chia tỷ lệ bán lẻ/bán sỉ, tính ngược ra số bộ, số khách hàng, số khách tiềm năng, lời mời/SĐT/tin nhắn mỗi ngày.
+- [ ] **Bảng vàng Thi đua Top 10 (`/portal/leaderboard`):** Khai báo doanh số, Leader duyệt 1 chạm, hiển thị Top 10 tháng & quà tặng dẫn đầu.
+- [ ] **Thư viện Tin nhắn & Ảnh Combo (`/portal/scripts`):** Checklist tin nhắn Mở lời → Bán hàng → Xử lý từ chối → Xin giới thiệu Ngày 14/30 (copy 1 chạm) + Kho ảnh combo (R2) + **Bộ lọc Tuân thủ** bôi đỏ từ cấm y khoa/phá giá.
+
+### Giai đoạn 3 — Second Brain AI, Zalo Copilot & Nhắc Chăm Sóc 1-3-7-15-25
+- [ ] **Second Brain Hỏi–Đáp (`/portal/ai`):** Nạp tri thức dinh dưỡng xương khớp, quy trình chăm sóc và bảng giá `Project_Xuong_Khop.md`; trả lời có kiểm soát (không ảo giác, không từ cấm).
+- [ ] **Zalo Copilot:** Chọn/tạo nhanh hồ sơ khách → Dán đoạn chat Zalo + Enter → AI đọc toàn bộ lịch sử khách đó + Second Brain → xuất câu trả lời chuẩn và lưu vào `customer_interactions`.
+- [ ] **Lịch nhắc tái chăm sóc (1–3–7–15–25)** + **Checklist Onboarding 72 giờ đầu** cho thành viên mới.
+
+### Giai đoạn 4 — Live Call Copilot, Học viện Online & Radar Leader
+- [ ] **Live Call Copilot:** Thu âm micro loa ngoài (Web Audio + Streaming STT/Gemini) + thẻ gợi ý trả lời realtime + nút tình huống nhanh cho người dùng 1 điện thoại.
+- [ ] **Học viện Quy trình Online (`/portal/academy`):** Tài liệu hướng dẫn Từ khóa → Kịch bản nội dung SEO/AI Top → Chuyển đổi 1-1 → Chăm sóc + nút kiểm tra tuân thủ bài viết trước khi đăng.
+- [ ] **Radar Leader (`/portal/admin`):** Bảng theo dõi tuyến dưới sắp lên cấp (35% → 42% → 50%), cảnh báo GSV thiếu điểm VP, và biểu đồ điểm nghẽn đội nhóm.
+
+---
+
+## 4. Kiểm thử & Nghiệm thu Bắt buộc
+- Bổ sung unit test trong `tests/` cho:
+  1. Công thức tính ngược KPI mục tiêu 50 triệu khớp `Project_Xuong_Khop.md`.
+  2. Logic khóa Affiliate 90 ngày (First-Click Lock & hết hạn sau 90 ngày).
+  3. Logic chuyển trạng thái duyệt 2 lớp (`pending_sponsor` → `pending_leader` → `active`).
+  4. Bộ lọc tuân thủ ngôn ngữ y tế & giá niêm yết.
+- Mọi giai đoạn đều phải chạy `npm run check` đạt **100% PASS** trước khi nghiệm thu và đồng bộ GitHub.
