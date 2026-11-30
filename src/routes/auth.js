@@ -11,6 +11,16 @@ import {
 import { COOKIE_NAME, getAuthUser, jsonResponse, requireAuth } from '../lib/http.js';
 import { relinkDownlines, wouldCreateCycle } from '../lib/tree.js';
 
+function normalizeZaloUrl(raw, fallbackPhone = '') {
+  const s = String(raw || '').trim();
+  if (/^https?:\/\//i.test(s)) return s;
+  let digits = (s || String(fallbackPhone || '')).replace(/\D/g, '');
+  if (digits.startsWith('84') && digits.length >= 11) {
+    digits = `0${digits.slice(2)}`;
+  }
+  return /^0\d{8,10}$/.test(digits) ? `https://zalo.me/${digits}` : s;
+}
+
 export async function handleRegister(request, env) {
   let body;
   try {
@@ -27,7 +37,7 @@ export async function handleRegister(request, env) {
   const sponsorName = String(body.sponsor_name || '').trim();
   const inviteSig = String(body.invite_sig || '').trim();
   const password = String(body.password || '');
-  const zaloUrl = String(body.zalo_url || '').trim();
+  const zaloUrl = normalizeZaloUrl(body.zalo_url, phone);
 
   if (!fullName || !phone || !memberCode || (!sponsorCode && !sponsorName) || password.length < 6) {
     return jsonResponse(
