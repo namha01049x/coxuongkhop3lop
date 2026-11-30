@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS members (
   status TEXT NOT NULL DEFAULT 'pending_sponsor' CHECK (status IN ('pending_sponsor', 'pending_leader', 'active', 'suspended', 'rejected')),
   zalo_url TEXT NOT NULL DEFAULT '',
   password_hash TEXT NOT NULL,
+  ui_mode TEXT NOT NULL DEFAULT 'simple' CHECK (ui_mode IN ('simple', 'pro')),
   token_version INTEGER NOT NULL DEFAULT 1,
   onboarding_step INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),

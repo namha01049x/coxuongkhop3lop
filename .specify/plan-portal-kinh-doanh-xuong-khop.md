@@ -84,9 +84,12 @@
        - **Thành viên `42%`:** Mỗi **`100 PV`** tích lũy tháng → `1 Bộ cứu ngải`.
        - **Giám sát viên `50%`:** Thang 3 mốc **`200 PV` (1 quà) → `350 PV` (2 quà) → Top 1–3 chung cuộc**.
      - *Quỹ Thi đua Đội nhóm (Mô hình Lai):* Quà Top 1–3 & mốc `100/200/350 PV` do **Quỹ Team** chi theo tỷ lệ **`50% GET Team / 30% Active Team / 20% World Team`** (tự quy đổi `70% / 30%` nếu thiếu Active Team).
-7. **Tách lớp Công khai vs Nội bộ & Trải nghiệm Mobile (Q11 + Bổ sung):**
+7. **Tách lớp Công khai vs Nội bộ & Trải nghiệm Mobile Hai Chế độ (Q11 + Bổ sung):**
    - `/` giữ nguyên ngôn ngữ trung lập, tuân thủ `AGENTS.md`.
-   - `/portal` là **PWA (cài như App lên màn hình chính)**, thiết kế tối giản theo triết lý *"ít gõ chữ nhất"*, có **Onboarding 72 giờ đầu**, **Lịch nhắc chăm sóc tái mua Ngày 1–3–7–15–25**, **Bộ kiểm tra bài viết tuân thủ**, và **Radar Cấp bậc/VP + Điểm nghẽn đội nhóm** cho Leader.
+   - `/portal` là **PWA (cài như App lên màn hình chính)**, tích hợp **Công tắc 1 chạm `Chế độ Nhanh (Gọn nhẹ)` ↔ `Chế độ Đầy đủ (Chuyên sâu)`** (lưu theo tài khoản `ui_mode`, không gắn nhãn phân biệt tuổi tác):
+     - **`Chế độ Nhanh (Gọn nhẹ)`:** Cỡ chữ lớn (`18px+`), nút bấm to (`>= 52px`), bố cục 1 cột chỉ hiện đúng **4 ô lớn** (*Trợ lý AI Trả lời Zalo*, *Tin nhắn Mẫu & Ảnh Combo*, *Khách cần hỏi thăm hôm nay*, *Link của tôi & Bảng vàng*), ẩn các bảng ma trận/cấu hình phức tạp nhưng vẫn giữ 100% sức mạnh AI & khóa Affiliate 90 ngày bên dưới.
+     - **`Chế độ Đầy đủ (Chuyên sâu)`:** Mở trọn bộ công cụ phân tích KPI, Ma trận lãi, Phễu 5 bước, Deal Doctor, AI Roleplay, Live Call Copilot, Second Brain 4 ngăn, Học viện Online & Radar Leader.
+   - Kèm **Onboarding 72 giờ đầu**, **Lịch nhắc chăm sóc tái mua Ngày 1–3–7–15–25**, **Bộ kiểm tra bài viết tuân thủ**, và **Radar Cấp bậc/VP + Điểm nghẽn đội nhóm** cho Leader.
 8. **Bảo mật, Cô lập Dữ liệu Đa người dùng & Phân quyền Phân cấp (S1–S11, S13):**
    - *Cô lập tuyệt đối (Row-Level Ownership):* Mọi truy vấn khách hàng, Zalo Copilot, mục tiêu tài chính, affiliate leads, lịch sử AI đều khóa cứng theo `owner_member_id` lấy từ `HttpOnly Session` trên Server (chống sửa URL/ID xem trộm dữ liệu người khác).
    - *Ranh giới Tuyến trên, Leader & Khóa Cây Con Một Chiều (`tree_path` — S1, S2):*
@@ -125,7 +128,7 @@
 - `/api/*` (Cloudflare Worker Functions): Auth, Approvals, Affiliate Attribution, Customers, AI Endpoints, Orders/Leaderboard.
 
 ### 2.2. Thiết kế Bảng Dữ liệu (Cloudflare D1)
-1. `members`: `id`, `full_name`, `phone`, `email`, `member_code` (unique), `sponsor_code`, `sponsor_name`, `tree_path` (Materialized Path khóa cây con một chiều), `discount_tier` (25/35/42/50), `role` (`member` | `sponsor` | `leader` | `super_admin`), `status` (`pending_sponsor` | `pending_leader` | `active` | `suspended`), `token_version`, `zalo_url`, `password_hash`, `created_at`.
+1. `members`: `id`, `full_name`, `phone`, `email`, `member_code` (unique), `sponsor_code`, `sponsor_name`, `tree_path` (Materialized Path khóa cây con một chiều), `discount_tier` (25/35/42/50), `role` (`member` | `sponsor` | `leader` | `super_admin`), `status` (`pending_sponsor` | `pending_leader` | `active` | `suspended`), `ui_mode` (`simple` | `pro`), `token_version`, `zalo_url`, `password_hash`, `created_at`.
 2. `approval_logs`: `id`, `member_id`, `tier` (1 | 2), `approver_id`, `action` (`approved` | `rejected`), `note`, `created_at`.
 3. `affiliate_attributions`: `id`, `visitor_token`, `soft_fingerprint`, `phone_hash`, `phone_masked`, `owner_member_id`, `locked_until` (90 ngày), `notified_d83`, `notified_d87`, `last_care_at`, `status` (`locked` | `converted` | `expired`), `created_at`.
 4. `customers`: `id`, `owner_member_id`, `name`, `phone_hash`, `phone_masked`, `phone_encrypted` (AES-GCM), `joint_issue`, `health_notes`, `living_profile_json`, `lead_temp`, `tone_segment`, `stage`, `is_pre_launch_claim`, `claim_status`, `next_care_date`, `converted_until`, `created_at`.
@@ -153,7 +156,7 @@
 - [ ] Bổ sung 4 bảng còn lại (`monthly_goals`, `campaign_settings`, `support_escalations`, `weekly_insights`) + cột `phone_encrypted` / `has_core_pillar` và hàm mã hóa AES-GCM (S13) + cấp mã đặt lại mật khẩu 1 lần.
 
 ### Giai đoạn 1 — Cổng Đăng ký 2 Lớp, PWA & Affiliate 90 Ngày
-- [ ] Giao diện `/portal/register` và `/portal/login` + PWA (`manifest.webmanifest`, icon, giữ phiên đăng nhập).
+- [ ] Giao diện `/portal/register`, `/portal/login`, khung `/portal` PWA (`manifest.webmanifest`, icon, giữ phiên đăng nhập) kèm **Công tắc 1 chạm `Chế độ Nhanh (Gọn nhẹ)` ↔ `Chế độ Đầy đủ (Chuyên sâu)`**.
 - [ ] Luồng duyệt 2 lớp (`/api/approvals/*`): Hỗ trợ **Link Mời có chữ ký HMAC** (Auto-Pass Lớp 1), đối chiếu cây gốc BizWorks (nhãn 🟢/🟡/🔴), chống vòng lặp & chiếm mã, `Scoped Approval` theo `tree_path`, `Re-link Downlines`, thông báo Email/Telegram webhook + nút copy tin nhắn báo Zalo.
 - [ ] Nâng cấp trang công khai `/` (`website/script.js` + Worker): Cấp `visitor_token` (`HttpOnly Cookie` 90 ngày) + `Soft Fingerprint` 24h ngay khi bấm `?ref=`, định tuyến nút Zalo sang Zalo riêng của thành viên, đồng bộ `POST /api/affiliate/track` lên D1 để khóa theo `phone_hash` 90 ngày.
 - [ ] Cron Job 08:00 sáng quét mốc ngày 83, ngày 87 & ngày 90 + chuông thông báo trên Portal + công cụ **"Tra cứu trùng SĐT khách"** và huy hiệu đếm ngược màu trong `/portal/customers`.
