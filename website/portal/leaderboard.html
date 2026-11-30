@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bảng Vàng &amp; Quà Cứu Ngải — Portal Xương Khớp</title>
+  <link rel="stylesheet" href="/portal/portal.css">
+</head>
+<body data-mode="simple">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <div class="brand-title">Portal Xương Khớp</div>
+        <div id="userMeta" style="font-size:13px;color:#cbd5e1;"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div class="mode-switch" role="group" aria-label="Chế độ giao diện">
+          <button id="modeSimpleBtn" class="mode-btn active" type="button">Nhanh (Gọn nhẹ)</button>
+          <button id="modeProBtn" class="mode-btn" type="button">Đầy đủ</button>
+        </div>
+        <button id="logoutBtn" class="btn btn-outline" type="button" style="min-height:38px;padding:6px 12px;">
+          Đăng xuất
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="portal-wrap">
+    <nav class="portal-nav" aria-label="Điều hướng chính">
+      <a class="nav-tab" href="/portal/">🏠 Tổng quan</a>
+      <a class="nav-tab" href="/portal/goals.html">🎯 Mục tiêu &amp; Tính lãi</a>
+      <a class="nav-tab active" href="/portal/leaderboard.html">🏆 Bảng vàng &amp; Quà</a>
+      <a class="nav-tab" href="/portal/scripts.html">💬 Kịch bản &amp; Từ chối</a>
+    </nav>
+
+    <!-- Cơ cấu Quà & Giải thưởng Top 1-3 -->
+    <section class="grid-3" style="margin-bottom:16px;">
+      <div class="card" style="margin-bottom:0;">
+        <div class="metric-label">Mốc Quà Bộ Cứu Ngải (100k/bộ)</div>
+        <div id="moxaRulesText" style="margin-top:6px;font-size:14px;font-weight:700;color:var(--navy);">
+          49 PV (+1) • 100 PV (+2) • 200 PV (+4) • 350 PV (+7)
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:0;">
+        <div class="metric-label">Giải thưởng Top 1–3 Bảng Vàng</div>
+        <div id="topRewardsText" style="margin-top:6px;font-size:14px;font-weight:700;color:var(--emerald);"></div>
+      </div>
+      <div class="card" style="margin-bottom:0;">
+        <div class="metric-label">Chia Quỹ Thi Đua Đội Nhóm</div>
+        <div id="fundSplitText" style="margin-top:6px;font-size:14px;font-weight:700;color:var(--navy);">
+          50% GET • 30% AWT • 20% WT
+        </div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <!-- Nộp đơn tính điểm -->
+      <div class="card">
+        <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem;">1. Nộp Đơn Xương Khớp (Tính Bảng Vàng &amp; Quà)</h2>
+        <form id="orderForm">
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label" for="bundleType">Loại Combo</label>
+              <select id="bundleType" class="form-control">
+                <option value="duo">Bộ Đôi Xương Khớp (31.60 PV/bộ)</option>
+                <option value="trio">Bộ Ba Xương Khớp + F1/Herbalifeline (55.55 PV/bộ)</option>
+                <option value="custom">Tùy chỉnh (khai báo PV tổng)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="orderQty">Số lượng bộ bán lẻ</label>
+              <input id="orderQty" class="form-control" type="number" min="1" value="1" required>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label" for="orderPv">Tổng điểm PV đơn hàng</label>
+              <input id="orderPv" class="form-control" type="number" step="0.01" min="31.6" value="31.60" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="orderCode">Mã đơn Herbalife (Bắt buộc)</label>
+              <input id="orderCode" class="form-control" type="text" placeholder="VD: HL-2026-8891" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="proofUrl">Link ảnh/hóa đơn đối soát (không bắt buộc)</label>
+            <input id="proofUrl" class="form-control" type="url" placeholder="https://...">
+          </div>
+          <div class="form-group">
+            <label style="display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer;">
+              <input id="hasCorePillar" type="checkbox" checked>
+              Xác nhận đơn có đủ Trụ cột Xương Khớp (Xtra-Cal + Joint Support = 31.60 PV)
+            </label>
+          </div>
+          <button class="btn btn-primary btn-full" type="submit">Gửi Đơn Chờ Tuyến Trên Duyệt</button>
+          <div id="orderMsg" class="status-box"></div>
+        </form>
+      </div>
+
+      <!-- Bảng vàng -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <h2 style="margin:0;color:var(--navy);font-size:1.15rem;">2. Bảng Vàng Thi Đua Tháng</h2>
+          <button id="toggleAllBtn" class="btn btn-outline" type="button" style="min-height:38px;padding:6px 12px;">
+            Xem tất cả người tham gia
+          </button>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Hạng</th>
+                <th scope="col">Thành viên</th>
+                <th scope="col">Bộ bán lẻ</th>
+                <th scope="col">Tổng PV</th>
+                <th scope="col">Quà Cứu Ngải</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboardBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Duyệt đơn cho Leader -->
+    <section id="pendingCard" class="card" style="display:none;">
+      <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem;">3. Duyệt Đơn Bảng Vàng (1-Click)</h2>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Thành viên</th>
+              <th scope="col">Mã đơn</th>
+              <th scope="col">Số bộ / PV</th>
+              <th scope="col">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="pendingOrdersBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Cấu hình Super Admin -->
+    <section id="adminSettingsCard" class="card pro-only" style="display:none;">
+      <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem;">4. Cấu hình Mốc Quà &amp; Tỷ lệ Quỹ (Super Admin)</h2>
+      <form id="settingsForm">
+        <div class="grid-3">
+          <div class="form-group">
+            <label class="form-label" for="setGiftCost">Giá trị 1 Bộ Cứu Ngải (đ)</label>
+            <input id="setGiftCost" class="form-control" type="number" min="1000" step="1000" value="100000">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="setM1">Mốc 1 (+1 bộ, PV)</label>
+            <input id="setM1" class="form-control" type="number" min="1" value="49">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="setM2">Mốc 2 (+2 bộ, PV)</label>
+            <input id="setM2" class="form-control" type="number" min="1" value="100">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="setM3">Mốc 3 (+4 bộ, PV)</label>
+            <input id="setM3" class="form-control" type="number" min="1" value="200">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="setM4">Mốc 4 (+7 bộ, PV)</label>
+            <input id="setM4" class="form-control" type="number" min="1" value="350">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="setGetPct">Quỹ GET (%)</label>
+            <input id="setGetPct" class="form-control" type="number" min="0" max="100" value="50">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="setAwtPct">Quỹ AWT (%)</label>
+            <input id="setAwtPct" class="form-control" type="number" min="0" max="100" value="30">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="setWtPct">Quỹ WT (%)</label>
+            <input id="setWtPct" class="form-control" type="number" min="0" max="100" value="20">
+          </div>
+        </div>
+        <button class="btn btn-navy" type="submit">Lưu Cấu Hình Chiến Dịch</button>
+        <div id="settingsMsg" class="status-box"></div>
+      </form>
+    </section>
+  </main>
+
+  <script type="module" src="/portal/leaderboard.js"></script>
+</body>
+</html>

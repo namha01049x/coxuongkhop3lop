@@ -26,6 +26,20 @@ import {
   handleMarkNotificationsRead,
   handleRevealCustomerPhone,
 } from './routes/customers.js';
+import {
+  handleCommitGoal,
+  handleGetMyGoal,
+  handleGoalCalculate,
+  handleGoalRollup,
+  handleTickDailyProgress,
+} from './routes/goals.js';
+import {
+  handleApproveOrder,
+  handleGetLeaderboard,
+  handleSubmitOrder,
+  handleUpdateCampaignSettings,
+} from './routes/leaderboard.js';
+import { handleComplianceCheck, handleListScripts } from './routes/scripts.js';
 
 export default {
   async fetch(request, env) {
@@ -51,12 +65,12 @@ export default {
     if (pathname === '/api/approvals/reset-token' && request.method === 'POST') return handleIssueResetToken(request, env);
     if (pathname === '/api/subtree/stats' && request.method === 'GET') return handleSubtreeStats(request, env);
 
-    // Affiliate 90-day Lock (Public & Internal Check)
+    // Affiliate 90-day Lock
     if (pathname === '/api/affiliate/track' && request.method === 'POST') return handleAffiliateTrack(request, env);
     if (pathname === '/api/affiliate/lead' && request.method === 'POST') return handlePublicLeadCapture(request, env);
     if (pathname === '/api/affiliate/check-phone' && request.method === 'GET') return handleCheckPhoneAttribution(request, env);
 
-    // Customers & Notifications (Isolated per owner_member_id)
+    // Customers & Notifications
     if (pathname === '/api/customers' && request.method === 'GET') return handleListCustomers(request, env);
     if (pathname === '/api/customers' && request.method === 'POST') return handleCreateCustomer(request, env);
     const revealMatch = pathname.match(/^\/api\/customers\/(\d+)\/reveal-phone$/);
@@ -65,7 +79,21 @@ export default {
     if (pathname === '/api/notifications' && request.method === 'GET') return handleListNotifications(request, env);
     if (pathname === '/api/notifications/read' && request.method === 'POST') return handleMarkNotificationsRead(request, env);
 
-    // Phục vụ website tĩnh công khai (/) và /portal/*
+    // Stage 2: Goals Roll-Up, Leaderboard & Scripts
+    if (pathname === '/api/goals/calculate' && request.method === 'POST') return handleGoalCalculate(request, env);
+    if (pathname === '/api/goals/me' && request.method === 'GET') return handleGetMyGoal(request, env);
+    if (pathname === '/api/goals/commit' && request.method === 'POST') return handleCommitGoal(request, env);
+    if (pathname === '/api/goals/tick' && request.method === 'POST') return handleTickDailyProgress(request, env);
+    if (pathname === '/api/goals/rollup' && request.method === 'GET') return handleGoalRollup(request, env);
+
+    if (pathname === '/api/leaderboard' && request.method === 'GET') return handleGetLeaderboard(request, env);
+    if (pathname === '/api/leaderboard/orders' && request.method === 'POST') return handleSubmitOrder(request, env);
+    if (pathname === '/api/leaderboard/approve' && request.method === 'POST') return handleApproveOrder(request, env);
+    if (pathname === '/api/leaderboard/settings' && request.method === 'POST') return handleUpdateCampaignSettings(request, env);
+
+    if (pathname === '/api/scripts' && request.method === 'GET') return handleListScripts(request, env);
+    if (pathname === '/api/scripts/compliance-check' && request.method === 'POST') return handleComplianceCheck(request, env);
+
     return env.ASSETS.fetch(request);
   },
 

@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mục Tiêu &amp; Tính Ngược Lãi — Portal Xương Khớp</title>
+  <link rel="stylesheet" href="/portal/portal.css">
+</head>
+<body data-mode="simple">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <div class="brand-title">Portal Xương Khớp</div>
+        <div id="userMeta" style="font-size:13px;color:#cbd5e1;"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div class="mode-switch" role="group" aria-label="Chế độ giao diện">
+          <button id="modeSimpleBtn" class="mode-btn active" type="button">Nhanh (Gọn nhẹ)</button>
+          <button id="modeProBtn" class="mode-btn" type="button">Đầy đủ</button>
+        </div>
+        <button id="logoutBtn" class="btn btn-outline" type="button" style="min-height:38px;padding:6px 12px;">
+          Đăng xuất
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="portal-wrap">
+    <nav class="portal-nav" aria-label="Điều hướng chính">
+      <a class="nav-tab" href="/portal/">🏠 Tổng quan</a>
+      <a class="nav-tab active" href="/portal/goals.html">🎯 Mục tiêu &amp; Tính lãi</a>
+      <a class="nav-tab" href="/portal/leaderboard.html">🏆 Bảng vàng &amp; Quà</a>
+      <a class="nav-tab" href="/portal/scripts.html">💬 Kịch bản &amp; Từ chối</a>
+    </nav>
+
+    <section class="grid-2">
+      <!-- Bảng nhập Mục tiêu & Tính ngược -->
+      <div class="card">
+        <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem;">1. Tính ngược Mục tiêu Thu nhập</h2>
+        <form id="goalForm">
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label" for="targetIncome">Mục tiêu thu nhập/tháng (VNĐ, bí mật riêng tư)</label>
+              <input id="targetIncome" class="form-control" type="number" min="1000000" step="1000000" value="50000000" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="tierSelect">Mức chiết khấu của bạn</label>
+              <select id="tierSelect" class="form-control">
+                <option value="50">50% (Giám sát viên)</option>
+                <option value="42">42% (Nhà xây dựng)</option>
+                <option value="35">35% (Tư vấn cao cấp)</option>
+                <option value="25">25% (Thành viên mới)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label" for="modeSelect">Mô hình nguồn thu</label>
+              <select id="modeSelect" class="form-control">
+                <option value="retail_only">1. Chỉ bán lẻ</option>
+                <option value="retail_wholesale">2. Bán lẻ + Chênh lệch sỉ</option>
+                <option value="system_50_ro">3. Thu nhập hệ thống (RO 5% + PB 2%)</option>
+                <option value="combined_3_streams" selected>4. Kết hợp 3 nguồn (Lẻ + Sỉ + Hệ thống)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="comboSelect">Combo chủ lực</label>
+              <select id="comboSelect" class="form-control">
+                <option value="duo">Bộ đôi (Xtra-Cal + Joint Support • 31.60 PV)</option>
+                <option value="trio">Bộ ba (+ F1 hoặc Herbalifeline • 55.55 PV)</option>
+                <option value="mixed">Hỗn hợp (TB 42 PV/bộ)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label" for="recurringInput">Khách tái tiêu dùng sẵn có (bộ/tháng)</label>
+              <input id="recurringInput" class="form-control" type="number" min="0" value="5">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="funnelPreset">Bộ tỷ lệ phễu 5 bước</label>
+              <select id="funnelPreset" class="form-control">
+                <option value="leader_10">Leader / Kỹ năng cao (10% chốt)</option>
+                <option value="mid_15" selected>Khá / Trung bình (15% hệ số chuẩn)</option>
+                <option value="newbie_20">Thành viên mới (20% hệ số thực chiến)</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="splitBox" class="pro-only">
+            <div class="form-label">Tỷ trọng nguồn thu (% tổng = 100%)</div>
+            <div class="grid-3" style="margin-bottom:12px;">
+              <div>
+                <label class="form-label" for="splitRetail" style="font-size:13px;">Bán lẻ (%)</label>
+                <input id="splitRetail" class="form-control" type="number" min="0" max="100" value="40">
+              </div>
+              <div>
+                <label class="form-label" for="splitWholesale" style="font-size:13px;">Chênh sỉ (%)</label>
+                <input id="splitWholesale" class="form-control" type="number" min="0" max="100" value="30">
+              </div>
+              <div>
+                <label class="form-label" for="splitSystem" style="font-size:13px;">Hệ thống (%)</label>
+                <input id="splitSystem" class="form-control" type="number" min="0" max="100" value="30">
+              </div>
+            </div>
+          </div>
+
+          <div class="pro-only">
+            <div class="form-label">Tùy chỉnh tỷ lệ phễu 5 bước (%)</div>
+            <div class="grid-3" style="margin-bottom:12px;">
+              <div>
+                <label class="form-label" for="rateInvite" style="font-size:12px;">Mời → Quan tâm</label>
+                <input id="rateInvite" class="form-control" type="number" min="1" max="100" value="50">
+              </div>
+              <div>
+                <label class="form-label" for="ratePhone" style="font-size:12px;">Quan tâm → Nghe máy</label>
+                <input id="ratePhone" class="form-control" type="number" min="1" max="100" value="50">
+              </div>
+              <div>
+                <label class="form-label" for="rateQual" style="font-size:12px;">Nghe → Cuộc gọi CL</label>
+                <input id="rateQual" class="form-control" type="number" min="1" max="100" value="40">
+              </div>
+              <div>
+                <label class="form-label" for="rateConsult" style="font-size:12px;">CL → Tư vấn 1-1</label>
+                <input id="rateConsult" class="form-control" type="number" min="1" max="100" value="60">
+              </div>
+              <div>
+                <label class="form-label" for="rateClose" style="font-size:12px;">Tư vấn → Chốt đơn</label>
+                <input id="rateClose" class="form-control" type="number" min="1" max="100" value="25">
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button id="calcBtn" class="btn btn-navy" type="submit" style="flex:1;">Tính kế hoạch ngay</button>
+            <button id="commitBtn" class="btn btn-primary" type="button" style="flex:1;">Chốt Mục Tiêu &amp; Gửi Tuyến Trên</button>
+          </div>
+          <div id="goalMsg" class="status-box"></div>
+        </form>
+      </div>
+
+      <!-- Tiến độ Tick hàng ngày -->
+      <div class="card">
+        <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem;">2. Nhắc việc &amp; Tick tiến độ hôm nay</h2>
+        <div id="goalSummaryBox" class="grid-2" style="margin-bottom:14px;">
+          <div class="metric-box">
+            <div class="metric-label">KPI tháng đã chốt</div>
+            <div id="sumMonthBundles" class="metric-value">-- bộ</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Điểm PV mục tiêu / thực đạt</div>
+            <div id="sumMonthPv" class="metric-value">-- PV</div>
+          </div>
+        </div>
+        <form id="tickForm">
+          <div class="grid-3">
+            <div class="form-group">
+              <label class="form-label" for="tickInvites">Đã mời hôm nay</label>
+              <input id="tickInvites" class="form-control" type="number" min="0" value="0">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="tickPhones">Nghe máy hôm nay</label>
+              <input id="tickPhones" class="form-control" type="number" min="0" value="0">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="tickQuals">Cuộc gọi chất lượng</label>
+              <input id="tickQuals" class="form-control" type="number" min="0" value="0">
+            </div>
+          </div>
+          <button class="btn btn-primary btn-full" type="submit">Lưu Tick Tiến Độ Hôm Nay</button>
+          <div id="tickMsg" class="status-box"></div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Kết quả chia nhỏ Tháng -> Tuần -> Ngày -->
+    <section class="card" id="planResultCard">
+      <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem;">3. Bảng chia nhỏ Tháng → Tuần (4 tuần) → Ngày (26 ngày)</h2>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Chu kỳ</th>
+              <th scope="col">Số bộ cần chốt</th>
+              <th scope="col">Tổng PV</th>
+              <th scope="col">Số người cần mời</th>
+              <th scope="col">Nghe máy</th>
+              <th scope="col">Cuộc gọi chất lượng</th>
+              <th scope="col">Tư vấn 1-1</th>
+            </tr>
+          </thead>
+          <tbody id="planBreakdownBody">
+            <tr><td colspan="7" style="color:var(--muted);">Nhấn "Tính kế hoạch ngay" để xem bảng chi tiết.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div id="moxaHint" style="margin-top:10px;font-weight:700;color:var(--emerald);"></div>
+    </section>
+
+    <!-- Ma trận Lãi & PV 1-Click -->
+    <section class="card">
+      <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem;">4. Ma trận Lãi &amp; PV 1-Click (4 cấp 50% / 42% / 35% / 25%)</h2>
+      <p style="margin-top:0;color:var(--muted);font-size:14px;">
+        Mặc định luôn có <strong>Trụ cột Xương Khớp (Xtra-Cal + Joint Support = 31.60 PV)</strong>. Chọn thêm sản phẩm bán kèm để tính ngay lãi &amp; mốc quà Cứu ngải:
+      </p>
+      <div id="addonChecks" class="pill-row">
+        <label class="pill"><input type="checkbox" value="f1" checked> F1 Dinh dưỡng (23.95 PV)</label>
+        <label class="pill"><input type="checkbox" value="herbalifeline"> Herbalifeline (25.75 PV)</label>
+        <label class="pill"><input type="checkbox" value="aloe"> Lô Hội Thảo Mộc (24.95 PV)</label>
+        <label class="pill"><input type="checkbox" value="fiber"> Hỗn hợp Xơ (22.95 PV)</label>
+        <label class="pill"><input type="checkbox" value="tea"> Trà Thảo Mộc (19.95 PV)</label>
+        <label class="pill"><input type="checkbox" value="ppp"> Đạm PPP (17.95 PV)</label>
+      </div>
+      <button id="matrixBtn" class="btn btn-navy" type="button" style="margin-bottom:12px;">Tính Ma Trận 1-Click</button>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Cấp bậc</th>
+              <th scope="col">Giá lẻ tham khảo</th>
+              <th scope="col">Giá sỉ sau CK</th>
+              <th scope="col">Lãi bán lẻ / bộ</th>
+              <th scope="col">Tổng PV / bộ</th>
+              <th scope="col">Quà Cứu Ngải (ước tính)</th>
+            </tr>
+          </thead>
+          <tbody id="matrixBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Goal Roll-Up Tuyến dưới (ẩn thu nhập cá nhân) -->
+    <section class="card pro-only">
+      <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem;">5. Theo dõi Mục tiêu Tuyến dưới (Goal Roll-Up)</h2>
+      <p style="margin-top:0;color:var(--muted);font-size:14px;">
+        Bảo mật tuyệt đối: Thu nhập mục tiêu cá nhân của thành viên luôn được ẩn; tuyến trên chỉ thấy KPI số bộ, PV và cảnh báo tiến độ.
+      </p>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Thành viên</th>
+              <th scope="col">Cấp CK</th>
+              <th scope="col">KPI Bộ (Đạt / Chốt)</th>
+              <th scope="col">KPI PV (Đạt / Chốt)</th>
+              <th scope="col">Cảnh báo tiến độ</th>
+            </tr>
+          </thead>
+          <tbody id="rollupBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/portal/goals.js"></script>
+</body>
+</html>

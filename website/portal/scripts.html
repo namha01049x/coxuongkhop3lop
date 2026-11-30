@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kịch Bản Tư Vấn &amp; Xử Lý Từ Chối — Portal Xương Khớp</title>
+  <link rel="stylesheet" href="/portal/portal.css">
+</head>
+<body data-mode="simple">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <div class="brand-title">Portal Xương Khớp</div>
+        <div id="userMeta" style="font-size:13px;color:#cbd5e1;"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div class="mode-switch" role="group" aria-label="Chế độ giao diện">
+          <button id="modeSimpleBtn" class="mode-btn active" type="button">Nhanh (Gọn nhẹ)</button>
+          <button id="modeProBtn" class="mode-btn" type="button">Đầy đủ</button>
+        </div>
+        <button id="logoutBtn" class="btn btn-outline" type="button" style="min-height:38px;padding:6px 12px;">
+          Đăng xuất
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="portal-wrap">
+    <nav class="portal-nav" aria-label="Điều hướng chính">
+      <a class="nav-tab" href="/portal/">🏠 Tổng quan</a>
+      <a class="nav-tab" href="/portal/goals.html">🎯 Mục tiêu &amp; Tính lãi</a>
+      <a class="nav-tab" href="/portal/leaderboard.html">🏆 Bảng vàng &amp; Quà</a>
+      <a class="nav-tab active" href="/portal/scripts.html">💬 Kịch bản &amp; Từ chối</a>
+    </nav>
+
+    <!-- Bộ lọc Kịch bản & Tên khách hàng -->
+    <section class="card">
+      <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem;">1. Thư viện 55 Kịch Bản Chuẩn (Đọc là khớp miệng, Copy 1-Click)</h2>
+      <div class="grid-3" style="margin-bottom:12px;">
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label" for="guestNameInput">Tên khách hàng (tự thay vào [Tên] khi Copy)</label>
+          <input id="guestNameInput" class="form-control" type="text" placeholder="VD: Cô Lan, Anh Hùng...">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label" for="marketSelect">Lọc theo Thị trường</label>
+          <select id="marketSelect" class="form-control">
+            <option value="">Tất cả thị trường</option>
+            <option value="hot">🔥 Thị trường Nóng</option>
+            <option value="warm">🌤️ Thị trường Ấm</option>
+            <option value="cold">❄️ Thị trường Lạnh</option>
+            <option value="all">🌐 Dùng chung (All)</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label" for="searchScriptInput">Tìm nhanh từ khóa</label>
+          <input id="searchScriptInput" class="form-control" type="text" placeholder="VD: đắt quá, bác sĩ, online, chốt...">
+        </div>
+      </div>
+
+      <div id="categoryPills" class="pill-row">
+        <button class="pill active" type="button" data-cat="">Tất cả</button>
+        <button class="pill" type="button" data-cat="warmup">Mở lời Nóng/Ấm/Lạnh</button>
+        <button class="pill" type="button" data-cat="objection">30 Từ chối (Eric Worre &amp; Blair Singer)</button>
+        <button class="pill" type="button" data-cat="consult_step">Tư vấn 1-1 (7 bước)</button>
+        <button class="pill" type="button" data-cat="upsell">Upsell &amp; Bán chéo</button>
+        <button class="pill" type="button" data-cat="online_consult">Tư vấn Online</button>
+        <button class="pill" type="button" data-cat="care_offline">Chăm sóc Offline</button>
+        <button class="pill" type="button" data-cat="care_online">Chăm sóc Online</button>
+        <button class="pill" type="button" data-cat="remarketing">Remarketing (Chưa chốt)</button>
+      </div>
+
+      <div id="scriptCountText" style="font-size:13px;color:var(--muted);margin-bottom:10px;"></div>
+      <div id="scriptsList" class="grid-2"></div>
+    </section>
+
+    <!-- Kiểm tra tuân thủ y tế & giá niêm yết -->
+    <section class="card">
+      <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem;">2. Kiểm Tra Tuân Thủ Y Tế &amp; Giá Niêm Yết (Trước khi đăng bài/nhắn Zalo)</h2>
+      <div class="form-group">
+        <label class="form-label" for="complianceInput">Dán nội dung tin nhắn hoặc bài đăng của bạn vào đây:</label>
+        <textarea id="complianceInput" class="form-control" rows="3" placeholder="VD: Bộ đôi Xtra-Cal và Joint Support giúp bổ sung dinh dưỡng hỗ trợ sức khỏe xương khớp..."></textarea>
+      </div>
+      <button id="checkComplianceBtn" class="btn btn-navy" type="button">Kiểm Tra Tuân Thủ Ngay</button>
+      <div id="complianceResult" class="status-box"></div>
+    </section>
+
+    <!-- Bộ ảnh Combo gửi khách -->
+    <section class="card">
+      <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem;">3. Bộ Hình Ảnh Combo &amp; Tài Liệu Gửi Khách</h2>
+      <div class="grid-3">
+        <div class="metric-box">
+          <img src="/assets/hero-morning-ritual.jpg" alt="Bộ Đôi Xương Khớp Trụ Cột 31.60 PV" style="width:100%;height:150px;object-fit:cover;border-radius:8px;margin-bottom:8px;">
+          <strong>Bộ Đôi Trụ Cột (31.60 PV)</strong>
+          <p style="font-size:13px;color:var(--muted);margin:4px 0 0;">Xtra-Cal + Joint Support • Nền tảng chăm sóc xương khớp hàng ngày.</p>
+        </div>
+        <div class="metric-box">
+          <img src="/assets/hero-women-joints.jpg" alt="Bộ Ba Xương Khớp Tối Ưu 55.55 PV" style="width:100%;height:150px;object-fit:cover;border-radius:8px;margin-bottom:8px;">
+          <strong>Bộ Ba Tối Ưu (55.55 PV)</strong>
+          <p style="font-size:13px;color:var(--muted);margin:4px 0 0;">Xtra-Cal + Joint Support + F1 / Herbalifeline • Đạt mốc Quà Bộ Cứu Ngải.</p>
+        </div>
+        <div class="metric-box">
+          <img src="/assets/hero-medical-bright.jpg" alt="Bộ Chăm Sóc Toàn Diện & Quà Cứu Ngải" style="width:100%;height:150px;object-fit:cover;border-radius:8px;margin-bottom:8px;">
+          <strong>Bộ Chăm Sóc Toàn Diện</strong>
+          <p style="font-size:13px;color:var(--muted);margin:4px 0 0;">Kết hợp dinh dưỡng chuẩn &amp; quy trình chăm sóc 3-7-21 ngày.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/portal/scripts.js"></script>
+</body>
+</html>
