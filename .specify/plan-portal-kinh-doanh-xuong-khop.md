@@ -41,7 +41,8 @@
      - *Nhận diện khách 1 giây:* Thanh chọn nhanh 1 chạm + **Auto-Detect SĐT/Tên khi dán** + nhập nhanh đoạn chat cũ từ Zalo 1 lần.
      - *Bộ nhớ 2 lớp (`living_profile_json` + 5–10 lượt chat gần nhất):* Tự động nén **Thẻ Chân Dung Sống 6 trường** (*Bối cảnh, Vấn đề khớp, Bệnh nền, Rào cản, Phản ứng dùng, Điểm hẹn*) + **Thẻ Nhắc Nhớ 5 giây** khi mở lại hồ sơ khách.
      - *Đầu ra 4 lớp WOW:* Đọc vị tâm lý → Chiến lược 3 bước → 2–3 mẫu tin nhắn Copy & Gửi ngay → Đèn cảnh báo tuân thủ/bệnh nền.
-     - *5 Mảnh ghép Thực chiến Chốt đơn:* (1) **Đọc ảnh chụp Zalo** (Gemini Vision đọc vỏ lọ canxi cũ / toa thuốc tây → nhắc uống cách 2h, không bỏ đơn bác sĩ); (2) **Nhiệt kế Chốt Đơn** (🔵 Dò la / 🟡 Cân nhắc / 🔴 Tín hiệu Chốt); (3) **Quy đổi giá theo ngày** (~50.000 đ/ngày cho Bộ đôi, tuyệt đối không phá giá); (4) **Chọn giọng văn 3 tệp** (`Chị em 35–55t` | `Cô/Chú lớn tuổi` | `Mua cho Bố Mẹ`); (5) **Nút "Nhờ Leader Cứu Ca Khó"** 1 chạm (Leader hỗ trợ xong tự lưu thành Ca Đỉnh).
+     - *5 Mảnh ghép Thực chiến Chốt đơn:* (1) **Đọc ảnh chụp & Tin nhắn Thoại Zalo** (Gemini Vision đọc vỏ lọ canxi cũ / toa thuốc tây → nhắc uống cách 2h, không bỏ đơn bác sĩ; đồng thời nghe trực tiếp file voice message khách gửi); (2) **Nhiệt kế Chốt Đơn** (🔵 Dò la / 🟡 Cân nhắc / 🔴 Tín hiệu Chốt); (3) **Quy đổi giá theo ngày** (~50.000 đ/ngày cho Bộ đôi, tuyệt đối không phá giá); (4) **Chọn giọng văn 3 tệp** (`Chị em 35–55t` | `Cô/Chú lớn tuổi` | `Mua cho Bố Mẹ`); (5) **Nút "Nhờ Leader Cứu Ca Khó"** 1 chạm (Leader hỗ trợ xong tự lưu thành Ca Đỉnh).
+     - *Đánh thức Khách Ngủ Đông & Sao lưu Tri thức:* Nút **"Tạo tin nhắn Hỏi thăm Tự nhiên"** cho khách im lặng quá 21–30 ngày dựa trên Thẻ Chân Dung Sống, và nút **"Xuất bản sao lưu Second Brain (JSON/Markdown)"** 1 chạm trong trang Super Admin (`VA01089766`).
    - **5 Cơ chế Self-Learning giúp Second Brain tự lớn lên:**
      1. *Định dạng 4 lớp WOW* ở mọi câu trả lời tư vấn.
      2. *Lưu Ca Đỉnh (Winning Case Capture):* Thành viên bấm lưu ca xử lý hay/chốt đơn → Leader duyệt 1 chạm → ẩn danh và nạp thành Case Study Tầng 2 cho cả đội.
@@ -112,7 +113,7 @@
 ### Giai đoạn 3 — Second Brain AI (3 Tầng), Zalo Copilot & Nhắc Chăm Sóc 1-3-7-15-25
 - [ ] **Kho tri thức Second Brain 4 ngăn (`/portal/brain` & `/portal/ai`):** Thành viên duyệt/lấy tài liệu theo 4 ngăn; Leader nạp/cập nhật bài mới qua Text, Upload file hoặc Voice-to-Second-Brain kèm `version` + `is_active`.
 - [ ] **AI Tháp ưu tiên 3 tầng:** Khóa cứng Tầng 1 (`Project_Xuong_Khop.md` + Từ cấm) → Tìm kiếm FTS5 Tầng 2 (`[Theo giáo trình nội bộ]`) → Tổng hợp Tầng 3 (`[Kiến thức bổ trợ]`) + Vòng lặp **Knowledge Gap Radar** + nút 👍/👎.
-- [ ] **Zalo Copilot (4 lớp WOW + Bộ nhớ 2 lớp + 5 Mảnh ghép Thực chiến):** Nhận diện khách 1 giây (Auto-Detect tên/SĐT khi dán), nén **Thẻ Chân Dung Sống 6 trường**, hiện **Thẻ Nhắc Nhớ 5 giây**, hỗ trợ **đọc ảnh chụp Zalo** (Gemini Vision), **Nhiệt kế Chốt Đơn**, quy đổi giá theo ngày, chọn giọng văn 3 tệp, **Deal Doctor**, nút **Lưu Ca Đỉnh** và nút **Nhờ Leader Cứu Ca Khó**.
+- [ ] **Zalo Copilot (4 lớp WOW + Bộ nhớ 2 lớp + 5 Mảnh ghép Thực chiến):** Nhận diện khách 1 giây (Auto-Detect tên/SĐT khi dán), nén **Thẻ Chân Dung Sống 6 trường**, hiện **Thẻ Nhắc Nhớ 5 giây**, hỗ trợ **đọc ảnh chụp & tin nhắn thoại Zalo**, **Nhiệt kế Chốt Đơn**, quy đổi giá theo ngày, chọn giọng văn 3 tệp, **Deal Doctor**, nút **Đánh thức Khách Ngủ Đông**, nút **Lưu Ca Đỉnh**, nút **Nhờ Leader Cứu Ca Khó** và nút **Xuất sao lưu Second Brain**.
 - [ ] **Lịch nhắc tái chăm sóc (1–3–7–15–25)** + **Checklist Onboarding 72 giờ đầu** cho thành viên mới.
 
 ### Giai đoạn 4 — Live Call Copilot, AI Roleplay, Học viện Online & Radar Leader
