@@ -57,7 +57,12 @@
    - Có sẵn **nút tình huống nhanh 1 chạm** phòng trường hợp thành viên dùng chung 1 điện thoại (iOS/Android khóa micro trình duyệt khi gọi).
 6. **Công cụ Mục tiêu Tài chính & Bảng vàng (Q9, Q10 + Kế hoạch Tháng/Tuần/Ngày & Tổng hợp PV):**
    - **Máy tính Mục tiêu Thu nhập linh hoạt (> 50 triệu / 200 triệu+):**
-     - Chọn **Cấp bậc** (25% / 35% / 42% / 50% GSV), **Chế độ kinh doanh** (*100% Bán lẻ* | *Kết hợp Lẻ + Sỉ* | *Hệ thống 50% + RO 5%*), **Loại Combo chủ lực** (*Bộ đôi 31.60 PV* | *Bộ 3 kèm F1 55.55 PV* | *Pha trộn*), và **Số khách cũ đang tái mua đều** (tự trừ vào chỉ tiêu mới).
+     - Chọn **Cấp bậc** (25% / 35% / 42% / 50% GSV / GET Team), **4 Chế độ kinh doanh (hoặc kéo tỷ trọng % tự do 3 nguồn)**:
+       1. *100% Bán lẻ trực tiếp*;
+       2. *Kết hợp Bán lẻ + Bán sỉ tuyến dưới (chênh lệch 25%/15%/8%)*;
+       3. *Chuyên Hệ thống GSV 50% + Hoa hồng Lãnh đạo 5% RO*;
+       4. *Kết hợp Tổng lực cả 3 nguồn (Bán lẻ + Bán sỉ + Hệ thống 50% & 5% RO)* — bám sát mô hình thực chiến trong `Project_Xuong_Khop.md`.
+     - Chọn **Loại Combo chủ lực** (*Bộ đôi 31.60 PV* | *Bộ 3 kèm F1 55.55 PV* | *Pha trộn*), và **Số khách cũ đang tái mua đều** (tự trừ vào chỉ tiêu mới).
      - Tính chính xác theo **tiền thực nhận (sau thuế TNCN 5%)** từ `Project_Xuong_Khop.md` → tự động xuất ra **3 tầng kế hoạch**: **Kế hoạch Tháng → Kế hoạch Tuần (4 tuần) → Kế hoạch Ngày (26 ngày)** gồm: *Số bộ lẻ, Số bộ sỉ, Tổng điểm PV, Số khách hàng, Số thành viên tiềm năng, Số lời mời/ngày, Số SĐT/cuộc gọi/ngày*.
      - Nút **"Chốt thành Kế hoạch Tháng & Tick tiến độ hằng ngày"** (lưu riêng trong tài khoản theo luật S1).
    - **Bảng vàng Top 10 theo tháng dương lịch:** Thành viên cập nhật sản lượng → Leader duyệt 1 chạm → tổng hợp rõ cả **Số bộ bán lẻ**, **Số bộ hệ thống**, và **Tổng điểm PV bán được trong tháng**, kèm banner phần quà Top 1–3.
@@ -127,7 +132,7 @@
 - [ ] Cron Job 08:00 sáng quét mốc ngày 83, ngày 87 & ngày 90 + chuông thông báo trên Portal + công cụ **"Tra cứu trùng SĐT khách"** và huy hiệu đếm ngược màu trong `/portal/customers`.
 
 ### Giai đoạn 2 — Máy tính KPI 50+ Triệu (Tháng/Tuần/Ngày), Bảng vàng Top 10, Kịch bản & Kho Ảnh
-- [ ] **Máy tính Mục tiêu Tài chính (`/portal/goals`):** Hỗ trợ mục tiêu > 50 triệu/tháng, chọn cấp bậc 25/35/42/50%, chế độ *100% Bán lẻ / Kết hợp Lẻ+Sỉ / Hệ thống 50%*, chọn *Bộ đôi vs Bộ 3*, trừ khách cũ tái mua, tính tiền thực nhận sau thuế TNCN 5%, xuất **Kế hoạch Tháng → Tuần → Ngày** kèm nút lưu & tick tiến độ hằng ngày.
+- [ ] **Máy tính Mục tiêu Tài chính (`/portal/goals`):** Hỗ trợ mục tiêu > 50 triệu/tháng, chọn cấp bậc 25/35/42/50%/GET, **4 chế độ (hoặc kéo tỷ trọng % 3 nguồn: 100% Bán lẻ / Lẻ+Sỉ / Hệ thống 50%+5% RO / Kết hợp Tổng lực cả 3 nguồn)**, chọn *Bộ đôi vs Bộ 3*, trừ khách cũ tái mua, tính tiền thực nhận sau thuế TNCN 5%, xuất **Kế hoạch Tháng → Tuần → Ngày** kèm nút lưu & tick tiến độ hằng ngày.
 - [ ] **Bảng vàng Thi đua Top 10 (`/portal/leaderboard`):** Khai báo doanh số, Leader duyệt 1 chạm, tổng hợp rõ **Số bộ bán lẻ + Tổng điểm PV bán được trong tháng**, hiển thị Top 10 & quà tặng dẫn đầu.
 - [ ] **Thư viện Tin nhắn & Ảnh Combo (`/portal/scripts`):** Checklist tin nhắn Mở lời → Bán hàng → Xử lý từ chối → Xin giới thiệu Ngày 14/30 (copy 1 chạm) + Kho ảnh combo (R2) + **Bộ lọc Tuân thủ** bôi đỏ từ cấm y khoa/phá giá.
 
