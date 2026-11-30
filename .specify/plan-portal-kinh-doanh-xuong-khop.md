@@ -69,7 +69,14 @@
        - Chỉ khi bấm chốt chính thức (không bắn khi kéo thử), hệ thống lưu riêng số tiền thu nhập (tuân thủ S1) và **bật chỉ số cam kết (Số bộ, Tổng PV, % tiến độ Tuần/Ngày)** lên **Người bảo trợ trực tiếp**.
        - Nếu Người bảo trợ chưa có tài khoản hoặc không làm việc (> 30 ngày không hoạt động) → **tự động nhảy bậc** lên tuyến trên / **Leader nhánh** gần nhất đang hoạt động trên `tree_path`, cộng dồn liên tiếp lên đỉnh nhánh (`VA01089766`) để nắm toàn bộ tiến độ từng nhánh (`Cam kết vs Thực tế`).
        - Tích hợp **Cảnh báo Tụt nhịp Tuần (`Pace Alert`)** khi tiến độ thực tế chậm so với mốc tuần.
-   - **Bảng vàng Top 10 theo tháng dương lịch:** Thành viên cập nhật sản lượng → Leader duyệt 1 chạm → tổng hợp rõ cả **Số bộ bán lẻ**, **Số bộ hệ thống**, và **Tổng điểm PV bán được trong tháng**, kèm banner phần quà Top 1–3.
+   - **Bảng vàng Top 10 & Chương trình Thưởng "Bộ cứu ngải" (Theo Bảng giá 8% thuế 10.03.2026):**
+     - *Giao diện:* Mặc định hiển thị **Top 10** tháng dương lịch + nút **"Xem tất cả thành viên đang tham gia"**, hiển thị đủ: `Số bộ bán lẻ | Tổng điểm PV | 🎁 Số Bộ cứu ngải đạt được`.
+     - *Cọc bắt buộc & Pha trộn:* Mọi đơn hợp lệ bắt buộc có cọc **`Xtra-Cal (10.70 PV) + Joint Support (20.90 PV) = 31.60 PV`**, được pha trộn đa dạng với `F1 (23.95 PV)`, `Herbalifeline (25.75 PV)`, `Lô Hội (24.95 PV)`, `Xơ hoạt hóa (22.95 PV)`, `Trà (19.95 PV)`, `Đạm PPP (17.95 PV)`.
+     - *Mốc nhận 1 Bộ cứu ngải theo cấp bậc (cấu hình được trong Admin):*
+       - **Bán lẻ 100% & Khách/TV `25% – 35%`:** Đạt **`>= 49.00 PV`** (mọi bộ pha trộn có cọc 31.60 PV + 1 món cộng hưởng, hoặc 2 Bộ đôi 63.20 PV) → `1 Bộ cứu ngải` (lấy từ **Kho Quà Sỉ Chung** đúng giá gốc để người bán/bảo trợ luôn có lãi dày).
+       - **Thành viên `42%`:** Mỗi **`100 PV`** tích lũy tháng → `1 Bộ cứu ngải`.
+       - **Giám sát viên `50%`:** Thang 3 mốc **`200 PV` (1 quà) → `350 PV` (2 quà) → Top 1–3 chung cuộc**.
+     - *Quỹ Thi đua Đội nhóm (Mô hình Lai):* Quà Top 1–3 & mốc `100/200/350 PV` do **Quỹ Team** chi theo tỷ lệ **`50% GET Team / 30% Active Team / 20% World Team`** (tự quy đổi `70% / 30%` nếu thiếu Active Team).
 7. **Tách lớp Công khai vs Nội bộ & Trải nghiệm Mobile (Q11 + Bổ sung):**
    - `/` giữ nguyên ngôn ngữ trung lập, tuân thủ `AGENTS.md`.
    - `/portal` là **PWA (cài như App lên màn hình chính)**, thiết kế tối giản theo triết lý *"ít gõ chữ nhất"*, có **Onboarding 72 giờ đầu**, **Lịch nhắc chăm sóc tái mua Ngày 1–3–7–15–25**, **Bộ kiểm tra bài viết tuân thủ**, và **Radar Cấp bậc/VP + Điểm nghẽn đội nhóm** cho Leader.
@@ -137,7 +144,7 @@
 
 ### Giai đoạn 2 — Máy tính KPI 50+ Triệu (Tháng/Tuần/Ngày), Bảng vàng Top 10, Kịch bản & Kho Ảnh
 - [ ] **Máy tính Mục tiêu Tài chính (`/portal/goals`):** Hỗ trợ mục tiêu > 50 triệu/tháng, chọn cấp bậc 25/35/42/50%/GET, **4 chế độ (hoặc kéo tỷ trọng % 3 nguồn: 100% Bán lẻ / Lẻ+Sỉ / Hệ thống 50%+5% RO / Kết hợp Tổng lực cả 3 nguồn)**, chọn *Bộ đôi vs Bộ 3*, trừ khách cũ tái mua, **Phễu 5 bước tự điều chỉnh (3 Preset 10/15/20 SĐT → 1 khách + Cuộc gọi chất lượng + `Auto-Calibrate`)**, tính tiền thực nhận sau thuế TNCN 5%, xuất **Kế hoạch Tháng → Tuần → Ngày**, nút **Chốt Kế hoạch Tháng (Goal Roll-Up tự nhảy bậc `tree_path` + ẩn số tiền + Pace Alert)**.
-- [ ] **Bảng vàng Thi đua Top 10 (`/portal/leaderboard`):** Khai báo doanh số, Leader duyệt 1 chạm, tổng hợp rõ **Số bộ bán lẻ + Tổng điểm PV bán được trong tháng**, hiển thị Top 10 & quà tặng dẫn đầu.
+- [ ] **Bảng vàng Thi đua Top 10 & Quà Bộ cứu ngải (`/portal/leaderboard`):** Khai báo doanh số (bắt buộc cọc `31.60 PV`, hỗ trợ pha trộn `F1/Herbalifeline/Lô Hội/Xơ/Trà/Đạm PPP`), Leader duyệt 1 chạm, mặc định hiện Top 10 + nút xem toàn bộ thành viên, thống kê `Số bộ bán lẻ | Tổng PV | 🎁 Quà Bộ cứu ngải` theo mốc `49 / 100 / 200 / 350 PV` & cấu hình **Quỹ Team 50/30/20**.
 - [ ] **Thư viện Tin nhắn & Ảnh Combo (`/portal/scripts`):** Checklist tin nhắn Mở lời → Bán hàng → Xử lý từ chối → Xin giới thiệu Ngày 14/30 (copy 1 chạm) + Kho ảnh combo (R2) + **Bộ lọc Tuân thủ** bôi đỏ từ cấm y khoa/phá giá.
 
 ### Giai đoạn 3 — Second Brain AI (3 Tầng), Zalo Copilot & Nhắc Chăm Sóc 1-3-7-15-25
