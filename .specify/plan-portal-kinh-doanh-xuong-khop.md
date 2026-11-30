@@ -7,9 +7,12 @@
 
 ## 1. Các quyết định đã chốt (Q1–Q11 & Bổ sung Quản trị)
 
-1. **Đăng ký & Xác thực Tuyến dưới (Q1, Q3):** Form đăng ký gồm *Họ tên, SĐT, Email, Mã số thành viên (`VA...`/`VNY...`), Họ tên/Mã người bảo trợ*. Đối chiếu gợi ý với cây 89 tuyến dưới trong `Project_Xuong_Khop.md`. Quy trình duyệt **2 lớp**:
-   - *Lớp 1:* Người bảo trợ vào web bấm Duyệt (nếu người bảo trợ chưa kích hoạt web thì tự động chuyển lên Leader chỉ định).
-   - *Lớp 2:* Nhóm Leader được Super Admin chỉ định duyệt lần cuối mới mở khóa vào hệ thống.
+1. **Đăng ký, Xác thực Tuyến dưới & Duyệt Nhanh Chính xác Cây Hệ thống (Q1, Q3):** Form đăng ký gồm *Họ tên, SĐT, Email, Mã số thành viên (`VA...`/`VNY...`), Họ tên/Mã người bảo trợ*. Quy trình duyệt **2 lớp** kết hợp **4 cơ chế chống nối nhầm & chống hack**:
+   - *Link Mời Có Chữ Ký Bảo Trợ (`?sponsor=CODE&sig=HMAC`):* Mỗi thành viên `active` có link mời riêng có chữ ký HMAC chống sửa URL; tuyến dưới đăng ký từ link này được khóa cứng mã bảo trợ và **Auto-Pass Lớp 1** (chuyển thẳng sang Leader duyệt Lớp 2 trong 3 giây).
+   - *Đối chiếu Cây Gốc BizWorks (`member_directory_seed`):* Tự động gắn nhãn màu trên màn hình duyệt: 🟢 `Khớp 100% Cây Gốc` (duyệt 1 chạm), 🟡 `Mã Mới`, 🔴 `Cảnh báo Lệch Bảo Trợ` (khóa duyệt nhanh, bắt buộc xác minh).
+   - *Chống Hack & Chống Vòng Lặp:* Bật Cloudflare Turnstile, hiển thị Họ tên + 4 số cuối SĐT cho người duyệt đối chiếu chống chiếm mã thành viên, và chặn tuyệt đối `member_code === sponsor_code` hoặc vòng lặp cây.
+   - *Lớp 1:* Người bảo trợ vào web bấm Duyệt (nếu người bảo trợ chưa kích hoạt web hoặc đăng ký qua Link Mời có chữ ký thì chuyển thẳng Lớp 2).
+   - *Lớp 2 (Scoped Approval):* Leader được chỉ định **chỉ nhìn thấy và duyệt** các hồ sơ thuộc nhánh từ mình đổ xuống (`tree_path`).
 2. **Thông báo duyệt (Q2):** Giai đoạn 1 gửi thông báo tức thì qua Email / Telegram Webhook + nút **"Copy thông báo gửi Zalo 1 chạm"**; chừa sẵn cổng webhook tích hợp Zalo OA/ZNS.
 3. **Affiliate & Chống tranh chấp 90 ngày trên Server D1 (Q4, Q5 + Khóa 3 tầng & Cron Thông báo):**
    - Mỗi thành viên có link riêng (`?ref=<member_code>`).
@@ -116,7 +119,7 @@
 
 ### Giai đoạn 1 — Cổng Đăng ký 2 Lớp, PWA & Affiliate 90 Ngày
 - [ ] Giao diện `/portal/register` và `/portal/login` + PWA (`manifest.webmanifest`, icon, giữ phiên đăng nhập).
-- [ ] Luồng duyệt 2 lớp (`/api/approvals/*`): Thông báo Email/Telegram webhook + nút copy tin nhắn báo Zalo cho Người bảo trợ & Leader.
+- [ ] Luồng duyệt 2 lớp (`/api/approvals/*`): Hỗ trợ **Link Mời có chữ ký HMAC** (Auto-Pass Lớp 1), đối chiếu cây gốc BizWorks (nhãn 🟢/🟡/🔴), chống vòng lặp & chiếm mã, `Scoped Approval` theo `tree_path`, `Re-link Downlines`, thông báo Email/Telegram webhook + nút copy tin nhắn báo Zalo.
 - [ ] Nâng cấp trang công khai `/` (`website/script.js` + Worker): Cấp `visitor_token` (`HttpOnly Cookie` 90 ngày) + `Soft Fingerprint` 24h ngay khi bấm `?ref=`, định tuyến nút Zalo sang Zalo riêng của thành viên, đồng bộ `POST /api/affiliate/track` lên D1 để khóa theo `phone_hash` 90 ngày.
 - [ ] Cron Job 08:00 sáng quét mốc ngày 83, ngày 87 & ngày 90 + chuông thông báo trên Portal + công cụ **"Tra cứu trùng SĐT khách"** và huy hiệu đếm ngược màu trong `/portal/customers`.
 
