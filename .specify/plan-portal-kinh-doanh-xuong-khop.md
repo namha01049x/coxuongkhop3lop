@@ -112,6 +112,11 @@
     - *Quy trình Bán hàng Nóng & Ấm (5 Bước):* Lọc 30 người → Tặng quà 0đ → Kỹ thuật **Mượn lực Tuyến trên / Zoom** → Chốt 2 lựa chọn + VAT → Xin lời giới thiệu Ngày 14–30.
     - *Quy trình Bán hàng Lạnh & Online (6 Bước):* Hook nội dung SEO/Video → Phản hồi 3 phút + Hỏi 2–3 câu → Xây niềm tin VAT/3 lớp → Gọi 10p/Zalo Copilot chốt → Chuỗi nuôi dưỡng 3–7–14 ngày (chống đã xem không trả lời) → Chăm 1-3-7-15-25 & chuyển hóa 25%.
     - *Giáo trình Đọc-Luyện Khớp Miệng 1-1 (`migrations/0004_consult_upsell_playbook.sql`):* Chia 7 bước Tư vấn 1-1 & Chốt Sale (có đủ *Câu hỏi tương tác*, *Xử lý từ chối TRƯỚC khi bị từ chối [Pre-empting]*, *Báo giá ~50k/ngày*, *Chốt 1 trong 2*) + **4 Kịch bản Upsell / Cross-sell** (*Bộ Đôi → Bộ 3 F1*, *Herbalifeline/Xơ/Lô Hội*, *Đạm PPP/Trà*, *Lên Thành viên 25% Ngày 25*) để thành viên cầm đọc thành tiếng, luyện trơn tru.
+    - *Quy trình Tư vấn Online, Chăm sóc Offline vs Online & Remarketing (`migrations/0005_online_care_remarketing.sql`):*
+      - **Tư vấn Online (3 bước):** Phản hồi 3 phút đầu + gửi quà trước → Xin chuyển từ chat sang gọi Zalo 10 phút → Gửi hóa đơn VAT mẫu & chốt từ xa.
+      - **Chăm sóc Offline (5 mốc):** Khui hộp trực tiếp/tập mẫu 5p → Check-in Ngày 3 → Hẹn đo Tanita / CLB đi bộ Ngày 7 & 15 → Nhắc tái mua Ngày 25 & xin giới thiệu.
+      - **Chăm sóc Online (5 mốc):** Video Call 5 phút khui hộp Ngày 1 → Check-in ảnh/tin nhắn Ngày 3, 7, 15 → Nhắc tái mua / lên thẻ 25% Ngày 25.
+      - **Remarketing Khách đã tương tác nhưng chưa mua:** Chuỗi bám đuổi không gây phiền theo mốc **Ngày 3 → Ngày 7 → Ngày 14 → Ngày 30 (Ngủ Đông) → Ngày 60–85 (Mời Zoom trước khi hết khóa Affiliate 90 ngày)**.
 
 ---
 
@@ -141,7 +146,7 @@
 7. `second_brain_docs`: `id`, `owner_member_id` (NULL = kho chung hệ thống, `> 0` = sổ tay riêng), `pillar`, `title`, `content_md`, `source_type`, `version`, `is_active`, `is_locked_source`, `updated_at` (kèm `second_brain_fts` FTS5).
 8. `ai_conversations`: `id`, `owner_member_id`, `question`, `answer_md`, `tier_used`, `created_at` (kèm `ai_conversations_fts` FTS5).
 9. `knowledge_gaps`: `id`, `question`, `asked_by_member_id`, `ai_tier_used`, `feedback`, `status` (`open` | `resolved`), `created_at`.
-10. `content_scripts`: `id`, `market_temp` (`hot` | `warm` | `cold` | `all`), `category` (`warmup` | `sales` | `objection` | `referral` | `seo_outline` | `consult_step` | `upsell`), `title`, `body_text`, `updated_at`.
+10. `content_scripts`: `id`, `market_temp` (`hot` | `warm` | `cold` | `all`), `category` (`warmup` | `sales` | `objection` | `referral` | `seo_outline` | `consult_step` | `upsell` | `online_consult` | `care_offline` | `care_online` | `remarketing`), `title`, `body_text`, `updated_at`.
 11. `leaderboard_rewards` & `campaign_settings`: `month_key`, quà Top 1–3, giá vốn Bộ cứu ngải, mốc PV (`49/100/200/350`), tỷ lệ Quỹ Team (`50/30/20`).
 12. `monthly_goals`: `id`, `owner_member_id`, `month_key`, `target_income_hidden`, `target_bundles`, `target_pv`, `funnel_preset_json`, `daily_progress_json`, `is_committed`, `committed_at` (phục vụ Goal Roll-Up & Pace Alert).
 13. `support_escalations`: `id`, `customer_id`, `owner_member_id`, `assigned_leader_id`, `status` (`open` | `resolved` | `closed_by_member`), `leader_reply`, `saved_as_winning_case`, `created_at`.
@@ -179,7 +184,7 @@
 ### Giai đoạn 4 — Live Call Copilot, AI Roleplay, Học viện Online & Radar Leader
 - [ ] **Live Call Copilot:** Thu âm micro loa ngoài (Web Audio + Streaming STT/Gemini) + thẻ gợi ý trả lời realtime + nút tình huống nhanh cho người dùng 1 điện thoại.
 - [ ] **Phòng Tập Thực Chiến (AI Roleplay) & Bản tin Giải phẫu Tuần:** Giả lập khách hàng ảo chấm điểm 1-1 cho thành viên mới + Cron cuối tuần tổng hợp Top câu từ chối/mẫu câu chốt gửi Leader.
-- [ ] **Học viện Quy trình Online, 2 Quy trình Bán hàng (Nóng/Ấm & Lạnh) & Đọc-Luyện 1-1 (`/portal/academy` & `/portal/scripts`):** Hướng dẫn Từ khóa → Kịch bản SEO/AI Top + Quy trình Nóng/Ấm (5 bước) & Lạnh/Online (6 bước) + **Giáo trình Đọc-Luyện Khớp Miệng 7 bước Tư vấn 1-1 & Chốt Sale + 4 Kịch bản Upsell/Cross-sell** (`migrations/0004_consult_upsell_playbook.sql`) + nút kiểm tra tuân thủ bài viết trước khi đăng.
+- [ ] **Học viện Quy trình Online, 2 Quy trình Bán hàng (Nóng/Ấm & Lạnh), Chăm sóc Offline/Online, Remarketing & Đọc-Luyện 1-1 (`/portal/academy` & `/portal/scripts`):** Hướng dẫn Từ khóa → Kịch bản SEO/AI Top + Quy trình Nóng/Ấm (5 bước) & Lạnh/Online (6 bước) + **Tư vấn Online + Chăm sóc Offline vs Online + Remarketing Ngày 3–7–14–30–60/85** (`migrations/0005_online_care_remarketing.sql`) + **Giáo trình Đọc-Luyện Khớp Miệng 7 bước Tư vấn 1-1 & Chốt Sale + 4 Kịch bản Upsell/Cross-sell** (`migrations/0004_consult_upsell_playbook.sql`) + nút kiểm tra tuân thủ bài viết trước khi đăng.
 - [ ] **Radar Leader (`/portal/admin`):** Bảng theo dõi tuyến dưới sắp lên cấp (35% → 42% → 50%), cảnh báo GSV thiếu điểm VP, và biểu đồ điểm nghẽn đội nhóm.
 
 ---

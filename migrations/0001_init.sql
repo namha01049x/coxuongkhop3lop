@@ -205,7 +205,7 @@ CREATE TABLE IF NOT EXISTS knowledge_gaps (
 CREATE TABLE IF NOT EXISTS content_scripts (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   market_temp TEXT NOT NULL DEFAULT 'all' CHECK (market_temp IN ('hot', 'warm', 'cold', 'all')),
-  category TEXT NOT NULL CHECK (category IN ('warmup', 'sales', 'objection', 'referral', 'seo_outline', 'consult_step', 'upsell')),
+  category TEXT NOT NULL CHECK (category IN ('warmup', 'sales', 'objection', 'referral', 'seo_outline', 'consult_step', 'upsell', 'online_consult', 'care_offline', 'care_online', 'remarketing')),
   title TEXT NOT NULL,
   body_text TEXT NOT NULL,
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
