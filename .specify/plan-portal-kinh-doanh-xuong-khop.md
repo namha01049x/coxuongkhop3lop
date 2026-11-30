@@ -26,7 +26,7 @@
    - **Quy tắc chống lách luật & tình huống đặc biệt:**
      - *Chuẩn hóa SĐT:* Mọi SĐT Việt Nam đều chuẩn hóa về dạng `84xxxxxxxxx` (bỏ khoảng trắng/ký tự đặc biệt) trước khi băm SHA-256 `phone_hash`.
      - *Chống tự gõ SĐT đặt gạch (Self-Claim Abuse):* Bật Cloudflare Turnstile + rate limit IP; nếu cùng 1 IP điền > 3 SĐT khác nhau/ngày vào link `?ref=`, tự động gắn cờ cảnh báo lên Leader.
-     - *Bảo vệ khách cũ trước khi có web:* Mở tính năng "Khai báo tệp khách đang chăm sẵn" trong **7 ngày đầu khai trương Portal** (Leader duyệt nếu trùng).
+     - *Bảo vệ khách cũ trước khi có web:* Mở tính năng "Khai báo tệp khách đang chăm sẵn" trong **1 tháng đầu khai trương Portal** (Leader duyệt nếu trùng).
      - *Khách vào thẳng `/` (Organic SEO không có `?ref=`):* Gắn vào `SYSTEM_POOL` (Zalo chung `0981501865`) để Leader điều phối hoặc chia thưởng thành viên Top Bảng vàng.
      - *Bảo vệ sau mua (`converted`):* Giữ quyền chăm sóc **180 ngày** kể từ đơn hàng được duyệt gần nhất (tự gia hạn thêm 180 ngày mỗi lần khách tái mua).
    - Có công cụ **"Tra cứu trùng SĐT khách"** cho thành viên kiểm tra trước khi chăm.
