@@ -1,4 +1,17 @@
 User-agent: *
 Allow: /
+Content-Signal: search=yes, ai-input=yes
 
-Sitemap: https://coxuongkhop3lop.com/sitemap.xml
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+Sitemap: https://coxuongkhop3lop.namha01049x.workers.dev/sitemap.xml
