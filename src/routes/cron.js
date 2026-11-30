@@ -1,3 +1,5 @@
+import { generateWeeklyInsights } from './insights.js';
+
 /**
  * Cron Job hằng ngày lúc 08:00 sáng giờ VN (01:00 UTC):
  * Quét affiliate_attributions để cảnh báo mốc còn 7 ngày (Ngày 83), 3 ngày (Ngày 87) và mở khóa ở Ngày 90.
@@ -60,5 +62,10 @@ export async function runDailyCron(env, nowMs = Date.now()) {
     }
   }
 
-  return { warned83, warned87, expired90 };
+  let weeklyReport = null;
+  if (new Date(nowMs).getUTCDay() === 0) {
+    weeklyReport = await generateWeeklyInsights(env, nowMs);
+  }
+
+  return { warned83, warned87, expired90, weeklyReport };
 }

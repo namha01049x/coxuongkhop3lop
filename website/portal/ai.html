@@ -34,6 +34,8 @@
       <a class="nav-tab" href="/portal/goals.html">🎯 Mục tiêu &amp; Lãi</a>
       <a class="nav-tab" href="/portal/leaderboard.html">🏆 Bảng vàng</a>
       <a class="nav-tab" href="/portal/scripts.html">💬 Kịch bản</a>
+      <a class="nav-tab" href="/portal/academy.html">🎓 Học viện SEO</a>
+      <a class="nav-tab" href="/portal/admin.html">📡 Radar Leader</a>
     </nav>
 
     <section class="grid-2">
@@ -91,9 +93,49 @@
       </div>
     </section>
 
+    <!-- Live Call Copilot & Phòng Tập Thực Chiến Roleplay -->
+    <section class="grid-2 pro-only">
+      <div class="card">
+        <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem;">3. Live Call Copilot (Nghe loa ngoài 1 điện thoại)</h2>
+        <div class="pill-row">
+          <button class="pill live-quick-btn" data-q="price" type="button">Đắt quá</button>
+          <button class="pill live-quick-btn" data-q="family" type="button">Hỏi gia đình</button>
+          <button class="pill live-quick-btn" data-q="side_effect" type="button">Sợ tác dụng phụ</button>
+          <button class="pill live-quick-btn" data-q="callback" type="button">Xin gọi lại</button>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="liveTranscript">Thu âm / Nhập nhanh lời khách đang nói</label>
+          <textarea id="liveTranscript" class="form-control" rows="2" placeholder="Bấm Bật Mic hoặc gõ nhanh từ khóa khách nói..."></textarea>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="liveMicBtn" class="btn btn-outline" type="button">🎙️ Bật Mic Nghe</button>
+          <button id="liveAnalyzeBtn" class="btn btn-navy" type="button">Gợi ý Trả lời Ngay</button>
+        </div>
+        <div id="liveCallOutput" class="status-box" style="white-space:pre-line;"></div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem;">4. Phòng Tập Thực Chiến (AI Roleplay 1-1)</h2>
+        <div class="form-group">
+          <label class="form-label" for="roleplayPersona">Chọn tính cách khách hàng ảo</label>
+          <select id="roleplayPersona" class="form-control">
+            <option value="warm">🌤️ Khách Ấm (Hỏi kỹ công dụng &amp; thời gian)</option>
+            <option value="hot">🔥 Khách Nóng (Sẵn sàng chốt, cần chọn Bộ Đôi/Bộ Ba)</option>
+            <option value="cold">❄️ Khách Lạnh (Phòng thủ cao, hay nói để xem thêm)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="roleplayReply">Câu trả lời thực hành của bạn</label>
+          <textarea id="roleplayReply" class="form-control" rows="3" placeholder="VD: Em rất hiểu băn khoăn của cô ạ. Bộ 3 lớp Xương-Sụn-Cơ chỉ ~50k/ngày..."></textarea>
+        </div>
+        <button id="roleplaySubmitBtn" class="btn btn-primary btn-full" type="button">Chấm Điểm Thực Chiến</button>
+        <div id="roleplayOutput" class="status-box" style="white-space:pre-line;"></div>
+      </div>
+    </section>
+
     <!-- Ca nhờ Leader cứu hộ (S10) -->
     <section class="card pro-only">
-      <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem;">3. Ca Nhờ Leader Cứu Hộ &amp; Lịch Sử Hỏi AI Riêng Tư</h2>
+      <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem;">5. Ca Nhờ Leader Cứu Hộ &amp; Lịch Sử Hỏi AI Riêng Tư</h2>
       <div class="grid-2">
         <div>
           <h3 style="margin-top:0;font-size:1rem;">Ca nhờ Leader hỗ trợ (S10)</h3>

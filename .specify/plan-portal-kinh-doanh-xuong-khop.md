@@ -183,10 +183,10 @@
 - [x] **Lịch nhắc tái chăm sóc (1–3–7–15–25)** + **Checklist Onboarding 72 giờ đầu** cho thành viên mới.
 
 ### Giai đoạn 4 — Live Call Copilot, AI Roleplay, Học viện Online & Radar Leader
-- [ ] **Live Call Copilot:** Thu âm micro loa ngoài (Web Audio + Streaming STT/Gemini) + thẻ gợi ý trả lời realtime + nút tình huống nhanh cho người dùng 1 điện thoại.
-- [ ] **Phòng Tập Thực Chiến (AI Roleplay) & Bản tin Giải phẫu Tuần:** Giả lập khách hàng ảo chấm điểm 1-1 cho thành viên mới + Cron cuối tuần tổng hợp Top câu từ chối/mẫu câu chốt gửi Leader.
-- [ ] **Học viện Nội dung SEO/GEO Lên Top (`/portal/academy`):** Hướng dẫn thành viên tìm từ khóa xương khớp tăng trưởng cao, viết kịch bản/bài đăng chuẩn SEO & AI Search + nút kiểm tra tuân thủ bài viết trước khi đăng.
-- [ ] **Radar Leader (`/portal/admin`):** Bảng theo dõi tuyến dưới sắp lên cấp (35% → 42% → 50%), cảnh báo GSV thiếu điểm VP, biểu đồ điểm nghẽn đội nhóm, và nút **Import/Cập nhật cây BizWorks (CSV/JSON)**.
+- [x] **Live Call Copilot:** Thu âm micro loa ngoài (Web Audio + Streaming STT/Gemini) + thẻ gợi ý trả lời realtime + nút tình huống nhanh cho người dùng 1 điện thoại.
+- [x] **Phòng Tập Thực Chiến (AI Roleplay) & Bản tin Giải phẫu Tuần:** Giả lập khách hàng ảo chấm điểm 1-1 cho thành viên mới + Cron cuối tuần tổng hợp Top câu từ chối/mẫu câu chốt gửi Leader.
+- [x] **Học viện Nội dung SEO/GEO Lên Top (`/portal/academy`):** Hướng dẫn thành viên tìm từ khóa xương khớp tăng trưởng cao, viết kịch bản/bài đăng chuẩn SEO & AI Search + nút kiểm tra tuân thủ bài viết trước khi đăng.
+- [x] **Radar Leader (`/portal/admin`):** Bảng theo dõi tuyến dưới sắp lên cấp (35% → 42% → 50%), cảnh báo GSV thiếu điểm VP, biểu đồ điểm nghẽn đội nhóm, và nút **Import/Cập nhật cây BizWorks (CSV/JSON)**.
 
 ---
 

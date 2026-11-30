@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Radar Leader &amp; Quản Trị BizWorks — Portal Xương Khớp</title>
+  <link rel="stylesheet" href="/portal/portal.css">
+</head>
+<body data-mode="simple">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <div class="brand-title">Portal Xương Khớp</div>
+        <div id="userMeta" style="font-size:13px;color:#cbd5e1;"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div class="mode-switch" role="group" aria-label="Chế độ giao diện">
+          <button id="modeSimpleBtn" class="mode-btn active" type="button">Nhanh (Gọn nhẹ)</button>
+          <button id="modeProBtn" class="mode-btn" type="button">Đầy đủ</button>
+        </div>
+        <button id="logoutBtn" class="btn btn-outline" type="button" style="min-height:38px;padding:6px 12px;">
+          Đăng xuất
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="portal-wrap">
+    <nav class="portal-nav" aria-label="Điều hướng chính">
+      <a class="nav-tab" href="/portal/">🏠 Tổng quan</a>
+      <a class="nav-tab" href="/portal/ai.html">🤖 Zalo Copilot &amp; AI</a>
+      <a class="nav-tab" href="/portal/brain.html">🧠 Second Brain</a>
+      <a class="nav-tab" href="/portal/care.html">📅 Chăm sóc &amp; 72h</a>
+      <a class="nav-tab" href="/portal/goals.html">🎯 Mục tiêu &amp; Lãi</a>
+      <a class="nav-tab" href="/portal/leaderboard.html">🏆 Bảng vàng</a>
+      <a class="nav-tab" href="/portal/scripts.html">💬 Kịch bản</a>
+      <a class="nav-tab" href="/portal/academy.html">🎓 Học viện SEO</a>
+      <a class="nav-tab active" href="/portal/admin.html">📡 Radar Leader</a>
+    </nav>
+
+    <section class="grid-3" style="margin-bottom:16px;">
+      <div class="card" style="margin-bottom:0;">
+        <div class="metric-label">Tổng thành viên nhánh dưới</div>
+        <div id="radTotal" class="metric-value">--</div>
+      </div>
+      <div class="card" style="margin-bottom:0;">
+        <div class="metric-label">Điểm nghẽn: Chưa phát sinh đơn</div>
+        <div id="radZero" class="metric-value" style="color:#b45309;">--</div>
+      </div>
+      <div class="card" style="margin-bottom:0;">
+        <div class="metric-label">Điểm nghẽn: Chưa xong 72h</div>
+        <div id="radOnb" class="metric-value" style="color:#b91c1c;">--</div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem;">1. Tuyến Dưới Sắp Lên Cấp &amp; Cảnh Báo GSV Thiếu VP</h2>
+        <div id="radarAlertsList"></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+          <h2 style="margin:0;color:var(--navy);font-size:1.15rem;">2. Bản Tin Giải Phẫu Tuần</h2>
+          <button id="runWeeklyBtn" class="btn btn-navy" type="button" style="min-height:36px;padding:6px 12px;">Tổng hợp ngay</button>
+        </div>
+        <div id="weeklyInsightsBox"></div>
+      </div>
+    </section>
+
+    <section id="bizworksCard" class="card" style="display:none;">
+      <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem;">3. Import / Cập Nhật Cây BizWorks CSV (Super Admin)</h2>
+      <div class="form-group">
+        <label class="form-label" for="bizCsvInput">Dán dữ liệu CSV (cột: member_code,full_name,sponsor_code,discount_tier)</label>
+        <textarea id="bizCsvInput" class="form-control" rows="4" placeholder="member_code,full_name,sponsor_code,discount_tier&#10;VA01083806,Nguyễn Thu Thùy,VA01089766,50"></textarea>
+      </div>
+      <button id="importBizBtn" class="btn btn-primary" type="button">Import Cây BizWorks</button>
+      <div id="importBizMsg" class="status-box"></div>
+    </section>
+  </main>
+
+  <script type="module" src="/portal/admin.js"></script>
+</body>
+</html>

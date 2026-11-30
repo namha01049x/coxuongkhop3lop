@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Học Viện SEO &amp; GEO Lên Top — Portal Xương Khớp</title>
+  <link rel="stylesheet" href="/portal/portal.css">
+</head>
+<body data-mode="simple">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <div class="brand-title">Portal Xương Khớp</div>
+        <div id="userMeta" style="font-size:13px;color:#cbd5e1;"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div class="mode-switch" role="group" aria-label="Chế độ giao diện">
+          <button id="modeSimpleBtn" class="mode-btn active" type="button">Nhanh (Gọn nhẹ)</button>
+          <button id="modeProBtn" class="mode-btn" type="button">Đầy đủ</button>
+        </div>
+        <button id="logoutBtn" class="btn btn-outline" type="button" style="min-height:38px;padding:6px 12px;">
+          Đăng xuất
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="portal-wrap">
+    <nav class="portal-nav" aria-label="Điều hướng chính">
+      <a class="nav-tab" href="/portal/">🏠 Tổng quan</a>
+      <a class="nav-tab" href="/portal/ai.html">🤖 Zalo Copilot &amp; AI</a>
+      <a class="nav-tab" href="/portal/brain.html">🧠 Second Brain</a>
+      <a class="nav-tab" href="/portal/care.html">📅 Chăm sóc &amp; 72h</a>
+      <a class="nav-tab" href="/portal/goals.html">🎯 Mục tiêu &amp; Lãi</a>
+      <a class="nav-tab" href="/portal/leaderboard.html">🏆 Bảng vàng</a>
+      <a class="nav-tab" href="/portal/scripts.html">💬 Kịch bản</a>
+      <a class="nav-tab active" href="/portal/academy.html">🎓 Học viện SEO</a>
+      <a class="nav-tab" href="/portal/admin.html">📡 Radar Leader</a>
+    </nav>
+
+    <section class="grid-2">
+      <div class="card">
+        <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem;">1. Tạo Bài Đăng Chuẩn SEO / AI Search (GEO) Kèm Link ?ref=</h2>
+        <form id="academyForm">
+          <div class="form-group">
+            <label class="form-label" for="seoKeyword">Từ khóa xương khớp tăng trưởng cao</label>
+            <input id="seoKeyword" class="form-control" type="text" value="chăm sóc khớp gối người lớn tuổi" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="seoFormat">Định dạng nội dung</label>
+            <select id="seoFormat" class="form-control">
+              <option value="facebook">Bài đăng Facebook / Zalo Nhật ký</option>
+              <option value="blog_geo">Bài chuẩn AI Search (GEO) để ChatGPT/Google trích dẫn</option>
+              <option value="zalo_video">Kịch bản Video ngắn 45 giây</option>
+            </select>
+          </div>
+          <button class="btn btn-primary btn-full" type="submit">Tạo Bài Viết Chuẩn Tuân Thủ</button>
+        </form>
+        <div id="seoComplianceBadge" style="margin-top:10px;"></div>
+        <div class="form-group" style="margin-top:10px;">
+          <label class="form-label" for="seoDraftBox">Nội dung gợi ý (chỉnh sửa trước khi đăng)</label>
+          <textarea id="seoDraftBox" class="form-control" rows="7"></textarea>
+        </div>
+        <button id="copySeoBtn" class="btn btn-navy" type="button">Copy Bài Viết</button>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem;">2. Bộ Từ Khóa Gợi Ý &amp; Quy Trình Kéo Khách Online</h2>
+        <div id="keywordsList"></div>
+        <div class="metric-box" style="margin-top:12px;">
+          <strong>Quy trình 3 bước Online → 1-1:</strong>
+          <ol style="margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.55;">
+            <li>Đăng bài giá trị + gắn link <code>?ref=MãTV</code> để khóa khách 90 ngày.</li>
+            <li>Phản hồi trong 3 phút đầu, tặng tài liệu PDF 0đ qua Zalo.</li>
+            <li>Xin gọi Zalo 10 phút chốt Bộ Đôi 31.60 PV hoặc Bộ Ba 55.55 PV.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/portal/academy.js"></script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+import { apiJson, escHtml, fmtNum, initPortalHeader } from './portal-shared.js';
+
+async function loadRadar() {
+  const { ok, data } = await apiJson('/api/admin/radar');
+  if (!ok) {
+    document.getElementById('radarAlertsList').innerHTML =
+      `<div style="color:var(--muted);">${escHtml(data.error || 'Chỉ Leader/Super Admin mới xem được Radar nhánh.')}</div>`;
+    return;
+  }
+
+  document.getElementById('radTotal').textContent = data.total_downlines;
+  document.getElementById('radZero').textContent = `${data.bottlenecks?.zero_order_members || 0} người`;
+  document.getElementById('radOnb').textContent = `${data.bottlenecks?.incomplete_onboarding_72h || 0} người`;
+
+  const promoHtml = (data.promotion_watch || []).map(
+    (p) => `
+      <div class="metric-box" style="margin-bottom:8px;">
+        <span class="badge badge-green">Sắp lên ${p.next_tier}%</span>
+        <strong>${escHtml(p.full_name)}</strong> (${escHtml(p.member_code)}) — đã đạt ${fmtNum(p.month_pv, 1)} PV, còn thiếu ${fmtNum(p.need_pv, 1)} PV.
+      </div>`
+  );
+  const vpHtml = (data.vp_alerts || []).map(
+    (v) => `
+      <div class="metric-box" style="margin-bottom:8px;">
+        <span class="badge badge-yellow">GSV thiếu VP</span>
+        <strong>${escHtml(v.full_name)}</strong> (${escHtml(v.member_code)}) — hiện ${fmtNum(v.month_pv, 1)} / 2500 PV.
+      </div>`
+  );
+
+  const combined = [...promoHtml, ...vpHtml];
+  document.getElementById('radarAlertsList').innerHTML = combined.length
+    ? combined.join('')
+    : '<div style="color:var(--muted);">Chưa có cảnh báo lên cấp hoặc thiếu VP trong nhánh.</div>';
+}
+
+async function loadWeekly() {
+  const { ok, data } = await apiJson('/api/insights/weekly');
+  if (!ok) return;
+  const box = document.getElementById('weeklyInsightsBox');
+  if (!data.insights?.length) {
+    box.innerHTML = '<div style="color:var(--muted);">Chưa có bản tin tuần nào. Nhấn "Tổng hợp ngay" để tạo.</div>';
+    return;
+  }
+  box.innerHTML = data.insights
+    .slice(0, 3)
+    .map(
+      (i) => `
+      <div class="metric-box" style="margin-bottom:8px;">
+        <strong>${escHtml(i.week_key)}</strong>
+        <p style="margin:6px 0 0;font-size:14px;">${escHtml(i.summary_md)}</p>
+      </div>`
+    )
+    .join('');
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+  const user = await initPortalHeader();
+  if (!user) return;
+  if (user.role === 'super_admin') {
+    document.getElementById('bizworksCard').style.display = 'block';
+  }
+
+  document.getElementById('runWeeklyBtn').addEventListener('click', async () => {
+    await apiJson('/api/insights/weekly', { method: 'POST', body: '{}' });
+    await loadWeekly();
+  });
+
+  document.getElementById('importBizBtn').addEventListener('click', async () => {
+    const { ok, data } = await apiJson('/api/admin/import-bizworks', {
+      method: 'POST',
+      body: JSON.stringify({ csv: document.getElementById('bizCsvInput').value }),
+    });
+    const box = document.getElementById('importBizMsg');
+    box.className = `status-box ${ok ? 'ok' : 'err'}`;
+    box.textContent = ok ? `Đã import ${data.imported} dòng BizWorks thành công!` : (data.error || 'Lỗi import.');
+  });
+
+  await Promise.all([loadRadar(), loadWeekly()]);
+});
