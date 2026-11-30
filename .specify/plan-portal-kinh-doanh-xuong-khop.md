@@ -9,7 +9,7 @@
 
 1. **Đăng ký, Xác thực Tuyến dưới & Duyệt Nhanh Chính xác Cây Hệ thống (Q1, Q3):** Form đăng ký gồm *Họ tên, SĐT, Email, Mã số thành viên (`VA...`/`VNY...`), Họ tên/Mã người bảo trợ*. Quy trình duyệt **2 lớp** kết hợp **4 cơ chế chống nối nhầm & chống hack**:
    - *Link Mời Có Chữ Ký Bảo Trợ (`?sponsor=CODE&sig=HMAC`):* Mỗi thành viên `active` có link mời riêng có chữ ký HMAC chống sửa URL; tuyến dưới đăng ký từ link này được khóa cứng mã bảo trợ và **Auto-Pass Lớp 1** (chuyển thẳng sang Leader duyệt Lớp 2 trong 3 giây).
-   - *Đối chiếu Cây Gốc BizWorks (`member_directory_seed`):* Tự động gắn nhãn màu trên màn hình duyệt: 🟢 `Khớp 100% Cây Gốc` (duyệt 1 chạm), 🟡 `Mã Mới`, 🔴 `Cảnh báo Lệch Bảo Trợ` (khóa duyệt nhanh, bắt buộc xác minh).
+   - *Đối chiếu Cây Gốc BizWorks (`member_directory_seed`):* Tự động gắn nhãn màu trên màn hình duyệt: 🟢 `Khớp 100% Cây Gốc` (duyệt 1 chạm), 🟡 `Mã Mới`, 🔴 `Cảnh báo Lệch Bảo Trợ` (khóa duyệt nhanh, bắt buộc xác minh). Hỗ trợ Super Admin (`VA01089766`) **Import/Cập nhật nhanh file CSV/JSON từ BizWorks** định kỳ trong `/portal/admin` để đồng bộ cấp bậc (25/35/42/50%) và tuyến dưới mới mà không cần sửa code.
    - *Chống Hack & Chống Vòng Lặp:* Bật Cloudflare Turnstile, hiển thị Họ tên + 4 số cuối SĐT cho người duyệt đối chiếu chống chiếm mã thành viên, và chặn tuyệt đối `member_code === sponsor_code` hoặc vòng lặp cây.
    - *Lớp 1:* Người bảo trợ vào web bấm Duyệt (nếu người bảo trợ chưa kích hoạt web hoặc đăng ký qua Link Mời có chữ ký thì chuyển thẳng Lớp 2).
    - *Lớp 2 (Scoped Approval):* Leader được chỉ định **chỉ nhìn thấy và duyệt** các hồ sơ thuộc nhánh từ mình đổ xuống (`tree_path`).
@@ -127,7 +127,8 @@
 - `/portal` (Private PWA):
   - `/portal/login`, `/portal/register`
   - `/portal/onboarding` (Checklist 72h đầu)
-  - `/portal/ai` (Second Brain Hỏi–Đáp + Zalo Copilot + Live Call Copilot)
+  - `/portal/brain` (Kho tri thức Second Brain 4 ngăn + Sổ tay riêng + Nạp tài liệu)
+  - `/portal/ai` (Second Brain Hỏi–Đáp + Zalo Copilot + Live Call Copilot + Nhật ký AI)
   - `/portal/customers` (Hồ sơ khách, tra cứu trùng SĐT, lịch nhắc 1-3-7-15-25)
   - `/portal/goals` (Máy tính KPI ngược 50 triệu/tháng)
   - `/portal/leaderboard` (Bảng vàng Top 10 & Quà tặng)
@@ -173,7 +174,7 @@
 ### Giai đoạn 2 — Máy tính KPI 50+ Triệu (Tháng/Tuần/Ngày), Bảng vàng Top 10, Kịch bản & Kho Ảnh
 - [ ] **Máy tính Mục tiêu Tài chính & Bảng Tra Cứu Lãi 1 Chạm (`/portal/goals`):** Tích hợp **Ma trận Lãi & PV tương tác** (bấm chọn Bộ Đôi / Bộ 3 / Pha trộn tự do + chọn cấp 50/42/35/25% để xem ngay lãi bán lẻ và lãi sỉ qua từng cấp trước & sau thuế TNCN 5%); hỗ trợ mục tiêu > 50 triệu/tháng, 4 chế độ (hoặc kéo tỷ trọng % 3 nguồn: 100% Bán lẻ / Lẻ+Sỉ / Hệ thống 50%+5% RO / Kết hợp Tổng lực cả 3 nguồn), trừ khách cũ tái mua, **Phễu 5 bước tự điều chỉnh (3 Preset 10/15/20 SĐT → 1 khách + Cuộc gọi chất lượng + `Auto-Calibrate`)**, xuất **Kế hoạch Tháng → Tuần → Ngày**, nút **Chốt Kế hoạch Tháng (Goal Roll-Up tự nhảy bậc `tree_path` + ẩn số tiền + Pace Alert)**.
 - [ ] **Bảng vàng Thi đua Top 10 & Quà Bộ cứu ngải (`/portal/leaderboard`):** Khai báo doanh số (bắt buộc cọc `31.60 PV`, hỗ trợ pha trộn `F1/Herbalifeline/Lô Hội/Xơ/Trà/Đạm PPP`), Leader duyệt 1 chạm, mặc định hiện Top 10 + nút xem toàn bộ thành viên, thống kê `Số bộ bán lẻ | Tổng PV | 🎁 Quà Bộ cứu ngải` theo mốc `49 / 100 / 200 / 350 PV` & cấu hình **Quỹ Team 50/30/20**.
-- [ ] **Thư viện Tin nhắn Mở lời (Nóng / Ấm / Lạnh), 30 Tình huống Từ chối & Ảnh Combo (`/portal/scripts`):** Hệ thống tin nhắn mẫu phân chia rõ 3 thị trường (**🔥 Thị trường Nóng** — gia đình/bạn thân; **🌤️ Thị trường Ấm** — đồng nghiệp/hội nhóm/khách quen; **❄️ Thị trường Lạnh** — khách từ MXH/link `?ref=`) + **30 tình huống xử lý từ chối chuyên sâu xương khớp chuẩn Eric Worre & Blair Singer** (kèm phân tích tâm lý, hướng dẫn xử lý & câu mẫu Copy 1 chạm tại `migrations/0003_objections_seed.sql`) + Kho ảnh combo (R2) + **Bộ lọc Tuân thủ**.
+- [ ] **Thư viện Tin nhắn Mở lời (Nóng / Ấm / Lạnh), 30 Tình huống Từ chối, Quy trình 1-1 & Ảnh Combo (`/portal/scripts` & `/portal/academy`):** Hệ thống tin nhắn 3 thị trường (`hot`/`warm`/`cold`) + **30 tình huống xử lý từ chối Eric Worre & Blair Singer** (`0003`) + **7 Bước Tư vấn 1-1 & 4 Kịch bản Upsell** (`0004`) + **Tư vấn Online, Chăm sóc Offline/Online & Remarketing 3–7–14–30–60/85** (`0005`) + Kho ảnh combo (`website/assets/combos/`) + **Bộ lọc Tuân thủ**.
 
 ### Giai đoạn 3 — Second Brain AI (3 Tầng), Zalo Copilot & Nhắc Chăm Sóc 1-3-7-15-25
 - [ ] **Kho tri thức Second Brain 4 ngăn (`/portal/brain` & `/portal/ai`):** Thành viên duyệt/lấy tài liệu theo 4 ngăn; Leader nạp/cập nhật bài mới qua Text, Upload file hoặc Voice-to-Second-Brain kèm `version` + `is_active`.
@@ -184,8 +185,8 @@
 ### Giai đoạn 4 — Live Call Copilot, AI Roleplay, Học viện Online & Radar Leader
 - [ ] **Live Call Copilot:** Thu âm micro loa ngoài (Web Audio + Streaming STT/Gemini) + thẻ gợi ý trả lời realtime + nút tình huống nhanh cho người dùng 1 điện thoại.
 - [ ] **Phòng Tập Thực Chiến (AI Roleplay) & Bản tin Giải phẫu Tuần:** Giả lập khách hàng ảo chấm điểm 1-1 cho thành viên mới + Cron cuối tuần tổng hợp Top câu từ chối/mẫu câu chốt gửi Leader.
-- [ ] **Học viện Quy trình Online, 2 Quy trình Bán hàng (Nóng/Ấm & Lạnh), Chăm sóc Offline/Online, Remarketing & Đọc-Luyện 1-1 (`/portal/academy` & `/portal/scripts`):** Hướng dẫn Từ khóa → Kịch bản SEO/AI Top + Quy trình Nóng/Ấm (5 bước) & Lạnh/Online (6 bước) + **Tư vấn Online + Chăm sóc Offline vs Online + Remarketing Ngày 3–7–14–30–60/85** (`migrations/0005_online_care_remarketing.sql`) + **Giáo trình Đọc-Luyện Khớp Miệng 7 bước Tư vấn 1-1 & Chốt Sale + 4 Kịch bản Upsell/Cross-sell** (`migrations/0004_consult_upsell_playbook.sql`) + nút kiểm tra tuân thủ bài viết trước khi đăng.
-- [ ] **Radar Leader (`/portal/admin`):** Bảng theo dõi tuyến dưới sắp lên cấp (35% → 42% → 50%), cảnh báo GSV thiếu điểm VP, và biểu đồ điểm nghẽn đội nhóm.
+- [ ] **Học viện Nội dung SEO/GEO Lên Top (`/portal/academy`):** Hướng dẫn thành viên tìm từ khóa xương khớp tăng trưởng cao, viết kịch bản/bài đăng chuẩn SEO & AI Search + nút kiểm tra tuân thủ bài viết trước khi đăng.
+- [ ] **Radar Leader (`/portal/admin`):** Bảng theo dõi tuyến dưới sắp lên cấp (35% → 42% → 50%), cảnh báo GSV thiếu điểm VP, biểu đồ điểm nghẽn đội nhóm, và nút **Import/Cập nhật cây BizWorks (CSV/JSON)**.
 
 ---
 
@@ -195,4 +196,5 @@
   2. Logic khóa Affiliate 90 ngày (First-Click Lock & hết hạn sau 90 ngày) + `converted` 180 ngày.
   3. Logic chuyển trạng thái duyệt 2 lớp (`pending_sponsor` → `pending_leader` → `active`) + `tree_path` một chiều + `Re-link Downlines`.
   4. Bộ lọc tuân thủ ngôn ngữ y tế & giá niêm yết + mã hóa AES-GCM (S13) + tính Quà Bộ cứu ngải (`>= 49 / 100 / 200 / 350 PV` có cọc `31.60 PV`).
+  5. Chế độ giao diện 2 lớp (`Chế độ Nhanh` ↔ `Chế độ Đầy đủ`) và phân quyền nhánh con `tree_path` (không lộ dữ liệu tuyến trên/nhánh ngang).
 - Mọi giai đoạn đều phải chạy `npm run check` đạt **100% PASS** trước khi nghiệm thu và đồng bộ GitHub.
