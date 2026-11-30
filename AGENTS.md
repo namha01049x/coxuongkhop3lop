@@ -44,3 +44,8 @@ AI **KHÔNG ĐƯỢC** báo cáo "Đã hoàn thành" nếu chưa thực hiện �
 2. Nộp báo cáo **Proof of Verification** theo mẫu `.agents/skills/xuong-khop-pipeline/templates/verification-report.md` (ghi rõ file đã sửa, kết quả `npm run check`, và xác nhận trực quan file PDF/HTML).
 3. **Nguyên tắc Compound Engineering:** Nếu một lỗi xảy ra từ lần thứ 2 trở lên, bắt buộc bổ sung quy tắc chặn vào mục 4 của `AGENTS.md` hoặc viết thêm test vào `tests/compliance.test.mjs`.
 4. **Tự động đồng bộ GitHub:** Sau mỗi lần chỉnh sửa hoàn tất và `npm run check` đạt 100% PASS, tự động `git add`, `git commit` và `git push` lên GitHub (`origin/main`), trừ trường hợp người dùng yêu cầu riêng không cập nhật lên GitHub.
+
+## 6. Quy tắc Tiết kiệm Token với Bản đồ Tri thức (`graphify-out/`)
+
+- Khi chỉnh sửa, kiểm tra hoặc tìm hiểu kiến trúc dự án và website `coxuongkhop3lop`: **ưu tiên đọc `graphify-out/GRAPH_REPORT.md` hoặc chạy `graphify query "<từ-khóa>"` trước** để xác định đúng nút/file liên quan, tránh đọc tràn lan toàn bộ file gây tốn token.
+- Luật chi tiết được lưu tại `.agents/rules/graphify.md` (`always_on`).

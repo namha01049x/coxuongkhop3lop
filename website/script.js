@@ -67,9 +67,34 @@
     });
   }
 
-  /* 3. Interactive Self-Check Tabs */
+  /* 3. Interactive Self-Check Tabs + Sync to Lead Form & Zalo CTA */
   const tabs = document.querySelectorAll("[role='tab']");
   const panels = document.querySelectorAll("[role='tabpanel']");
+  const issueSelect = document.getElementById("customerIssue");
+  const quizZaloBtn = document.getElementById("quizZaloBtn");
+  const quizToFormBtn = document.getElementById("quizToFormBtn");
+
+  const TAB_ISSUE_MAP = {
+    "q-tab-1": "Đau âm ỉ thắt lưng dưới / cổ vai gáy tuổi 35+",
+    "q-tab-2": "Muốn bổ sung canxi êm bụng, không nóng táo",
+    "q-tab-3": "Khô khớp / tràn dịch khớp gối cần thực đơn ăn kiêng",
+    "q-tab-4": "Tìm giải pháp dinh dưỡng chính hãng cho bố mẹ"
+  };
+
+  function syncQuizSelection(selectedTab) {
+    const mappedIssue = TAB_ISSUE_MAP[selectedTab.id];
+    if (!mappedIssue) return;
+    if (issueSelect) {
+      issueSelect.value = mappedIssue;
+    }
+    if (quizZaloBtn) {
+      const text =
+        "Chào Cơ Xương Khớp 3 Lớp, mình đang quan tâm: " +
+        mappedIssue +
+        ". Nhờ gửi giúp mình tài liệu hướng dẫn và tư vấn 1-1 nhé.";
+      quizZaloBtn.href = "https://zalo.me/" + ZALO_PHONE + "?text=" + encodeURIComponent(text);
+    }
+  }
 
   function activateTab(selectedTab) {
     tabs.forEach(function (tab) {
@@ -84,6 +109,19 @@
         panel.removeAttribute("hidden");
       } else {
         panel.setAttribute("hidden", "");
+      }
+    });
+
+    syncQuizSelection(selectedTab);
+  }
+
+  if (quizToFormBtn) {
+    quizToFormBtn.addEventListener("click", function () {
+      const nameField = document.getElementById("customerName");
+      if (nameField) {
+        setTimeout(function () {
+          nameField.focus({ preventScroll: true });
+        }, 350);
       }
     });
   }
@@ -150,11 +188,11 @@
     statusBox.innerHTML =
       "Đã ghi nhận thông tin của <strong>" +
       escapeHtml(name) +
-      "</strong>. Đang mở Zalo (" +
+      "</strong>. Nếu trình duyệt chưa tự mở Zalo (" +
       ZALO_PHONE +
-      ") để gửi tin nhắn tư vấn, hoặc bấm trực tiếp <a href='" +
+      "), bạn bấm trực tiếp nút bên dưới:<br><a class='btn btn-zalo btn-full' style='margin-top:10px;' href='" +
       zaloUrl +
-      "' target='_blank' rel='noopener noreferrer' style='text-decoration:underline;'>tại đây</a>.";
+      "' target='_blank' rel='noopener noreferrer'>Mở Zalo nhận tài liệu ngay</a>";
 
     window.open(zaloUrl, "_blank", "noopener,noreferrer");
     form.reset();
