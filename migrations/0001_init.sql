@@ -201,6 +201,7 @@ CREATE TABLE IF NOT EXISTS knowledge_gaps (
 
 CREATE TABLE IF NOT EXISTS content_scripts (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
+  market_temp TEXT NOT NULL DEFAULT 'all' CHECK (market_temp IN ('hot', 'warm', 'cold', 'all')),
   category TEXT NOT NULL CHECK (category IN ('warmup', 'sales', 'objection', 'referral', 'seo_outline')),
   title TEXT NOT NULL,
   body_text TEXT NOT NULL,

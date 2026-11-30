@@ -55,3 +55,12 @@ INSERT OR IGNORE INTO second_brain_docs (id, pillar, title, content_md, source_t
     1,
     1
   );
+
+-- Thư viện Tin nhắn Mở lời theo 3 Thị trường (Nóng / Ấm / Lạnh)
+INSERT OR IGNORE INTO content_scripts (id, market_temp, category, title, body_text) VALUES
+  (1, 'hot', 'warmup', 'Thị trường Nóng — Mở lời biếu bố mẹ / người thân', 'Chào [Tên], dạo này bố mẹ ở nhà đi lại cầu thang có hay mỏi gối hay tối ngủ trằn trọc không? Mình mới tổng hợp được bộ 3 hướng dẫn thói quen sinh hoạt, uống canxi êm bụng không nóng táo và 3 động tác tập trên ghế 5 phút an toàn cho người lớn tuổi. Để mình gửi qua cho [Tên] xem thử áp dụng cho hai bác nhé!'),
+  (2, 'hot', 'warmup', 'Thị trường Nóng — Mở lời bạn thân hay ngồi văn phòng', '[Tên] ơi, dạo này ngồi máy tính nhiều tối nằm có hay bị mỏi thắt lưng hay cứng cổ vai gáy không? Mình đang làm chuyên sâu mảng chăm sóc cơ xương khớp 3 lớp (xương - sụn - cơ), có file bài tập giãn lưng 5 phút trên ghế cực dễ, mình gửi tặng [Tên] lưu lại tập cho đỡ mỏi nhé.'),
+  (3, 'warm', 'warmup', 'Thị trường Ấm — Đồng nghiệp / bạn cũ / hội yoga-thể thao', 'Chào [Tên], lâu rồi mới thấy [Tên] đăng ảnh tập luyện đều quá! Nhân tiện mình thấy nhiều anh chị em hay tập thể thao mà bỏ qua phần giữ cơ đùi với nuôi sụn nên khớp gối hay kêu lục cục. Mình có bảng thực đơn 7 ngày và 3 động tác bảo vệ gối khá hay, [Tên] có muốn mình gửi qua tham khảo thêm không?'),
+  (4, 'warm', 'warmup', 'Thị trường Ấm — Khách quen cũ hỏi thăm theo mùa', 'Chào [Tên], dạo này thời tiết thay đổi không biết lưng với khớp của [Tên] (và cô chú) dạo này thế nào rồi ạ? Đợt này bên mình có cập nhật bộ tài liệu chăm sóc cơ xương khớp 3 lớp mới rất dễ áp dụng tại nhà, mình gửi tặng [Tên] xem thêm nhé.'),
+  (5, 'cold', 'warmup', 'Thị trường Lạnh — Khách mới bấm từ bài viết / link Affiliate', 'Chào anh/chị [Tên], cảm ơn anh/chị đã quan tâm tài liệu chăm sóc Cơ Xương Khớp 3 Lớp. Để em gửi đúng tài liệu phù hợp nhất, không biết anh/chị đang muốn tìm hiểu cho bản thân (hay mỏi lưng/gối khi vận động) hay tìm giải pháp dinh dưỡng vận động chính hãng cho bố mẹ ở nhà ạ?'),
+  (6, 'cold', 'warmup', 'Thị trường Lạnh — Kết nối sau khi tặng bộ 3 PDF', 'Em gửi anh/chị [Tên] bộ 3 tài liệu chăm sóc tại nhà rồi ạ. Anh/chị xem trước phần 4 nguyên tắc uống canxi êm bụng nhé, nếu trước đây mình từng uống bổ sung mà hay bị nóng trong hay đầy bụng thì nhắn em, em chia sẻ cách sắp xếp cữ uống nhẹ bụng hơn hoàn toàn miễn phí ạ.');
