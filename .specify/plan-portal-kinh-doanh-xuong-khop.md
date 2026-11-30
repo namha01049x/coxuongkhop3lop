@@ -87,7 +87,7 @@
 7. **Tách lớp Công khai vs Nội bộ & Trải nghiệm Mobile (Q11 + Bổ sung):**
    - `/` giữ nguyên ngôn ngữ trung lập, tuân thủ `AGENTS.md`.
    - `/portal` là **PWA (cài như App lên màn hình chính)**, thiết kế tối giản theo triết lý *"ít gõ chữ nhất"*, có **Onboarding 72 giờ đầu**, **Lịch nhắc chăm sóc tái mua Ngày 1–3–7–15–25**, **Bộ kiểm tra bài viết tuân thủ**, và **Radar Cấp bậc/VP + Điểm nghẽn đội nhóm** cho Leader.
-8. **Bảo mật, Cô lập Dữ liệu Đa người dùng & Phân quyền Phân cấp (S1–S13):**
+8. **Bảo mật, Cô lập Dữ liệu Đa người dùng & Phân quyền Phân cấp (S1–S11, S13):**
    - *Cô lập tuyệt đối (Row-Level Ownership):* Mọi truy vấn khách hàng, Zalo Copilot, mục tiêu tài chính, affiliate leads, lịch sử AI đều khóa cứng theo `owner_member_id` lấy từ `HttpOnly Session` trên Server (chống sửa URL/ID xem trộm dữ liệu người khác).
    - *Ranh giới Tuyến trên, Leader & Khóa Cây Con Một Chiều (`tree_path` — S1, S2):*
      - **Khóa một chiều từ trên xuống (`tree_path LIKE currentUser.tree_path || '%'`):** Mọi tài khoản (Thành viên, Bảo trợ, Leader nhánh, bạn `VA01089766`, hay Bảo trợ tuyến trên của bạn) **chỉ xem được từ mình đổ xuống** — tuyệt đối không nhìn ngược lên tuyến trên và không nhìn ngang sang nhánh khác (Leader nhánh A chỉ thấy nhánh dưới A, không thấy số liệu của bạn hay nhánh B).
@@ -100,6 +100,7 @@
    - *Thu hồi quyền Leader & Giới hạn Ca Cứu hộ (S10):* Super Admin thu hồi quyền Leader tức thì (tăng `token_version`); ca bấm *"Nhờ Leader Cứu Ca"* chỉ hiển thị cho đúng Leader trực tiếp trên `tree_path` của thành viên đó và cho phép thành viên bấm *"Đóng chia sẻ"* sau khi xong.
    - *Nối lại cây khi Tuyến trên đăng ký sau Tuyến dưới (S11):* Khi một người bảo trợ được duyệt `active` sau tuyến dưới của họ, Server tự động chạy `Re-link Downlines` tìm toàn bộ thành viên có `sponsor_code` trùng mã người bảo trợ đó để cập nhật lại `tree_path` chuẩn xác cho cả nhánh con.
    - *Mã hóa trường nhạy cảm trong D1 (S13):* Dùng `DATA_ENCRYPTION_KEY` (Worker Secret, tách rời Database) mã hóa **AES-GCM** cho SĐT gốc (`phone_encrypted`) và ghi chú bệnh nền (`health_notes`) trước khi lưu xuống D1.
+   - *Khôi phục mật khẩu cho thành viên quên mật khẩu:* Leader / Super Admin tạo được **Mã đặt lại mật khẩu 1 lần (hết hạn sau 15 phút)** gửi qua Zalo cho đúng thành viên nhánh mình khi họ quên mật khẩu (ghi `audit_logs`).
 9. **Thư viện Tin nhắn Mở lời (Nóng / Ấm / Lạnh) & 30 Tình huống Xử lý Từ chối Chuẩn Eric Worre & Blair Singer:**
    - *Tin nhắn Mở lời 3 Thị trường (`market_temp`: `hot` | `warm` | `cold`):* Mẫu mở lời tách riêng cho **Thị trường Nóng** (người thân/bố mẹ/bạn thân), **Thị trường Ấm** (đồng nghiệp/hội thể thao/khách quen), và **Thị trường Lạnh** (MXH/link `?ref=`), kèm nút Copy 1 chạm tự điền tên.
    - *30 Tình huống Xử lý Từ chối Chuyên sâu Xương Khớp (`migrations/0003_objections_seed.sql`):* Chia 5 nhóm (*Giá cả & Tài chính [01–06]*, *Tác dụng phụ & Bệnh nền [07–13]*, *Niềm tin & So sánh Thuốc tây/TPCN [14–20]*, *Thời gian & Kiên trì [21–25]*, *Gia đình, Trì hoãn & Nóng/Lạnh [26–30]*).
@@ -127,25 +128,29 @@
 1. `members`: `id`, `full_name`, `phone`, `email`, `member_code` (unique), `sponsor_code`, `sponsor_name`, `tree_path` (Materialized Path khóa cây con một chiều), `discount_tier` (25/35/42/50), `role` (`member` | `sponsor` | `leader` | `super_admin`), `status` (`pending_sponsor` | `pending_leader` | `active` | `suspended`), `token_version`, `zalo_url`, `password_hash`, `created_at`.
 2. `approval_logs`: `id`, `member_id`, `tier` (1 | 2), `approver_id`, `action` (`approved` | `rejected`), `note`, `created_at`.
 3. `affiliate_attributions`: `id`, `visitor_token`, `soft_fingerprint`, `phone_hash`, `phone_masked`, `owner_member_id`, `locked_until` (90 ngày), `notified_d83`, `notified_d87`, `last_care_at`, `status` (`locked` | `converted` | `expired`), `created_at`.
-4. `customers`: `id`, `owner_member_id`, `name`, `phone_hash`, `phone_masked`, `joint_issue`, `health_notes`, `living_profile_json`, `lead_temp` (`cold` | `warm` | `hot`), `tone_segment` (`women_35_55` | `elderly` | `for_parents`), `stage`, `next_care_date`, `converted_until`, `created_at`.
-5. `customer_interactions`: `id`, `customer_id`, `channel` (`zalo` | `call` | `note`), `raw_input`, `ai_suggestion`, `created_at`.
-6. `orders_and_care`: `id`, `owner_member_id`, `customer_id`, `bundle_type` (`combo_2` | `combo_3`), `quantity`, `pv_total`, `order_code`, `proof_url`, `month_key`, `status` (`pending_leader` | `approved`), `care_steps_json`, `created_at`.
-7. `second_brain_docs`: `id`, `owner_member_id` (NULL = kho chung hệ thống, `> 0` = sổ tay riêng của thành viên), `pillar` (`nutrition` | `consultation` | `care_process` | `sales_objection` | `personal_note`), `title`, `content_md`, `source_type` (`text` | `pdf` | `voice`), `version`, `is_active`, `is_locked_source`, `updated_at` (kèm bảng ảo `second_brain_fts` FTS5).
-8. `ai_conversations`: `id`, `owner_member_id`, `question`, `answer_md`, `tier_used`, `created_at` (kèm `ai_conversations_fts` FTS5 để thành viên tìm lại mọi câu đã hỏi AI).
-9. `knowledge_gaps`: `id`, `question`, `asked_by_member_id`, `ai_tier_used`, `status` (`open` | `resolved`), `created_at` (và `ai_feedback` 👍/👎).
-10. `content_scripts`: `id`, `category`, `title`, `body_text`, `updated_at`.
-11. `leaderboard_rewards`: `month_key`, `reward_top1`, `reward_top2`, `reward_top3`, `updated_by`.
-12. `notifications`: `id`, `member_id`, `type` (`approval` | `expiry_warning` | `expired_90d` | `care_reminder`), `title`, `body`, `is_read`, `created_at`.
-13. `audit_logs`: `id`, `actor_member_id`, `action`, `target_type`, `target_id`, `meta_json`, `created_at`.
+4. `customers`: `id`, `owner_member_id`, `name`, `phone_hash`, `phone_masked`, `phone_encrypted` (AES-GCM), `joint_issue`, `health_notes`, `living_profile_json`, `lead_temp`, `tone_segment`, `stage`, `is_pre_launch_claim`, `claim_status`, `next_care_date`, `converted_until`, `created_at`.
+5. `customer_interactions`: `id`, `customer_id`, `owner_member_id`, `channel` (`zalo` | `call` | `note`), `raw_input`, `ai_suggestion`, `compliance_flags`, `created_at`.
+6. `orders_and_care`: `id`, `owner_member_id`, `customer_id`, `bundle_type`, `quantity`, `pv_total`, `has_core_pillar` (cọc `31.60 PV`), `order_code`, `proof_url`, `month_key`, `status` (`pending_leader` | `approved`), `care_steps_json`, `created_at`.
+7. `second_brain_docs`: `id`, `owner_member_id` (NULL = kho chung hệ thống, `> 0` = sổ tay riêng), `pillar`, `title`, `content_md`, `source_type`, `version`, `is_active`, `is_locked_source`, `updated_at` (kèm `second_brain_fts` FTS5).
+8. `ai_conversations`: `id`, `owner_member_id`, `question`, `answer_md`, `tier_used`, `created_at` (kèm `ai_conversations_fts` FTS5).
+9. `knowledge_gaps`: `id`, `question`, `asked_by_member_id`, `ai_tier_used`, `feedback`, `status` (`open` | `resolved`), `created_at`.
+10. `content_scripts`: `id`, `market_temp` (`hot` | `warm` | `cold` | `all`), `category`, `title`, `body_text`, `updated_at`.
+11. `leaderboard_rewards` & `campaign_settings`: `month_key`, quà Top 1–3, giá vốn Bộ cứu ngải, mốc PV (`49/100/200/350`), tỷ lệ Quỹ Team (`50/30/20`).
+12. `monthly_goals`: `id`, `owner_member_id`, `month_key`, `target_income_hidden`, `target_bundles`, `target_pv`, `funnel_preset_json`, `daily_progress_json`, `is_committed`, `committed_at` (phục vụ Goal Roll-Up & Pace Alert).
+13. `support_escalations`: `id`, `customer_id`, `owner_member_id`, `assigned_leader_id`, `status` (`open` | `resolved` | `closed_by_member`), `leader_reply`, `saved_as_winning_case`, `created_at`.
+14. `weekly_insights`: `week_key`, `top_objections_json`, `top_closing_scripts_json`, `summary_md`, `created_at`.
+15. `notifications`: `id`, `member_id`, `type`, `title`, `body`, `is_read`, `created_at`.
+16. `audit_logs`: `id`, `actor_member_id`, `action`, `target_type`, `target_id`, `meta_json`, `created_at`.
 
 ---
 
 ## 3. Lộ trình Triển khai Từng Giai đoạn (Phased Roadmap)
 
-### Giai đoạn 0 — Hạ tầng Cloudflare Worker + D1 + Auth Nền tảng
-- [ ] Chuyển cấu hình `wrangler.jsonc` từ static-only sang Worker + Assets (`main: "src/worker.js"`, binding `DB` D1, `ASSETS_BUCKET` R2, Cron Trigger `0 1 * * *` lúc 08:00 sáng VN, secret `GEMINI_API_KEY`, `SESSION_SECRET`).
-- [ ] Tạo `migrations/0001_init.sql` cho 10 bảng D1 + file seed từ `Project_Xuong_Khop.md` (Super Admin `VA01089766` + cây tuyến dưới + bảng giá/PV chuẩn).
-- [ ] Xây dựng Auth API (`/api/auth/register`, `/api/auth/login`, `/api/auth/logout`, `/api/auth/me`) với session cookie `HttpOnly; Secure; SameSite=Lax`.
+### Giai đoạn 0 — Hạ tầng Cloudflare Worker + D1 + Auth Nền tảng *(Đã hoàn tất phần lõi)*
+- [x] Chuyển cấu hình `wrangler.jsonc` sang Worker + Assets (`main: "src/worker.js"`, binding `DB` D1, Cron Trigger `0 1 * * *` lúc 08:00 sáng VN). *(Ảnh combo giai đoạn đầu phục vụ trực tiếp từ `website/assets/combos/`, chỉ bật R2 khi mở rộng upload bill lớn).*
+- [x] Tạo `migrations/0001_init.sql`, `0002_seed.sql`, `0003_objections_seed.sql` (đủ bảng D1 + FTS5 + 16 seed tuyến dưới + bảng giá 10.03.2026 + 6 mẫu Nóng/Ấm/Lạnh + 30 tình huống xử lý từ chối).
+- [x] Xây dựng Auth API (`/api/auth/register`, `/api/auth/login`, `/api/auth/logout`, `/api/auth/me`) với session cookie `HttpOnly; Secure; SameSite=Lax` + `token_version` + `tree_path`.
+- [ ] Bổ sung 4 bảng còn lại (`monthly_goals`, `campaign_settings`, `support_escalations`, `weekly_insights`) + cột `phone_encrypted` / `has_core_pillar` và hàm mã hóa AES-GCM (S13) + cấp mã đặt lại mật khẩu 1 lần.
 
 ### Giai đoạn 1 — Cổng Đăng ký 2 Lớp, PWA & Affiliate 90 Ngày
 - [ ] Giao diện `/portal/register` và `/portal/login` + PWA (`manifest.webmanifest`, icon, giữ phiên đăng nhập).
@@ -174,8 +179,8 @@
 
 ## 4. Kiểm thử & Nghiệm thu Bắt buộc
 - Bổ sung unit test trong `tests/` cho:
-  1. Công thức tính ngược KPI mục tiêu 50 triệu khớp `Project_Xuong_Khop.md`.
-  2. Logic khóa Affiliate 90 ngày (First-Click Lock & hết hạn sau 90 ngày).
-  3. Logic chuyển trạng thái duyệt 2 lớp (`pending_sponsor` → `pending_leader` → `active`).
-  4. Bộ lọc tuân thủ ngôn ngữ y tế & giá niêm yết.
+  1. Công thức tính ngược KPI mục tiêu 50+ triệu (4 chế độ + Phễu 5 bước + Ma trận lãi 50/42/35/25%) khớp `Project_Xuong_Khop.md` & Bảng giá `10.03.2026`.
+  2. Logic khóa Affiliate 90 ngày (First-Click Lock & hết hạn sau 90 ngày) + `converted` 180 ngày.
+  3. Logic chuyển trạng thái duyệt 2 lớp (`pending_sponsor` → `pending_leader` → `active`) + `tree_path` một chiều + `Re-link Downlines`.
+  4. Bộ lọc tuân thủ ngôn ngữ y tế & giá niêm yết + mã hóa AES-GCM (S13) + tính Quà Bộ cứu ngải (`>= 49 / 100 / 200 / 350 PV` có cọc `31.60 PV`).
 - Mọi giai đoạn đều phải chạy `npm run check` đạt **100% PASS** trước khi nghiệm thu và đồng bộ GitHub.
