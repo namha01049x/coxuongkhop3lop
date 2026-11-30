@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zalo Copilot &amp; Trợ Lý AI 3 Tầng — Portal Xương Khớp</title>
+  <link rel="stylesheet" href="/portal/portal.css">
+</head>
+<body data-mode="simple">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <div class="brand-title">Portal Xương Khớp</div>
+        <div id="userMeta" style="font-size:13px;color:#cbd5e1;"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div class="mode-switch" role="group" aria-label="Chế độ giao diện">
+          <button id="modeSimpleBtn" class="mode-btn active" type="button">Nhanh (Gọn nhẹ)</button>
+          <button id="modeProBtn" class="mode-btn" type="button">Đầy đủ</button>
+        </div>
+        <button id="logoutBtn" class="btn btn-outline" type="button" style="min-height:38px;padding:6px 12px;">
+          Đăng xuất
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="portal-wrap">
+    <nav class="portal-nav" aria-label="Điều hướng chính">
+      <a class="nav-tab" href="/portal/">🏠 Tổng quan</a>
+      <a class="nav-tab active" href="/portal/ai.html">🤖 Zalo Copilot &amp; AI</a>
+      <a class="nav-tab" href="/portal/brain.html">🧠 Second Brain</a>
+      <a class="nav-tab" href="/portal/care.html">📅 Chăm sóc &amp; 72h</a>
+      <a class="nav-tab" href="/portal/goals.html">🎯 Mục tiêu &amp; Lãi</a>
+      <a class="nav-tab" href="/portal/leaderboard.html">🏆 Bảng vàng</a>
+      <a class="nav-tab" href="/portal/scripts.html">💬 Kịch bản</a>
+    </nav>
+
+    <section class="grid-2">
+      <!-- Zalo Copilot -->
+      <div class="card">
+        <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem;">1. Zalo Copilot — Trả lời khách trong 5 giây</h2>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="copilotTone">Giọng văn theo tệp khách</label>
+            <select id="copilotTone" class="form-control">
+              <option value="elder">Cô/Chú lớn tuổi (Lễ phép, chậm rãi)</option>
+              <option value="office">Dân văn phòng (Ngắn gọn, khoa học)</option>
+              <option value="young">Bạn trẻ mua cho bố mẹ (Thân thiện)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="copilotAction">Chế độ hỗ trợ</label>
+            <select id="copilotAction" class="form-control">
+              <option value="reply">Gợi ý trả lời + Quy đổi ~50k/ngày</option>
+              <option value="deal_doctor">Deal Doctor (Gỡ ca khó/lưỡng lự)</option>
+              <option value="wake_sleeping">Đánh thức Khách Ngủ Đông</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="copilotInput">Dán tin nhắn Zalo (tự nhận diện SĐT nếu có trong tin)</label>
+          <textarea id="copilotInput" class="form-control" rows="4" placeholder="VD: Cô Lan 0981234567 nhắn: Sao bộ này giá cao thế cháu, để cô hỏi con đã..."></textarea>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="copilotRunBtn" class="btn btn-primary" type="button" style="flex:1;">Phân tích &amp; Gợi ý câu trả lời</button>
+          <button id="saveWinningBtn" class="btn btn-navy" type="button">Lưu Ca Đỉnh</button>
+          <button id="rescueBtn" class="btn btn-outline" type="button">Nhờ Leader Cứu Ca</button>
+        </div>
+        <div id="copilotMeta" style="margin-top:10px;font-size:13px;color:var(--muted);"></div>
+        <div id="copilotOutput" class="status-box" style="white-space:pre-line;"></div>
+        <button id="copyCopilotBtn" class="btn btn-outline" type="button" style="display:none;margin-top:8px;">Copy câu trả lời gửi Zalo</button>
+      </div>
+
+      <!-- Second Brain AI 3 tầng -->
+      <div class="card">
+        <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem;">2. Hỏi Đáp Second Brain AI (Tháp 3 Tầng)</h2>
+        <form id="aiAskForm">
+          <div class="form-group">
+            <label class="form-label" for="aiQuestion">Câu hỏi của bạn</label>
+            <textarea id="aiQuestion" class="form-control" rows="3" placeholder="VD: Quy trình chăm sóc khách ngày 1-3-7-15-25 như thế nào?"></textarea>
+          </div>
+          <button class="btn btn-navy btn-full" type="submit">Hỏi Second Brain AI</button>
+        </form>
+        <div id="aiTierBadge" style="margin-top:10px;"></div>
+        <div id="aiAnswerBox" class="status-box" style="white-space:pre-line;"></div>
+        <div id="aiFeedbackRow" style="display:none;gap:8px;margin-top:8px;">
+          <button id="fbUpBtn" class="btn btn-outline" type="button" style="min-height:36px;">👍 Hữu ích</button>
+          <button id="fbDownBtn" class="btn btn-outline" type="button" style="min-height:36px;">👎 Chưa đủ ý (Báo Leader)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Ca nhờ Leader cứu hộ (S10) -->
+    <section class="card pro-only">
+      <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem;">3. Ca Nhờ Leader Cứu Hộ &amp; Lịch Sử Hỏi AI Riêng Tư</h2>
+      <div class="grid-2">
+        <div>
+          <h3 style="margin-top:0;font-size:1rem;">Ca nhờ Leader hỗ trợ (S10)</h3>
+          <div id="escalationsList"></div>
+        </div>
+        <div>
+          <h3 style="margin-top:0;font-size:1rem;">Lịch sử Hỏi AI của riêng tôi (S3)</h3>
+          <div id="aiHistoryList"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/portal/ai.js"></script>
+</body>
+</html>

@@ -40,6 +40,27 @@ import {
   handleUpdateCampaignSettings,
 } from './routes/leaderboard.js';
 import { handleComplianceCheck, handleListScripts } from './routes/scripts.js';
+import {
+  handleExportBrain,
+  handleListBrainDocs,
+  handleListKnowledgeGaps,
+  handleResolveKnowledgeGap,
+  handleSaveBrainDoc,
+} from './routes/brain.js';
+import {
+  handleAiFeedback,
+  handleAiHistory,
+  handleAskAi,
+  handleZaloCopilot,
+} from './routes/ai.js';
+import {
+  handleEscalationAction,
+  handleGetCareSchedule,
+  handleGetOnboarding,
+  handleListEscalations,
+  handleTickCareStep,
+  handleUpdateOnboarding,
+} from './routes/care.js';
 
 export default {
   async fetch(request, env) {
@@ -93,6 +114,25 @@ export default {
 
     if (pathname === '/api/scripts' && request.method === 'GET') return handleListScripts(request, env);
     if (pathname === '/api/scripts/compliance-check' && request.method === 'POST') return handleComplianceCheck(request, env);
+
+    // Stage 3: Second Brain, AI 3 Tầng, Zalo Copilot, Care 1-3-7-15-25 & Onboarding 72h
+    if (pathname === '/api/brain/docs' && request.method === 'GET') return handleListBrainDocs(request, env);
+    if (pathname === '/api/brain/docs' && request.method === 'POST') return handleSaveBrainDoc(request, env);
+    if (pathname === '/api/brain/export' && request.method === 'GET') return handleExportBrain(request, env);
+    if (pathname === '/api/brain/gaps' && request.method === 'GET') return handleListKnowledgeGaps(request, env);
+    if (pathname === '/api/brain/gaps/resolve' && request.method === 'POST') return handleResolveKnowledgeGap(request, env);
+
+    if (pathname === '/api/ai/ask' && request.method === 'POST') return handleAskAi(request, env);
+    if (pathname === '/api/ai/feedback' && request.method === 'POST') return handleAiFeedback(request, env);
+    if (pathname === '/api/ai/history' && request.method === 'GET') return handleAiHistory(request, env);
+    if (pathname === '/api/ai/copilot' && request.method === 'POST') return handleZaloCopilot(request, env);
+
+    if (pathname === '/api/care/schedule' && request.method === 'GET') return handleGetCareSchedule(request, env);
+    if (pathname === '/api/care/tick' && request.method === 'POST') return handleTickCareStep(request, env);
+    if (pathname === '/api/onboarding' && request.method === 'GET') return handleGetOnboarding(request, env);
+    if (pathname === '/api/onboarding' && request.method === 'POST') return handleUpdateOnboarding(request, env);
+    if (pathname === '/api/escalations' && request.method === 'GET') return handleListEscalations(request, env);
+    if (pathname === '/api/escalations/action' && request.method === 'POST') return handleEscalationAction(request, env);
 
     return env.ASSETS.fetch(request);
   },

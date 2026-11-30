@@ -177,10 +177,10 @@
 - [x] **Thư viện Tin nhắn Mở lời (Nóng / Ấm / Lạnh), 30 Tình huống Từ chối, Quy trình 1-1 & Ảnh Combo (`/portal/scripts` & `/portal/academy`):** Hệ thống tin nhắn 3 thị trường (`hot`/`warm`/`cold`) + **30 tình huống xử lý từ chối Eric Worre & Blair Singer** (`0003`) + **7 Bước Tư vấn 1-1 & 4 Kịch bản Upsell** (`0004`) + **Tư vấn Online, Chăm sóc Offline/Online & Remarketing 3–7–14–30–60/85** (`0005`) + Kho ảnh combo (`website/assets/combos/`) + **Bộ lọc Tuân thủ**.
 
 ### Giai đoạn 3 — Second Brain AI (3 Tầng), Zalo Copilot & Nhắc Chăm Sóc 1-3-7-15-25
-- [ ] **Kho tri thức Second Brain 4 ngăn (`/portal/brain` & `/portal/ai`):** Thành viên duyệt/lấy tài liệu theo 4 ngăn; Leader nạp/cập nhật bài mới qua Text, Upload file hoặc Voice-to-Second-Brain kèm `version` + `is_active`.
-- [ ] **AI Tháp ưu tiên 3 tầng:** Khóa cứng Tầng 1 (`Project_Xuong_Khop.md` + Từ cấm) → Tìm kiếm FTS5 Tầng 2 (`[Theo giáo trình nội bộ]`) → Tổng hợp Tầng 3 (`[Kiến thức bổ trợ]`) + Vòng lặp **Knowledge Gap Radar** + nút 👍/👎.
-- [ ] **Zalo Copilot (4 lớp WOW + Bộ nhớ 2 lớp + 5 Mảnh ghép Thực chiến):** Nhận diện khách 1 giây (Auto-Detect tên/SĐT khi dán), nén **Thẻ Chân Dung Sống 6 trường**, hiện **Thẻ Nhắc Nhớ 5 giây**, hỗ trợ **đọc ảnh chụp & tin nhắn thoại Zalo**, **Nhiệt kế Chốt Đơn**, quy đổi giá theo ngày, chọn giọng văn 3 tệp, **Deal Doctor**, nút **Đánh thức Khách Ngủ Đông**, nút **Lưu Ca Đỉnh**, nút **Nhờ Leader Cứu Ca Khó** và nút **Xuất sao lưu Second Brain**.
-- [ ] **Lịch nhắc tái chăm sóc (1–3–7–15–25)** + **Checklist Onboarding 72 giờ đầu** cho thành viên mới.
+- [x] **Kho tri thức Second Brain 4 ngăn (`/portal/brain` & `/portal/ai`):** Thành viên duyệt/lấy tài liệu theo 4 ngăn; Leader nạp/cập nhật bài mới qua Text, Upload file hoặc Voice-to-Second-Brain kèm `version` + `is_active`.
+- [x] **AI Tháp ưu tiên 3 tầng:** Khóa cứng Tầng 1 (`Project_Xuong_Khop.md` + Từ cấm) → Tìm kiếm FTS5 Tầng 2 (`[Theo giáo trình nội bộ]`) → Tổng hợp Tầng 3 (`[Kiến thức bổ trợ]`) + Vòng lặp **Knowledge Gap Radar** + nút 👍/👎.
+- [x] **Zalo Copilot (4 lớp WOW + Bộ nhớ 2 lớp + 5 Mảnh ghép Thực chiến):** Nhận diện khách 1 giây (Auto-Detect tên/SĐT khi dán), nén **Thẻ Chân Dung Sống 6 trường**, hiện **Thẻ Nhắc Nhớ 5 giây**, hỗ trợ **đọc ảnh chụp & tin nhắn thoại Zalo**, **Nhiệt kế Chốt Đơn**, quy đổi giá theo ngày, chọn giọng văn 3 tệp, **Deal Doctor**, nút **Đánh thức Khách Ngủ Đông**, nút **Lưu Ca Đỉnh**, nút **Nhờ Leader Cứu Ca Khó** và nút **Xuất sao lưu Second Brain**.
+- [x] **Lịch nhắc tái chăm sóc (1–3–7–15–25)** + **Checklist Onboarding 72 giờ đầu** cho thành viên mới.
 
 ### Giai đoạn 4 — Live Call Copilot, AI Roleplay, Học viện Online & Radar Leader
 - [ ] **Live Call Copilot:** Thu âm micro loa ngoài (Web Audio + Streaming STT/Gemini) + thẻ gợi ý trả lời realtime + nút tình huống nhanh cho người dùng 1 điện thoại.

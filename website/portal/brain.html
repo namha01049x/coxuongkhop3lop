@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kho Tri Thức Second Brain — Portal Xương Khớp</title>
+  <link rel="stylesheet" href="/portal/portal.css">
+</head>
+<body data-mode="simple">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <div class="brand-title">Portal Xương Khớp</div>
+        <div id="userMeta" style="font-size:13px;color:#cbd5e1;"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div class="mode-switch" role="group" aria-label="Chế độ giao diện">
+          <button id="modeSimpleBtn" class="mode-btn active" type="button">Nhanh (Gọn nhẹ)</button>
+          <button id="modeProBtn" class="mode-btn" type="button">Đầy đủ</button>
+        </div>
+        <button id="logoutBtn" class="btn btn-outline" type="button" style="min-height:38px;padding:6px 12px;">
+          Đăng xuất
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="portal-wrap">
+    <nav class="portal-nav" aria-label="Điều hướng chính">
+      <a class="nav-tab" href="/portal/">🏠 Tổng quan</a>
+      <a class="nav-tab" href="/portal/ai.html">🤖 Zalo Copilot &amp; AI</a>
+      <a class="nav-tab active" href="/portal/brain.html">🧠 Second Brain</a>
+      <a class="nav-tab" href="/portal/care.html">📅 Chăm sóc &amp; 72h</a>
+      <a class="nav-tab" href="/portal/goals.html">🎯 Mục tiêu &amp; Lãi</a>
+      <a class="nav-tab" href="/portal/leaderboard.html">🏆 Bảng vàng</a>
+      <a class="nav-tab" href="/portal/scripts.html">💬 Kịch bản</a>
+    </nav>
+
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <h2 style="margin:0;color:var(--navy);font-size:1.15rem;">1. Kho Tri Thức Second Brain (4 Ngăn + Sổ Tay Riêng)</h2>
+        <button id="exportBrainBtn" class="btn btn-outline" type="button" style="min-height:38px;">
+          Xuất sao lưu JSON
+        </button>
+      </div>
+      <div class="grid-2" style="margin-top:12px;">
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label" for="brainSearchInput">Tìm kiếm nhanh trong Second Brain</label>
+          <input id="brainSearchInput" class="form-control" type="text" placeholder="VD: Xtra-Cal, 31.60 PV, 3 lớp, bảo quản...">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label" for="brainPillarSelect">Ngăn kiến thức</label>
+          <select id="brainPillarSelect" class="form-control">
+            <option value="">Tất cả 4 ngăn + Sổ tay riêng</option>
+            <option value="nutrition">1. Dinh dưỡng &amp; Sản phẩm</option>
+            <option value="consultation">2. Tư vấn 1-1 &amp; Chốt Sale</option>
+            <option value="care_process">3. Quy trình Chăm sóc 1-3-7-15-25</option>
+            <option value="sales_objection">4. Xử lý Từ chối</option>
+            <option value="personal_note">📓 Sổ tay riêng của tôi (Chỉ mình tôi thấy)</option>
+          </select>
+        </div>
+      </div>
+      <div id="brainDocsList" class="grid-2" style="margin-top:14px;"></div>
+    </section>
+
+    <section class="card">
+      <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem;">2. Nạp Tài Liệu Mới / Ghi Chú Sổ Tay Riêng</h2>
+      <form id="brainSaveForm">
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="docPillar">Chọn ngăn lưu</label>
+            <select id="docPillar" class="form-control">
+              <option value="personal_note">📓 Sổ tay riêng của tôi (Mọi thành viên)</option>
+              <option value="nutrition">1. Dinh dưỡng &amp; Sản phẩm (Leader/Admin)</option>
+              <option value="consultation">2. Tư vấn 1-1 (Leader/Admin)</option>
+              <option value="care_process">3. Quy trình Chăm sóc (Leader/Admin)</option>
+              <option value="sales_objection">4. Xử lý Từ chối (Leader/Admin)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="docSourceType">Nguồn tài liệu</label>
+            <select id="docSourceType" class="form-control">
+              <option value="text">Nhập văn bản / Dán nội dung</option>
+              <option value="pdf">Upload file .txt / .md</option>
+              <option value="voice">Ghi chú giọng nói (Voice-to-Brain)</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="docTitle">Tiêu đề tài liệu</label>
+          <input id="docTitle" class="form-control" type="text" placeholder="VD: Kinh nghiệm hỏi thăm khách lớn tuổi..." required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="docFileInput">Hoặc chọn file văn bản (.txt, .md) để nạp nhanh</label>
+          <input id="docFileInput" class="form-control" type="file" accept=".txt,.md">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="docContent">Nội dung chi tiết (Markdown)</label>
+          <textarea id="docContent" class="form-control" rows="4" required></textarea>
+        </div>
+        <button class="btn btn-primary" type="submit">Lưu vào Second Brain</button>
+        <div id="brainSaveMsg" class="status-box"></div>
+      </form>
+    </section>
+
+    <section id="gapsCard" class="card pro-only" style="display:none;">
+      <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem;">3. Knowledge Gap Radar (Câu hỏi chưa có trong giáo trình)</h2>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Thành viên</th>
+              <th scope="col">Câu hỏi</th>
+              <th scope="col">Đánh giá</th>
+              <th scope="col">Trạng thái</th>
+              <th scope="col">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="gapsBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/portal/brain.js"></script>
+</body>
+</html>
