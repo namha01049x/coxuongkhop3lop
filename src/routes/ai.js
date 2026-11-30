@@ -76,9 +76,9 @@ export async function handleAskAi(request, env) {
       ? 'Hãy tóm tắt ngắn gọn thành 3 gạch đầu dòng dễ nhớ nhất.'
       : notebookMode === 'script'
         ? 'Hãy chuyển thành đoạn thoại tư vấn tự nhiên, ấm áp để thành viên đọc gửi thẳng cho khách hàng.'
-        : 'Hãy trả lời trực tiếp câu hỏi, trích dẫn rõ [Nguồn: Tên tài liệu] theo phong cách NotebookLM.';
+        : 'Hãy tự tổng hợp thành câu trả lời tự nhiên, mạch lạc, dễ hiểu. KHÔNG cần trích dẫn tên tài liệu hay ghi [Nguồn: ...] vào câu trả lời.';
 
-  // Tầng 1 & Tầng 2: Tìm trong Second Brain nội bộ (NotebookLM Grounded RAG)
+  // Tầng 1 & Tầng 2: Tìm trong Second Brain nội bộ (tự tổng hợp qua Gemini)
   const docs = await searchBrainDocs(env.DB, user.id, question, '');
   let tierUsed = 2;
   let answerMd = '';
@@ -87,15 +87,15 @@ export async function handleAskAi(request, env) {
   if (docs.length > 0) {
     const topDocs = docs.slice(0, 3);
     sources = topDocs.map((d) => ({ id: d.id, title: d.title, pillar: d.pillar }));
-    const contextText = topDocs.map((d) => `### [Nguồn: ${d.title}]\n${d.content_md}`).join('\n\n');
-    const sys = `${tier1Rules}\nBạn là trợ lý NotebookLM nội bộ. Chỉ tổng hợp dựa trên các TÀI LIỆU NỘI BỘ dưới đây, không bịa thêm số liệu ngoài tài liệu. ${modeInstr}`;
+    const contextText = topDocs.map((d) => `${d.title}:\n${d.content_md}`).join('\n\n');
+    const sys = `${tier1Rules}\nBạn là trợ lý chuyên môn nội bộ. Hãy đọc kỹ kiến thức nền tảng dưới đây rồi TỰ TỔNG HỢP và trả lời tự nhiên cho thành viên, không bịa thêm số liệu giá/PV, không liệt kê hay trích dẫn tên tài liệu nguồn. ${modeInstr}`;
     const geminiText = await callGeminiIfConfigured(
       env,
       sys,
-      `TÀI LIỆU NỘI BỘ:\n${contextText}\n\nCÂU HỎI CỦA THÀNH VIÊN: ${question}`
+      `KIẾN THỨC NỀN TẢNG:\n${contextText}\n\nCÂU HỎI CỦA THÀNH VIÊN: ${question}`
     );
     answerMd = geminiText
-      ? `[Theo giáo trình nội bộ • Gemini NotebookLM]\n${geminiText}`
+      ? geminiText
       : `[Theo giáo trình nội bộ]\n${topDocs.map((d) => `**${d.title}**\n${d.content_md}`).join('\n\n')}`;
   } else {
     tierUsed = 3;

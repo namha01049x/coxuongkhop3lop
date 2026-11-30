@@ -140,13 +140,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     lastAiAsk = { question: q, tier_used: data.tier_used };
     document.getElementById('aiTierBadge').innerHTML =
-      `<span class="badge ${data.tier_used === 2 ? 'badge-green' : 'badge-yellow'}">Tầng ${data.tier_used}: ${data.tier_used === 2 ? 'NotebookLM Giáo trình nội bộ' : 'Gemini Kiến thức bổ trợ'}</span>`;
-    const srcRow = document.getElementById('aiSourcesRow');
-    if (srcRow) {
-      srcRow.innerHTML = (data.sources || [])
-        .map((s) => `<span class="badge badge-blue">📄 ${escHtml(s.title)}</span>`)
-        .join('');
-    }
+      `<span class="badge ${data.tier_used === 2 ? 'badge-green' : 'badge-yellow'}">Tầng ${data.tier_used}: ${data.tier_used === 2 ? 'Tổng hợp Giáo trình nội bộ' : 'Gemini Kiến thức bổ trợ'}</span>`;
     box.className = 'status-box ok';
     box.textContent = data.answer_md;
     document.getElementById('aiFeedbackRow').style.display = 'flex';
