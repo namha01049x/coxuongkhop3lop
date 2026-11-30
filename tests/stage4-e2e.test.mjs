@@ -53,10 +53,29 @@ function createD1Mock() {
 }
 
 function makeEnv(DB) {
+  const r2Store = new Map();
   return {
     DB,
     SESSION_SECRET: "test-stage4-secret-2026",
     DATA_ENCRYPTION_KEY: "test-aes-gcm-key-2026",
+    FILES: {
+      put: async (key, buf, opts) => {
+        r2Store.set(key, {
+          body: buf,
+          contentType:
+            opts?.httpMetadata?.contentType || "application/octet-stream",
+        });
+      },
+      get: async (key) => {
+        const item = r2Store.get(key);
+        if (!item) return null;
+        return {
+          body: item.body,
+          writeHttpMetadata: (headers) =>
+            headers.set("Content-Type", item.contentType),
+        };
+      },
+    },
     ASSETS: {
       fetch: async () => new Response("Not Found", { status: 404 }),
     },
@@ -278,4 +297,37 @@ test("Stage 4 E2E: Weekly Insights (Sunday Cron), Leader Radar, BizWorks CSV Imp
 
   const staleSession = await api(env, "/api/auth/me", "GET", null, f1Cookie);
   assert.equal(staleSession.status, 401);
+
+  // Cloudflare R2 upload & retrieval
+  const fd = new FormData();
+  fd.append(
+    "file",
+    new Blob(["fake-png-bytes"], { type: "image/png" }),
+    "bill.png",
+  );
+  const upRes = await worker.fetch(
+    new Request(
+      "https://coxuongkhop3lop.namha01049x.workers.dev/api/files/upload",
+      {
+        method: "POST",
+        headers: { Cookie: adminCookie, "CF-Connecting-IP": "203.0.113.40" },
+        body: fd,
+      },
+    ),
+    env,
+  );
+  assert.equal(upRes.status, 201);
+  const upData = await upRes.json();
+  assert.ok(upData.url.startsWith("/api/files/"));
+
+  const getFileRes = await worker.fetch(
+    new Request(
+      `https://coxuongkhop3lop.namha01049x.workers.dev${upData.url}`,
+      {
+        headers: { Cookie: adminCookie, "CF-Connecting-IP": "203.0.113.40" },
+      },
+    ),
+    env,
+  );
+  assert.equal(getFileRes.status, 200);
 });

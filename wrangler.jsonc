@@ -16,5 +16,11 @@
       "database_name": "coxuongkhop3lop-db",
       "database_id": "3b87d53e-c5d0-4cb0-95ca-d9c7d3b79588"
     }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "FILES",
+      "bucket_name": "coxuongkhop3lop-files"
+    }
   ]
 }

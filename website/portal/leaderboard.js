@@ -119,6 +119,25 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   document.getElementById('bundleType').addEventListener('change', syncOrderPv);
   document.getElementById('orderQty').addEventListener('input', syncOrderPv);
+
+  const proofFileEl = document.getElementById('proofFileInput');
+  if (proofFileEl) {
+    proofFileEl.addEventListener('change', async (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const fd = new FormData();
+      fd.append('file', f);
+      showBox('orderMsg', true, 'Đang tải ảnh hóa đơn lên Cloudflare R2...');
+      const res = await fetch('/api/files/upload', { method: 'POST', body: fd });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.url) {
+        document.getElementById('proofUrl').value = data.url;
+        showBox('orderMsg', true, 'Đã tải ảnh lên Cloudflare R2 thành công!');
+      } else {
+        showBox('orderMsg', false, data.error || 'Lỗi tải ảnh lên R2.');
+      }
+    });
+  }
   document.getElementById('toggleAllBtn').addEventListener('click', () => {
     showAllParticipants = !showAllParticipants;
     renderBoard();

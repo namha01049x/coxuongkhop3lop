@@ -73,6 +73,7 @@ import {
   handleLeaderRadar,
   handleRevokeLeader,
 } from './routes/admin.js';
+import { handleFileGet, handleFileUpload } from './routes/files.js';
 
 export default {
   async fetch(request, env) {
@@ -156,6 +157,12 @@ export default {
     if (pathname === '/api/admin/radar' && request.method === 'GET') return handleLeaderRadar(request, env);
     if (pathname === '/api/admin/import-bizworks' && request.method === 'POST') return handleImportBizworks(request, env);
     if (pathname === '/api/admin/revoke-leader' && request.method === 'POST') return handleRevokeLeader(request, env);
+
+    // Cloudflare R2 File Upload & Retrieval
+    if (pathname === '/api/files/upload' && request.method === 'POST') return handleFileUpload(request, env);
+    if (pathname.startsWith('/api/files/') && request.method === 'GET') {
+      return handleFileGet(request, env, decodeURIComponent(pathname.slice('/api/files/'.length)));
+    }
 
     return env.ASSETS.fetch(request);
   },

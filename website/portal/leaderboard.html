@@ -88,8 +88,12 @@
             </div>
           </div>
           <div class="form-group">
-            <label class="form-label" for="proofUrl">Link ảnh/hóa đơn đối soát (không bắt buộc)</label>
-            <input id="proofUrl" class="form-control" type="url" placeholder="https://...">
+            <label class="form-label" for="proofFileInput">Tải ảnh hóa đơn / PDF lên Cloudflare R2 (tối đa 5MB)</label>
+            <input id="proofFileInput" class="form-control" type="file" accept="image/*,.pdf">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="proofUrl">Link ảnh/hóa đơn đối soát (tự điền sau khi tải lên)</label>
+            <input id="proofUrl" class="form-control" type="text" placeholder="https://... hoặc /api/files/...">
           </div>
           <div class="form-group">
             <label style="display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer;">
