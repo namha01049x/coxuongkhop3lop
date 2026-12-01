@@ -10,7 +10,7 @@ const THERMOMETER_LABELS = {
   cold: '❄️ Ngủ đông / Im lặng',
 };
 
-function renderLivingProfile(customer) {
+function renderLivingProfile(customer, recentChats = []) {
   const card = document.getElementById('livingProfileCard');
   if (!customer?.living_profile) {
     card.style.display = 'none';
@@ -18,11 +18,36 @@ function renderLivingProfile(customer) {
   }
   const p = customer.living_profile;
   card.style.display = 'block';
+
+  const sleepEl = document.getElementById('sleepingBadge');
+  if (customer.is_sleeping) {
+    sleepEl.style.display = 'block';
+    sleepEl.textContent = `❄️ Khách đang ngủ đông (${customer.days_inactive} ngày chưa tương tác) — Bấm "Hỏi thăm Ngủ Đông" để mở lời tự nhiên!`;
+  } else {
+    sleepEl.style.display = 'none';
+  }
+
   document.getElementById('reminder5sText').textContent = `⚡ Nhắc nhớ 5s: ${customer.reminder_5s || customer.name}`;
   document.getElementById('livingProfileGrid').innerHTML =
     `<div>• <strong>Bối cảnh:</strong> ${escHtml(p.boi_canh)} | <strong>Vấn đề khớp:</strong> ${escHtml(p.van_de_khop)}</div>` +
     `<div>• <strong>Bệnh nền:</strong> ${escHtml(p.benh_nen)} | <strong>Rào cản:</strong> ${escHtml(p.rao_can)}</div>` +
     `<div>• <strong>Phản ứng dùng:</strong> ${escHtml(p.phan_ung_dung)} | <strong>Điểm hẹn:</strong> ${escHtml(p.diem_hen)}</div>`;
+
+  const chatBox = document.getElementById('recentChatsBox');
+  if (Array.isArray(recentChats) && recentChats.length > 0) {
+    chatBox.style.display = 'block';
+    chatBox.innerHTML =
+      `<div style="font-weight:700;color:var(--navy);margin-bottom:4px;">💬 ${recentChats.length} lượt chat gần nhất:</div>` +
+      recentChats
+        .slice(0, 5)
+        .map(
+          (c) =>
+            `<div style="margin-bottom:4px;color:var(--muted);">• <strong>Khách:</strong> ${escHtml((c.raw_input || '').slice(0, 80))} → <em>${escHtml((c.ai_suggestion || '').slice(0, 80))}</em></div>`
+        )
+        .join('');
+  } else {
+    chatBox.style.display = 'none';
+  }
 }
 
 function renderWowOutput(wow) {
@@ -48,6 +73,7 @@ function renderWowOutput(wow) {
       <div style="margin-top:6px;"><strong>2. Chiến lược 3 bước:</strong><br>${(wow.chien_luoc || []).map((s) => `• ${escHtml(s)}`).join('<br>')}</div>
       <div style="margin-top:6px;"><strong>3. Mẫu tin nhắn:</strong>${msgsHtml}</div>
       <div style="margin-top:8px;font-size:13px;font-weight:700;">4. ${escHtml(wow.canh_bao)}</div>
+      <button id="saveWowWinningBtn" class="btn btn-navy" type="button" style="min-height:36px;padding:6px 12px;margin-top:8px;">⭐ Lưu kết quả này thành Ca Đỉnh</button>
     </div>`;
 
   box.querySelectorAll('.copy-wow-btn').forEach((btn) => {
@@ -59,6 +85,22 @@ function renderWowOutput(wow) {
         btn.textContent = `Copy mẫu ${Number(btn.dataset.idx) + 1}`;
       }, 1200);
     });
+  });
+
+  document.getElementById('saveWowWinningBtn')?.addEventListener('click', async (ev) => {
+    const btn = ev.currentTarget;
+    const raw = document.getElementById('copilotInput').value.trim();
+    const content = `Khách: ${raw || '(không ghi chú)'}\n\nMẫu chốt:\n${wow.mau_tin_nhan?.[0] || ''}`;
+    const { ok } = await apiJson('/api/ai/copilot', {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'save_winning_case',
+        raw_input: content,
+        customer_id: lastDetectedCustomerId || undefined,
+      }),
+    });
+    btn.textContent = ok ? 'Đã lưu Ca Đỉnh!' : 'Lỗi lưu ca';
+    btn.disabled = ok;
   });
 }
 
@@ -135,7 +177,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       method: 'POST',
       body: JSON.stringify({ action: 'load_customer', customer_id: lastDetectedCustomerId }),
     });
-    if (ok && data.customer) renderLivingProfile(data.customer);
+    if (ok && data.customer) renderLivingProfile(data.customer, data.recent_chats || []);
   });
 
   const runCopilot = async (overrideAction = '') => {
@@ -174,9 +216,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       lastDetectedCustomerId = data.customer.id;
       document.getElementById('copilotCustomerSelect').value = String(data.customer.id);
     }
-    if (data.customer) renderLivingProfile(data.customer);
+    if (data.customer) renderLivingProfile(data.customer, data.recent_chats || []);
     document.getElementById('copilotMeta').textContent =
-      `Nhiệt kế: ${THERMOMETER_LABELS[data.thermometer] || data.thermometer} • Quy đổi: ${data.daily_cost_hint}${data.customer?.name ? ` • Khách: ${data.customer.name}` : ''}`;
+      `${data.ai_powered ? '✨ Gemini AI' : '⚡ Chuẩn nội bộ'} • Nhiệt kế: ${THERMOMETER_LABELS[data.thermometer] || data.thermometer} • Quy đổi: ${data.daily_cost_hint}${data.customer?.name ? ` • Khách: ${data.customer.name}` : ''}`;
     renderWowOutput(data.wow_output);
   };
 

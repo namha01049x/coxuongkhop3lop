@@ -4,6 +4,7 @@ import { jsonResponse, requireAuth } from '../lib/http.js';
 import { searchBrainDocs } from './brain.js';
 
 const DAILY_AI_QUOTA = 50;
+const GEMINI_MODEL = 'gemini-2.5-flash';
 
 const TONE_PREFIX = {
   women_35_55: 'Chào chị, em chia sẻ nhẹ nhàng để chị dễ chăm cơ – xương – khớp hàng ngày:',
@@ -56,17 +57,19 @@ async function checkDailyQuota(db, memberId) {
   return Number(row?.cnt || 0) < DAILY_AI_QUOTA;
 }
 
-async function callGeminiIfConfigured(env, systemPrompt, userPrompt) {
+async function callGeminiParts(env, parts, { temperature = 0.4, maxOutputTokens = 700, jsonMode = false } = {}) {
   if (!env.GEMINI_API_KEY) return null;
   try {
+    const generationConfig = { temperature, maxOutputTokens };
+    if (jsonMode) generationConfig.responseMimeType = 'application/json';
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: `${systemPrompt}\n\n${userPrompt}` }] }],
-          generationConfig: { temperature: 0.4, maxOutputTokens: 700 },
+          contents: [{ role: 'user', parts }],
+          generationConfig,
         }),
       }
     );
@@ -76,6 +79,17 @@ async function callGeminiIfConfigured(env, systemPrompt, userPrompt) {
   } catch {
     return null;
   }
+}
+
+async function callGeminiIfConfigured(env, systemPrompt, userPrompt) {
+  return callGeminiParts(env, [{ text: `${systemPrompt}\n\n${userPrompt}` }]);
+}
+
+function calcDaysInactive(updatedAt) {
+  if (!updatedAt) return 0;
+  const ts = Date.parse(String(updatedAt).replace(' ', 'T') + (String(updatedAt).includes('Z') ? '' : 'Z'));
+  if (Number.isNaN(ts)) return 0;
+  return Math.max(0, Math.floor((Date.now() - ts) / 86400000));
 }
 
 function safeCompliantAnswer(rawText) {
@@ -259,6 +273,7 @@ export async function handleZaloCopilot(request, env) {
       .bind(detectedCustomer.id, user.id)
       .all();
     const profile = buildLivingProfile(detectedCustomer.living_profile_json, detectedCustomer, '');
+    const daysInactive = calcDaysInactive(detectedCustomer.updated_at);
     return jsonResponse({
       ok: true,
       customer: {
@@ -266,6 +281,8 @@ export async function handleZaloCopilot(request, env) {
         name: detectedCustomer.name,
         market_source: detectedCustomer.market_source,
         stage: detectedCustomer.stage,
+        days_inactive: daysInactive,
+        is_sleeping: daysInactive >= 21,
         living_profile: profile,
         reminder_5s: `${detectedCustomer.name} (${profile.boi_canh}) • ${profile.van_de_khop} • Rào cản: ${profile.rao_can}`,
       },
@@ -323,61 +340,87 @@ export async function handleZaloCopilot(request, env) {
     return jsonResponse({ error: 'Vui lòng dán tin nhắn khách hoặc tải ảnh/file ghi âm Zalo.' }, 400);
   }
 
-  // Phân tích Nhiệt kế chốt đơn & gợi ý (hỗ trợ Gemini Multimodal cho Ảnh vỏ lọ / Toa thuốc / Voice Zalo)
+  // Phân tích Nhiệt kế chốt đơn & gợi ý (Gemini JSON 4 lớp WOW + Multimodal + Bộ nhớ 2 lớp + Second Brain)
   const lower = rawInput.toLowerCase();
   let thermometer = 'warm';
   if (/đặt|gửi|stk|chuyển khoản|lấy 1 bộ|bao nhiêu tiền/.test(lower)) thermometer = 'ready';
   else if (/đắt|suy nghĩ|hỏi vợ|hỏi chồng|từ từ|chưa/.test(lower)) thermometer = 'hesitant';
   else if (/đã xem|im lặng|không trả lời/.test(lower)) thermometer = 'cold';
 
+  let profile = buildLivingProfile(detectedCustomer?.living_profile_json, detectedCustomer, rawInput);
+  let recentChats = [];
+  if (customerId > 0 && detectedCustomer) {
+    const { results: chats } = await env.DB.prepare(
+      'SELECT channel, raw_input, ai_suggestion, created_at FROM customer_interactions WHERE customer_id = ? AND owner_member_id = ? ORDER BY id DESC LIMIT 10'
+    )
+      .bind(customerId, user.id)
+      .all();
+    recentChats = chats || [];
+  }
+
+  const brainMatches = rawInput ? await searchBrainDocs(env.DB, user.id, rawInput, '') : [];
+  const brainContext = brainMatches
+    .slice(0, 2)
+    .map((d) => `- ${d.title}: ${d.content_md.slice(0, 350)}`)
+    .join('\n');
+
   const toneIntro = TONE_PREFIX[tone];
-  let suggestion = '';
-  if (mediaBase64 && mediaMimeType) {
-    let mmReply = null;
-    if (env.GEMINI_API_KEY) {
+  let geminiWow = null;
+  if (env.GEMINI_API_KEY) {
+    const promptText = [
+      'Bạn là Zalo Copilot dinh dưỡng cơ xương khớp Herbalife.',
+      'LUẬT TUYỆT ĐỐI: Sản phẩm Herbalife là thực phẩm bảo vệ sức khỏe / dinh dưỡng bổ sung, KHÔNG phải thuốc chữa bệnh (cấm nói chữa khỏi, đặc trị, thay thế thuốc). Luôn bán đúng giá niêm yết, quy đổi chi phí ~50.000đ/ngày cho Bộ Đôi Trụ Cột (Xtra-Cal + Joint Support = 31.60 PV). Nếu khách có bệnh nền/thuốc tây/toa thuốc/vỏ lọ canxi cũ: nhắc uống cách thuốc tây 2 giờ và KHÔNG khuyên bỏ đơn bác sĩ.',
+      `Chế độ: ${action} | Giọng văn: ${toneIntro}`,
+      `Khách hàng: ${detectedCustomer?.name || 'Khách mới'} | Thẻ Chân Dung Sống hiện tại: ${JSON.stringify(profile)}`,
+      recentChats.length ? `5-10 lượt chat gần nhất:\n${recentChats.map((c) => `- Khách: ${c.raw_input} | Gợi ý: ${c.ai_suggestion}`).join('\n')}` : '',
+      brainContext ? `Kinh nghiệm Second Brain nội bộ:\n${brainContext}` : '',
+      `Tin nhắn / ghi chú mới nhất: ${rawInput || '[Đính kèm ảnh/voice Zalo]'}`,
+      'Hãy trả về JSON chuẩn (không markdown fence) với cấu trúc: {"thermometer":"ready|warm|hesitant|cold","living_profile_updates":{"boi_canh":"","van_de_khop":"","benh_nen":"","rao_can":"","phan_ung_dung":"","diem_hen":""},"wow_output":{"tam_ly":"...","chien_luoc":["Bước 1: ...","Bước 2: ...","Bước 3: ..."],"mau_tin_nhan":["Mẫu 1...","Mẫu 2..."],"canh_bao":"..."}} (chỉ điền các trường living_profile_updates nếu có thông tin mới rõ ràng).',
+    ]
+      .filter(Boolean)
+      .join('\n\n');
+
+    const parts = [{ text: promptText }];
+    if (mediaBase64 && mediaMimeType) {
+      parts.push({ inlineData: { mimeType: mediaMimeType, data: mediaBase64 } });
+    }
+    const rawJson = await callGeminiParts(env, parts, { temperature: 0.35, maxOutputTokens: 1100, jsonMode: true });
+    if (rawJson) {
       try {
-        const gRes = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [
-                {
-                  role: 'user',
-                  parts: [
-                    {
-                      text: `Bạn là Zalo Copilot dinh dưỡng xương khớp. Hãy đọc ảnh vỏ lọ/toa thuốc hoặc nghe file ghi âm Zalo này rồi gợi ý câu trả lời (${toneIntro}). LUÔN nhắc uống thực phẩm bổ sung cách thuốc tây 2 tiếng, KHÔNG khuyên bỏ đơn bác sĩ, KHÔNG nói chữa khỏi bệnh. Ghi chú thêm từ thành viên: ${rawInput}`,
-                    },
-                    { inlineData: { mimeType: mediaMimeType, data: mediaBase64 } },
-                  ],
-                },
-              ],
-            }),
+        const parsed = JSON.parse(rawJson.replace(/^```json\s*|\s*```$/g, '').trim());
+        if (parsed?.wow_output?.mau_tin_nhan?.length) {
+          geminiWow = parsed.wow_output;
+          if (['ready', 'warm', 'hesitant', 'cold'].includes(parsed.thermometer)) {
+            thermometer = parsed.thermometer;
           }
-        );
-        if (gRes.ok) {
-          const gData = await gRes.json();
-          mmReply = gData?.candidates?.[0]?.content?.parts?.[0]?.text || null;
+          if (parsed.living_profile_updates && typeof parsed.living_profile_updates === 'object') {
+            for (const k of ['boi_canh', 'van_de_khop', 'benh_nen', 'rao_can', 'phan_ung_dung', 'diem_hen']) {
+              const v = String(parsed.living_profile_updates[k] || '').trim();
+              if (v) profile[k] = v;
+            }
+          }
         }
       } catch {
-        mmReply = null;
+        geminiWow = null;
       }
     }
-    const isAudio = mediaMimeType.startsWith('audio/');
-    suggestion =
-      mmReply ||
-      `${toneIntro}\n[${isAudio ? 'Phân tích Tin nhắn Thoại Zalo' : 'Phân tích Ảnh Vỏ Lọ / Toa Thuốc'}]\n- Tuyệt đối không tự ý ngưng đơn bác sĩ đang kê.\n- Nhắc khách uống Bộ Đôi Xtra-Cal + Joint Support sau ăn và cách thuốc tây ít nhất 2 tiếng để hấp thu êm dịu.\n- Gợi ý nhắn: "Dạ cô/chú cứ giữ nguyên đơn bác sĩ nhé, mình dùng thêm dinh dưỡng xương khớp cách thuốc 2 tiếng để hỗ trợ nền xương và sụn êm hơn ạ!"`;
-  } else if (action === 'deal_doctor') {
-    suggestion = `${toneIntro}\n[Deal Doctor - Gỡ thế bí]\n1) Hạ phòng thủ: "Em hoàn toàn hiểu băn khoăn của anh/chị."\n2) Chốt lại giá trị 3 lớp (Xương - Sụn - Cơ) và quy đổi chỉ ~50.000đ/ngày.\n3) Đề xuất lựa chọn nhẹ: "Anh/chị bắt đầu thử Bộ Đôi Trụ Cột (31.60 PV) trước 30 ngày, em đồng hành nhắc uống 1-1 mỗi tuần nhé!"`;
-  } else if (action === 'wake_sleeping') {
-    suggestion = `${toneIntro}\n[Đánh thức Khách Ngủ Đông]\n"Chào ${detectedCustomer?.name || 'anh/chị'}, dạo này thời tiết thay đổi nên em nhớ tới anh/chị ngay. Em mới tổng hợp bài tập giãn khớp 5 phút buổi sáng rất nhẹ nhàng, em gửi tặng anh/chị xem thử cho đỡ mỏi nhé!"`;
-  } else {
-    suggestion = `${toneIntro}\n"${detectedCustomer?.name ? `Dạ ${detectedCustomer.name} ơi, ` : ''}bộ chăm sóc cơ xương khớp 3 lớp (Xtra-Cal + Joint Support) là dinh dưỡng bổ sung giúp hỗ trợ độ chắc khỏe xương và sự linh hoạt khớp. Tính ra mỗi ngày chỉ khoảng 50.000đ nhưng được em kèm sát lộ trình 1-3-7-15-25 ngày. Mình bắt đầu với Bộ Đôi Trụ Cột hay Bộ Ba tối ưu luôn ạ?"`;
+  }
+
+  let suggestion = '';
+  if (!geminiWow) {
+    if (mediaBase64 && mediaMimeType) {
+      const isAudio = mediaMimeType.startsWith('audio/');
+      suggestion = `${toneIntro}\n[${isAudio ? 'Phân tích Tin nhắn Thoại Zalo' : 'Phân tích Ảnh Vỏ Lọ / Toa Thuốc'}]\n- Tuyệt đối không tự ý ngưng đơn bác sĩ đang kê.\n- Nhắc khách uống Bộ Đôi Xtra-Cal + Joint Support sau ăn và cách thuốc tây ít nhất 2 tiếng để hấp thu êm dịu.\n- Gợi ý nhắn: "Dạ cô/chú cứ giữ nguyên đơn bác sĩ nhé, mình dùng thêm dinh dưỡng xương khớp cách thuốc 2 tiếng để hỗ trợ nền xương và sụn êm hơn ạ!"`;
+    } else if (action === 'deal_doctor') {
+      suggestion = `${toneIntro}\n[Deal Doctor - Gỡ thế bí]\n1) Hạ phòng thủ: "Em hoàn toàn hiểu băn khoăn của anh/chị."\n2) Chốt lại giá trị 3 lớp (Xương - Sụn - Cơ) và quy đổi chỉ ~50.000đ/ngày.\n3) Đề xuất lựa chọn nhẹ: "Anh/chị bắt đầu thử Bộ Đôi Trụ Cột (31.60 PV) trước 30 ngày, em đồng hành nhắc uống 1-1 mỗi tuần nhé!"`;
+    } else if (action === 'wake_sleeping') {
+      suggestion = `${toneIntro}\n[Đánh thức Khách Ngủ Đông]\n"Chào ${detectedCustomer?.name || 'anh/chị'}, dạo này thời tiết thay đổi nên em nhớ tới anh/chị ngay. Em mới tổng hợp bài tập giãn khớp 5 phút buổi sáng rất nhẹ nhàng, em gửi tặng anh/chị xem thử cho đỡ mỏi nhé!"`;
+    } else {
+      suggestion = `${toneIntro}\n"${detectedCustomer?.name ? `Dạ ${detectedCustomer.name} ơi, ` : ''}bộ chăm sóc cơ xương khớp 3 lớp (Xtra-Cal + Joint Support) là dinh dưỡng bổ sung giúp hỗ trợ độ chắc khỏe xương và sự linh hoạt khớp. Tính ra mỗi ngày chỉ khoảng 50.000đ nhưng được em kèm sát lộ trình 1-3-7-15-25 ngày. Mình bắt đầu với Bộ Đôi Trụ Cột hay Bộ Ba tối ưu luôn ạ?"`;
+    }
   }
 
   // Lưu Bộ nhớ 2 lớp (living_profile_json 6 trường + lượt tương tác)
-  const profile = buildLivingProfile(detectedCustomer?.living_profile_json, detectedCustomer, rawInput);
   if (customerId > 0 && detectedCustomer) {
     await env.DB.prepare("UPDATE customers SET living_profile_json = ?, updated_at = datetime('now') WHERE id = ?")
       .bind(JSON.stringify(profile), customerId)
@@ -385,7 +428,7 @@ export async function handleZaloCopilot(request, env) {
   }
 
   // Đầu ra 4 lớp WOW (Đọc vị tâm lý -> Chiến lược 3 bước -> 2-3 mẫu tin nhắn -> Đèn cảnh báo)
-  const wow = {
+  const rawWow = geminiWow || {
     tam_ly:
       thermometer === 'ready'
         ? 'Khách đã thấy rõ nhu cầu và đang sẵn sàng chốt đơn.'
@@ -415,31 +458,60 @@ export async function handleZaloCopilot(request, env) {
         : '🟢 ĐẠT CHUẨN TUÂN THỦ: Giữ ngôn ngữ thực phẩm bảo vệ sức khỏe và bán đúng giá niêm yết.',
   };
 
-  const checked = safeCompliantAnswer(wow.mau_tin_nhan[0] || suggestion);
+  // Lọc tuân thủ toàn diện cho tất cả các lớp WOW & mọi mẫu tin nhắn
+  const allFlags = new Set();
+  const checkedTamLy = safeCompliantAnswer(String(rawWow.tam_ly || ''));
+  checkedTamLy.flags.forEach((f) => allFlags.add(f));
+
+  const checkedChienLuoc = (Array.isArray(rawWow.chien_luoc) ? rawWow.chien_luoc : []).map((step) => {
+    const c = safeCompliantAnswer(String(step || ''));
+    c.flags.forEach((f) => allFlags.add(f));
+    return c.text;
+  });
+
+  const checkedMsgs = (Array.isArray(rawWow.mau_tin_nhan) ? rawWow.mau_tin_nhan : []).map((msg) => {
+    const c = safeCompliantAnswer(String(msg || ''));
+    c.flags.forEach((f) => allFlags.add(f));
+    return c.text;
+  });
+
+  const wow = {
+    tam_ly: checkedTamLy.text,
+    chien_luoc: checkedChienLuoc,
+    mau_tin_nhan: checkedMsgs,
+    canh_bao: String(rawWow.canh_bao || ''),
+  };
+  const finalSuggestion = wow.mau_tin_nhan[0] || suggestion;
+  const finalFlags = [...allFlags];
+
   if (customerId > 0 && detectedCustomer) {
     await env.DB.prepare(
       'INSERT INTO customer_interactions (customer_id, owner_member_id, channel, raw_input, ai_suggestion, compliance_flags) VALUES (?, ?, ?, ?, ?, ?)'
     )
-      .bind(customerId, user.id, 'zalo', rawInput || '[Media Zalo]', checked.text, JSON.stringify(checked.flags))
+      .bind(customerId, user.id, 'zalo', rawInput || '[Media Zalo]', finalSuggestion, JSON.stringify(finalFlags))
       .run();
   }
 
   return jsonResponse({
     ok: true,
+    ai_powered: Boolean(geminiWow),
     customer: detectedCustomer
       ? {
           id: detectedCustomer.id,
           name: detectedCustomer.name,
           market_source: detectedCustomer.market_source,
           stage: detectedCustomer.stage,
+          days_inactive: calcDaysInactive(detectedCustomer.updated_at),
+          is_sleeping: calcDaysInactive(detectedCustomer.updated_at) >= 21,
           living_profile: profile,
           reminder_5s: `${detectedCustomer.name} (${profile.boi_canh}) • ${profile.van_de_khop} • Rào cản: ${profile.rao_can}`,
         }
       : { living_profile: profile },
+    recent_chats: recentChats,
     thermometer,
     daily_cost_hint: '~50.000đ/ngày',
     wow_output: wow,
-    suggestion: checked.text,
-    compliance_flags: checked.flags,
+    suggestion: finalSuggestion,
+    compliance_flags: finalFlags,
   });
 }
