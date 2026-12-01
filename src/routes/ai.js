@@ -4,7 +4,7 @@ import { jsonResponse, requireAuth } from '../lib/http.js';
 import { searchBrainDocs } from './brain.js';
 
 const DAILY_AI_QUOTA = 50;
-const GEMINI_MODELS = ['gemini-2.5-pro', 'gemini-2.5-flash', 'gemini-2.0-flash'];
+const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-2.5-flash'];
 
 async function callGeminiOnce(apiKey, model, parts, { temperature, maxOutputTokens, jsonMode, useThinkingConfig }) {
   const generationConfig = { temperature, maxOutputTokens };
@@ -87,10 +87,9 @@ async function callGeminiParts(env, parts, { temperature = 0.4, maxOutputTokens 
   let lastErr = 'unknown';
   try {
     for (const model of GEMINI_MODELS) {
-      const isPro = model === 'gemini-2.5-pro';
       const r1 = await callGeminiOnce(env.GEMINI_API_KEY, model, parts, {
         temperature,
-        maxOutputTokens: isPro ? Math.max(maxOutputTokens, 4096) : maxOutputTokens,
+        maxOutputTokens,
         jsonMode,
         useThinkingConfig: model === 'gemini-2.5-flash',
       });
