@@ -287,58 +287,5 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('fbUpBtn').addEventListener('click', () => sendFb('up'));
   document.getElementById('fbDownBtn').addEventListener('click', () => sendFb('down'));
 
-  // Live Call Copilot (SpeechRecognition + Quick Cue)
-  const runLiveCall = async (quickKey = '') => {
-    const { ok, data } = await apiJson('/api/ai/live-call', {
-      method: 'POST',
-      body: JSON.stringify({
-        quick_situation: quickKey,
-        transcript: document.getElementById('liveTranscript').value,
-        customer_id: lastDetectedCustomerId || undefined,
-      }),
-    });
-    const out = document.getElementById('liveCallOutput');
-    if (!ok) return;
-    out.className = 'status-box ok';
-    out.textContent = `💡 ${data.cue}\n\n"${data.script}"`;
-  };
-  document.querySelectorAll('.live-quick-btn').forEach((b) =>
-    b.addEventListener('click', () => runLiveCall(b.dataset.q || ''))
-  );
-  document.getElementById('liveAnalyzeBtn').addEventListener('click', () => runLiveCall(''));
-  document.getElementById('liveMicBtn').addEventListener('click', () => {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) {
-      alert('Trình duyệt chưa hỗ trợ thu âm trực tiếp, bạn có thể gõ nhanh từ khóa vào ô bên trên.');
-      return;
-    }
-    const rec = new SR();
-    rec.lang = 'vi-VN';
-    rec.onresult = (ev) => {
-      document.getElementById('liveTranscript').value = ev.results?.[0]?.[0]?.transcript || '';
-      runLiveCall('');
-    };
-    rec.start();
-  });
-
-  // AI Roleplay
-  document.getElementById('roleplaySubmitBtn').addEventListener('click', async () => {
-    const { ok, data } = await apiJson('/api/ai/roleplay', {
-      method: 'POST',
-      body: JSON.stringify({
-        persona: document.getElementById('roleplayPersona').value,
-        member_reply: document.getElementById('roleplayReply').value,
-      }),
-    });
-    const out = document.getElementById('roleplayOutput');
-    if (!ok) {
-      out.className = 'status-box err';
-      out.textContent = data.error || 'Lỗi chấm điểm.';
-      return;
-    }
-    out.className = `status-box ${data.passed ? 'ok' : 'err'}`;
-    out.textContent = `Điểm: ${data.score}/100 (${data.passed ? 'ĐẠT' : 'CẦN RÈN THÊM'})\n- ${(data.feedback || []).join('\n- ')}\n\n${data.next_customer_prompt}`;
-  });
-
   await loadHistoryAndEscalations();
 });
