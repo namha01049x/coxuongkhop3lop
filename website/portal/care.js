@@ -11,7 +11,7 @@ async function loadOnboarding() {
   box.innerHTML = (data.items || [])
     .map(
       (it) => `
-      <label style="display:flex;align-items:flex-start;gap:10px;padding:10px;border:1px solid var(--border);border-radius:10px;margin-bottom:8px;cursor:pointer;background:${it.done ? '#f0fdf4' : '#fff'};">
+      <label style="display:flex;align-items:flex-start;gap:10px;padding:10px;border:1px solid var(--border-subtle);border-radius:10px;margin-bottom:8px;cursor:pointer;background:${it.done ? 'rgba(16,185,129,0.14)' : 'var(--deep)'};">
         <input class="onboard-chk" data-key="${it.key}" type="checkbox" ${it.done ? 'checked' : ''} style="margin-top:3px;">
         <span style="font-size:15px;font-weight:600;">${escHtml(it.label)}</span>
       </label>`

@@ -67,7 +67,7 @@ async function loadNotifications() {
   }
   list.innerHTML = data.notifications
     .map(
-      (n) => `<div style="padding:10px;border-bottom:1px solid #e2e8f0;${n.is_read ? '' : 'background:#f0fdf4;'}">
+      (n) => `<div style="padding:10px;border-bottom:1px solid rgba(238,233,223,0.12);${n.is_read ? '' : 'background:rgba(255,177,98,0.12);'}">
         <strong>${escapeHtml(n.title)}</strong>
         <div style="font-size:14px;color:var(--muted);">${escapeHtml(n.body)}</div>
       </div>`

@@ -59,8 +59,8 @@ function renderWowOutput(wow) {
   const msgsHtml = (wow.mau_tin_nhan || [])
     .map(
       (m, idx) => `
-      <div class="metric-box" style="margin-top:8px;background:#f0fdf4;">
-        <div style="font-size:12px;font-weight:700;color:var(--emerald);margin-bottom:4px;">Mẫu ${idx + 1} (Copy &amp; Gửi ngay)</div>
+      <div class="metric-box" style="margin-top:8px;background:rgba(16,185,129,0.12);border-color:rgba(16,185,129,0.35);">
+        <div style="font-size:12px;font-weight:700;color:#6ee7b7;margin-bottom:4px;">Mẫu ${idx + 1} (Copy &amp; Gửi ngay)</div>
         <div style="font-size:14px;white-space:pre-line;">${escHtml(m)}</div>
         <button class="btn btn-primary copy-wow-btn" data-idx="${idx}" type="button" style="min-height:34px;padding:4px 12px;margin-top:6px;">Copy mẫu ${idx + 1}</button>
       </div>`

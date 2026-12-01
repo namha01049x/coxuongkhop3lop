@@ -4,7 +4,7 @@
   "start_url": "/portal/",
   "scope": "/portal/",
   "display": "standalone",
-  "background_color": "#f8fafc",
-  "theme_color": "#0b6e4f",
+  "background_color": "#1B2632",
+  "theme_color": "#16212C",
   "lang": "vi"
 }
