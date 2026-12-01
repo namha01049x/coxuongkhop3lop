@@ -4,11 +4,75 @@ let lastDetectedCustomerId = 0;
 let lastAiAsk = { question: '', tier_used: 2 };
 
 const THERMOMETER_LABELS = {
-  ready: '🔥 Sẵn sàng chốt',
-  warm: '🌤️ Quan tâm ấm',
-  hesitant: '🟡 Đang lưỡng lự',
+  ready: '🔴 Tín hiệu Chốt',
+  warm: '🔵 Dò la',
+  hesitant: '🟡 Cân nhắc',
   cold: '❄️ Ngủ đông / Im lặng',
 };
+
+function renderLivingProfile(customer) {
+  const card = document.getElementById('livingProfileCard');
+  if (!customer?.living_profile) {
+    card.style.display = 'none';
+    return;
+  }
+  const p = customer.living_profile;
+  card.style.display = 'block';
+  document.getElementById('reminder5sText').textContent = `⚡ Nhắc nhớ 5s: ${customer.reminder_5s || customer.name}`;
+  document.getElementById('livingProfileGrid').innerHTML =
+    `<div>• <strong>Bối cảnh:</strong> ${escHtml(p.boi_canh)} | <strong>Vấn đề khớp:</strong> ${escHtml(p.van_de_khop)}</div>` +
+    `<div>• <strong>Bệnh nền:</strong> ${escHtml(p.benh_nen)} | <strong>Rào cản:</strong> ${escHtml(p.rao_can)}</div>` +
+    `<div>• <strong>Phản ứng dùng:</strong> ${escHtml(p.phan_ung_dung)} | <strong>Điểm hẹn:</strong> ${escHtml(p.diem_hen)}</div>`;
+}
+
+function renderWowOutput(wow) {
+  const box = document.getElementById('wowOutputBox');
+  if (!wow) {
+    box.innerHTML = '';
+    return;
+  }
+  const msgsHtml = (wow.mau_tin_nhan || [])
+    .map(
+      (m, idx) => `
+      <div class="metric-box" style="margin-top:8px;background:#f0fdf4;">
+        <div style="font-size:12px;font-weight:700;color:var(--emerald);margin-bottom:4px;">Mẫu ${idx + 1} (Copy &amp; Gửi ngay)</div>
+        <div style="font-size:14px;white-space:pre-line;">${escHtml(m)}</div>
+        <button class="btn btn-primary copy-wow-btn" data-idx="${idx}" type="button" style="min-height:34px;padding:4px 12px;margin-top:6px;">Copy mẫu ${idx + 1}</button>
+      </div>`
+    )
+    .join('');
+
+  box.innerHTML = `
+    <div class="metric-box" style="margin-bottom:8px;">
+      <div><strong>1. Đọc vị tâm lý:</strong> ${escHtml(wow.tam_ly)}</div>
+      <div style="margin-top:6px;"><strong>2. Chiến lược 3 bước:</strong><br>${(wow.chien_luoc || []).map((s) => `• ${escHtml(s)}`).join('<br>')}</div>
+      <div style="margin-top:6px;"><strong>3. Mẫu tin nhắn:</strong>${msgsHtml}</div>
+      <div style="margin-top:8px;font-size:13px;font-weight:700;">4. ${escHtml(wow.canh_bao)}</div>
+    </div>`;
+
+  box.querySelectorAll('.copy-wow-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const txt = wow.mau_tin_nhan?.[Number(btn.dataset.idx)] || '';
+      await navigator.clipboard.writeText(txt).catch(() => {});
+      btn.textContent = 'Đã Copy!';
+      setTimeout(() => {
+        btn.textContent = `Copy mẫu ${Number(btn.dataset.idx) + 1}`;
+      }, 1200);
+    });
+  });
+}
+
+async function loadCustomerPicker() {
+  const { ok, data } = await apiJson('/api/customers');
+  if (!ok || !data.customers) return;
+  const sel = document.getElementById('copilotCustomerSelect');
+  for (const c of data.customers) {
+    const opt = document.createElement('option');
+    opt.value = String(c.id);
+    opt.textContent = `${c.name} (${c.phone_masked})`;
+    sel.appendChild(opt);
+  }
+}
 
 async function loadHistoryAndEscalations() {
   const [histRes, escRes] = await Promise.all([apiJson('/api/ai/history'), apiJson('/api/escalations')]);
@@ -59,8 +123,22 @@ async function loadHistoryAndEscalations() {
 document.addEventListener('DOMContentLoaded', async () => {
   const user = await initPortalHeader();
   if (!user) return;
+  await loadCustomerPicker();
 
-  document.getElementById('copilotRunBtn').addEventListener('click', async () => {
+  document.getElementById('copilotCustomerSelect').addEventListener('change', async (e) => {
+    lastDetectedCustomerId = Number(e.target.value || 0);
+    if (!lastDetectedCustomerId) {
+      document.getElementById('livingProfileCard').style.display = 'none';
+      return;
+    }
+    const { ok, data } = await apiJson('/api/ai/copilot', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'load_customer', customer_id: lastDetectedCustomerId }),
+    });
+    if (ok && data.customer) renderLivingProfile(data.customer);
+  });
+
+  const runCopilot = async (overrideAction = '') => {
     const file = document.getElementById('copilotMediaInput')?.files?.[0];
     let media_base64 = '';
     let media_mime_type = '';
@@ -76,7 +154,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const { ok, data } = await apiJson('/api/ai/copilot', {
       method: 'POST',
       body: JSON.stringify({
-        action: document.getElementById('copilotAction').value,
+        action: overrideAction || document.getElementById('copilotAction').value,
         tone: document.getElementById('copilotTone').value,
         raw_input: document.getElementById('copilotInput').value,
         customer_id: lastDetectedCustomerId || undefined,
@@ -90,22 +168,20 @@ document.addEventListener('DOMContentLoaded', async () => {
       out.textContent = data.error || 'Lỗi Copilot.';
       return;
     }
-    if (data.customer?.id) lastDetectedCustomerId = data.customer.id;
+    out.className = 'status-box';
+    out.style.display = 'none';
+    if (data.customer?.id) {
+      lastDetectedCustomerId = data.customer.id;
+      document.getElementById('copilotCustomerSelect').value = String(data.customer.id);
+    }
+    if (data.customer) renderLivingProfile(data.customer);
     document.getElementById('copilotMeta').textContent =
-      `${THERMOMETER_LABELS[data.thermometer] || data.thermometer} • Quy đổi: ${data.daily_cost_hint}${data.customer ? ` • Nhận diện khách: ${data.customer.name}` : ''}`;
-    out.className = 'status-box ok';
-    out.textContent = data.suggestion;
-    document.getElementById('copyCopilotBtn').style.display = 'inline-flex';
-  });
+      `Nhiệt kế: ${THERMOMETER_LABELS[data.thermometer] || data.thermometer} • Quy đổi: ${data.daily_cost_hint}${data.customer?.name ? ` • Khách: ${data.customer.name}` : ''}`;
+    renderWowOutput(data.wow_output);
+  };
 
-  document.getElementById('copyCopilotBtn').addEventListener('click', async () => {
-    const text = document.getElementById('copilotOutput').textContent;
-    await navigator.clipboard.writeText(text).catch(() => {});
-    document.getElementById('copyCopilotBtn').textContent = 'Đã Copy!';
-    setTimeout(() => {
-      document.getElementById('copyCopilotBtn').textContent = 'Copy câu trả lời gửi Zalo';
-    }, 1200);
-  });
+  document.getElementById('copilotRunBtn').addEventListener('click', () => runCopilot());
+  document.getElementById('wakeBtn').addEventListener('click', () => runCopilot('wake_sleeping'));
 
   document.getElementById('saveWinningBtn').addEventListener('click', async () => {
     const { ok, data } = await apiJson('/api/ai/copilot', {

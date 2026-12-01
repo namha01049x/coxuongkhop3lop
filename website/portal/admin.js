@@ -89,6 +89,22 @@ document.addEventListener('DOMContentLoaded', async () => {
     box.textContent = ok ? `Đã import ${data.imported} dòng BizWorks thành công!` : (data.error || 'Lỗi import.');
   });
 
+  const downloadBackup = async (fmt) => {
+    const { ok, data } = await apiJson('/api/brain/export');
+    if (!ok) return;
+    const isMd = fmt === 'md';
+    const content = isMd
+      ? (data.docs || []).map((d) => `# ${d.title} (${d.pillar} v${d.version})\n\n${d.content_md}`).join('\n\n---\n\n')
+      : JSON.stringify(data, null, 2);
+    const blob = new Blob([content], { type: isMd ? 'text/markdown' : 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `second-brain-backup.${isMd ? 'md' : 'json'}`;
+    a.click();
+  };
+  document.getElementById('exportBrainJsonBtn')?.addEventListener('click', () => downloadBackup('json'));
+  document.getElementById('exportBrainMdBtn')?.addEventListener('click', () => downloadBackup('md'));
+
   document.getElementById('handoverBtn').addEventListener('click', async () => {
     const { ok, data } = await apiJson('/api/admin/handover-care', {
       method: 'POST',

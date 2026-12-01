@@ -192,10 +192,20 @@ export async function handleEscalationAction(request, env) {
       return jsonResponse({ error: 'Chỉ Leader được phân công mới được phản hồi ca này.' }, 403);
     }
     if (!reply) return jsonResponse({ error: 'Vui lòng nhập hướng dẫn gỡ ca.' }, 400);
-    await env.DB.prepare("UPDATE support_escalations SET leader_reply = ?, status = 'resolved' WHERE id = ?")
+    await env.DB.prepare(
+      "UPDATE support_escalations SET leader_reply = ?, status = 'resolved', saved_as_winning_case = 1 WHERE id = ?"
+    )
       .bind(reply, esc.id)
       .run();
-    return jsonResponse({ ok: true, status: 'resolved' });
+
+    // Tự động ẩn danh & lưu thành Ca Đỉnh Tầng 2 cho cả đội khi Leader hỗ trợ xong
+    await env.DB.prepare(
+      "INSERT INTO second_brain_docs (owner_member_id, pillar, title, content_md, source_type) VALUES (NULL, 'sales_objection', ?, ?, 'text')"
+    )
+      .bind(`Ca Đỉnh Cứu Hộ #${esc.id}`, `Hướng dẫn xử lý từ Leader:\n${reply}`)
+      .run();
+
+    return jsonResponse({ ok: true, status: 'resolved', saved_as_winning_case: 1 });
   }
 
   return jsonResponse({ error: 'Hành động không hợp lệ.' }, 400);

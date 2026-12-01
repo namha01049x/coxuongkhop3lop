@@ -41,41 +41,54 @@
     <section class="grid-2">
       <!-- Zalo Copilot -->
       <div class="card">
-        <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem;">1. Zalo Copilot — Trả lời khách trong 5 giây</h2>
+        <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem;">1. Zalo Copilot — 4 Lớp WOW &amp; 5 Mảnh Ghép</h2>
+        <div class="form-group">
+          <label class="form-label" for="copilotCustomerSelect">Chọn nhanh khách hàng 1 chạm (hoặc dán SĐT/Tên bên dưới)</label>
+          <select id="copilotCustomerSelect" class="form-control">
+            <option value="">-- Tự nhận diện theo SĐT / Tên trong tin nhắn --</option>
+          </select>
+        </div>
+
+        <div id="livingProfileCard" class="metric-box" style="display:none;margin-bottom:12px;">
+          <div id="reminder5sText" style="font-weight:700;color:var(--navy);margin-bottom:6px;"></div>
+          <div id="livingProfileGrid" style="font-size:13px;line-height:1.5;"></div>
+        </div>
+
         <div class="grid-2">
           <div class="form-group">
-            <label class="form-label" for="copilotTone">Giọng văn theo tệp khách</label>
+            <label class="form-label" for="copilotTone">Giọng văn 3 tệp khách</label>
             <select id="copilotTone" class="form-control">
+              <option value="women_35_55">Chị em 35–55 tuổi (Nhẹ nhàng, đồng cảm)</option>
               <option value="elder">Cô/Chú lớn tuổi (Lễ phép, chậm rãi)</option>
-              <option value="office">Dân văn phòng (Ngắn gọn, khoa học)</option>
-              <option value="young">Bạn trẻ mua cho bố mẹ (Thân thiện)</option>
+              <option value="for_parents">Mua cho Bố Mẹ (Khoa học, hiếu thảo)</option>
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label" for="copilotAction">Chế độ hỗ trợ</label>
+            <label class="form-label" for="copilotAction">Chế độ thực chiến</label>
             <select id="copilotAction" class="form-control">
-              <option value="reply">Gợi ý trả lời + Quy đổi ~50k/ngày</option>
-              <option value="deal_doctor">Deal Doctor (Gỡ ca khó/lưỡng lự)</option>
-              <option value="wake_sleeping">Đánh thức Khách Ngủ Đông</option>
+              <option value="reply">Đầu ra 4 lớp WOW + ~50.000 đ/ngày</option>
+              <option value="deal_doctor">Deal Doctor (Cấp cứu ca bị bơ / lưỡng lự)</option>
+              <option value="wake_sleeping">Đánh thức Khách Ngủ Đông (21–30 ngày)</option>
             </select>
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label" for="copilotInput">Dán tin nhắn Zalo (tự nhận diện SĐT nếu có trong tin)</label>
+          <label class="form-label" for="copilotInput">Dán tin nhắn Zalo hoặc lịch sử chat cũ (tự nhận diện SĐT/Tên)</label>
           <textarea id="copilotInput" class="form-control" rows="4" placeholder="VD: Cô Lan 0981234567 nhắn: Sao bộ này giá cao thế cháu, để cô hỏi con đã..."></textarea>
         </div>
         <div class="form-group">
-          <label class="form-label" for="copilotMediaInput">Hoặc tải Ảnh vỏ lọ/toa thuốc hoặc File ghi âm Zalo (Gemini Multimodal)</label>
+          <label class="form-label" for="copilotMediaInput">Tải Ảnh vỏ lọ/toa thuốc hoặc File ghi âm Zalo (Gemini Multimodal)</label>
           <input id="copilotMediaInput" class="form-control" type="file" accept="image/*,audio/*">
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button id="copilotRunBtn" class="btn btn-primary" type="button" style="flex:1;">Phân tích &amp; Gợi ý câu trả lời</button>
+          <button id="copilotRunBtn" class="btn btn-primary" type="button" style="flex:1;">Phân tích 4 Lớp WOW</button>
+          <button id="wakeBtn" class="btn btn-outline" type="button">Hỏi thăm Ngủ Đông</button>
           <button id="saveWinningBtn" class="btn btn-navy" type="button">Lưu Ca Đỉnh</button>
           <button id="rescueBtn" class="btn btn-outline" type="button">Nhờ Leader Cứu Ca</button>
         </div>
-        <div id="copilotMeta" style="margin-top:10px;font-size:13px;color:var(--muted);"></div>
+        <div id="copilotMeta" style="margin-top:10px;font-size:13px;font-weight:700;color:var(--navy);"></div>
+        <div id="wowOutputBox" style="margin-top:10px;"></div>
         <div id="copilotOutput" class="status-box" style="white-space:pre-line;"></div>
-        <button id="copyCopilotBtn" class="btn btn-outline" type="button" style="display:none;margin-top:8px;">Copy câu trả lời gửi Zalo</button>
       </div>
 
       <!-- Second Brain AI 3 tầng -->

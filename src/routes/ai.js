@@ -6,10 +6,45 @@ import { searchBrainDocs } from './brain.js';
 const DAILY_AI_QUOTA = 50;
 
 const TONE_PREFIX = {
-  elder: 'Dạ con/em xin phép gửi cô/chú (anh/chị) thông tin nhẹ nhàng, dễ hiểu:',
+  women_35_55: 'Chào chị, em chia sẻ nhẹ nhàng để chị dễ chăm cơ – xương – khớp hàng ngày:',
+  elder: 'Dạ con/em xin phép gửi cô/chú thông tin nhẹ nhàng, dễ hiểu:',
+  for_parents: 'Chào bạn, để chăm bố mẹ khỏe khớp bền vững mà dễ uống mỗi ngày:',
   office: 'Chào anh/chị, mình tóm tắt nhanh giải pháp khoa học, tiết kiệm thời gian:',
   young: 'Chào bạn, mình chia sẻ nhanh điểm chính để bạn dễ hình dung nhé:',
 };
+
+function buildLivingProfile(existingJson, customer, rawInput) {
+  let p = {};
+  try {
+    p = JSON.parse(existingJson || '{}');
+  } catch {
+    p = {};
+  }
+  const text = `${customer?.joint_issue || ''} ${rawInput || ''}`.toLowerCase();
+  if (!p.boi_canh) {
+    p.boi_canh = customer?.market_source === 'hot' ? 'Người quen/gia đình' : customer?.market_source === 'online_affiliate' ? 'Khách Online qua link' : 'Khách cần xây niềm tin';
+  }
+  if (/gối|lưng|cổ|vai|gáy|tê|khớp/.test(text) || !p.van_de_khop) {
+    const found = rawInput.match(/(?:đau|mỏi|khô|thoái hóa|tê)\s+[^.,;\n]{2,25}/i)?.[0];
+    p.van_de_khop = found || customer?.joint_issue || p.van_de_khop || 'Chăm sóc khớp chủ động';
+  }
+  if (/dạ dày|huyết áp|tiểu đường|tim|thuốc tây|toa thuốc/.test(text)) {
+    p.benh_nen = rawInput.match(/(?:dạ dày|huyết áp|tiểu đường|tim mạch|thuốc tây)[^.,;\n]{0,25}/i)?.[0] || 'Có bệnh nền / đang dùng thuốc tây (nhắc uống cách 2h)';
+  } else if (!p.benh_nen) {
+    p.benh_nen = 'Chưa ghi nhận bệnh nền đặc biệt';
+  }
+  if (/đắt|tiền|giá|suy nghĩ|hỏi|tác dụng phụ|im lặng/.test(text)) {
+    if (/đắt|tiền|giá/.test(text)) p.rao_can = 'Băn khoăn chi phí (~50k/ngày)';
+    else if (/hỏi/.test(text)) p.rao_can = 'Cần hỏi ý kiến gia đình';
+    else if (/tác dụng phụ/.test(text)) p.rao_can = 'Lo ngại tác dụng phụ';
+    else p.rao_can = 'Đang cân nhắc thêm';
+  } else if (!p.rao_can) {
+    p.rao_can = 'Chưa có rào cản lớn';
+  }
+  p.phan_ung_dung = customer?.stage === 'converted' ? 'Đã sử dụng sản phẩm' : 'Đang tìm hiểu';
+  p.diem_hen = p.diem_hen || 'Hẹn gọi/nhắn lại trong 24–48h';
+  return p;
+}
 
 async function checkDailyQuota(db, memberId) {
   const row = await db
@@ -182,10 +217,10 @@ export async function handleZaloCopilot(request, env) {
   const rawInput = String(body.raw_input || '').trim();
   const mediaBase64 = String(body.media_base64 || '').trim();
   const mediaMimeType = String(body.media_mime_type || '').trim();
-  const tone = ['elder', 'office', 'young'].includes(body.tone) ? body.tone : 'elder';
+  const tone = ['women_35_55', 'elder', 'for_parents', 'office', 'young'].includes(body.tone) ? body.tone : 'women_35_55';
   let customerId = Number(body.customer_id || 0);
 
-  // Auto-detect SĐT trong đoạn chat Zalo để nhận diện khách 1 giây (S1: chỉ tìm khách của chính user)
+  // Auto-detect SĐT hoặc Tên khách trong đoạn chat Zalo để nhận diện khách 1 giây (S1: chỉ tìm khách của chính user)
   let detectedCustomer = null;
   const phoneMatch = rawInput.match(/(?:\+?84|0)[35789]\d{8}/);
   if (customerId > 0) {
@@ -204,6 +239,38 @@ export async function handleZaloCopilot(request, env) {
         .first();
       if (detectedCustomer) customerId = detectedCustomer.id;
     }
+  } else if (rawInput.length >= 2) {
+    const { results: myCusts } = await env.DB.prepare(
+      'SELECT * FROM customers WHERE owner_member_id = ? ORDER BY updated_at DESC LIMIT 50'
+    )
+      .bind(user.id)
+      .all();
+    const lowerRaw = rawInput.toLowerCase();
+    detectedCustomer = (myCusts || []).find((c) => c.name && lowerRaw.includes(c.name.toLowerCase())) || null;
+    if (detectedCustomer) customerId = detectedCustomer.id;
+  }
+
+  // Mở hồ sơ khách -> trả về Bộ nhớ 2 lớp (Thẻ Chân Dung Sống 6 trường + Thẻ Nhắc Nhớ 5s + 10 lượt chat gần nhất)
+  if (action === 'load_customer') {
+    if (!detectedCustomer) return jsonResponse({ error: 'Không tìm thấy khách hàng.' }, 404);
+    const { results: chats } = await env.DB.prepare(
+      'SELECT channel, raw_input, ai_suggestion, created_at FROM customer_interactions WHERE customer_id = ? AND owner_member_id = ? ORDER BY id DESC LIMIT 10'
+    )
+      .bind(detectedCustomer.id, user.id)
+      .all();
+    const profile = buildLivingProfile(detectedCustomer.living_profile_json, detectedCustomer, '');
+    return jsonResponse({
+      ok: true,
+      customer: {
+        id: detectedCustomer.id,
+        name: detectedCustomer.name,
+        market_source: detectedCustomer.market_source,
+        stage: detectedCustomer.stage,
+        living_profile: profile,
+        reminder_5s: `${detectedCustomer.name} (${profile.boi_canh}) • ${profile.van_de_khop} • Rào cản: ${profile.rao_can}`,
+      },
+      recent_chats: chats || [],
+    });
   }
 
   // Lưu Ca Đỉnh vào Sổ tay riêng của chính thành viên
@@ -309,18 +376,53 @@ export async function handleZaloCopilot(request, env) {
     suggestion = `${toneIntro}\n"${detectedCustomer?.name ? `Dạ ${detectedCustomer.name} ơi, ` : ''}bộ chăm sóc cơ xương khớp 3 lớp (Xtra-Cal + Joint Support) là dinh dưỡng bổ sung giúp hỗ trợ độ chắc khỏe xương và sự linh hoạt khớp. Tính ra mỗi ngày chỉ khoảng 50.000đ nhưng được em kèm sát lộ trình 1-3-7-15-25 ngày. Mình bắt đầu với Bộ Đôi Trụ Cột hay Bộ Ba tối ưu luôn ạ?"`;
   }
 
-  const checked = safeCompliantAnswer(suggestion);
+  // Lưu Bộ nhớ 2 lớp (living_profile_json 6 trường + lượt tương tác)
+  const profile = buildLivingProfile(detectedCustomer?.living_profile_json, detectedCustomer, rawInput);
+  if (customerId > 0 && detectedCustomer) {
+    await env.DB.prepare("UPDATE customers SET living_profile_json = ?, updated_at = datetime('now') WHERE id = ?")
+      .bind(JSON.stringify(profile), customerId)
+      .run();
+  }
+
+  // Đầu ra 4 lớp WOW (Đọc vị tâm lý -> Chiến lược 3 bước -> 2-3 mẫu tin nhắn -> Đèn cảnh báo)
+  const wow = {
+    tam_ly:
+      thermometer === 'ready'
+        ? 'Khách đã thấy rõ nhu cầu và đang sẵn sàng chốt đơn.'
+        : thermometer === 'hesitant'
+          ? 'Khách còn lưỡng lự về chi phí hoặc tác dụng, cần hạ phòng thủ và quy đổi theo ngày.'
+          : thermometer === 'cold'
+            ? 'Khách đang im lặng/ngủ đông, cần mở lời bằng quà tặng giá trị 0đ không áp lực bán hàng.'
+            : 'Khách đang ở trạng thái dò la, cần hỏi 2 câu khơi gợi nỗi đau vận động.',
+    chien_luoc: [
+      'Bước 1: Đồng cảm với tình trạng khớp & thói quen sinh hoạt của khách.',
+      'Bước 2: Giải thích ngắn cơ chế 3 lớp (Xương Xtra-Cal + Sụn Joint Support + Cơ) và quy đổi ~50.000đ/ngày.',
+      'Bước 3: Chốt nhẹ nhàng bằng câu hỏi 1 trong 2 (Bộ Đôi 31.60 PV hoặc Bộ Ba 55.55 PV).',
+    ],
+    mau_tin_nhan:
+      action === 'wake_sleeping'
+        ? [
+            `${toneIntro}\n"Chào ${detectedCustomer?.name || 'anh/chị'}, dạo này trở trời nên em nhớ tới tình trạng ${profile.van_de_khop} của anh/chị ngay. Em mới tổng hợp bài tập giãn khớp 5 phút buổi sáng rất nhẹ, em gửi tặng anh/chị xem thử cho đỡ mỏi nhé!"`,
+            `"Anh/chị ${detectedCustomer?.name || ''} ơi, bên em vừa có cẩm nang uống Canxi êm bụng không táo bón, em gửi tặng mình tham khảo thêm nha!"`,
+          ]
+        : [
+            suggestion,
+            `"${detectedCustomer?.name ? `${detectedCustomer.name} ơi, ` : ''}tính ra mỗi ngày chỉ khoảng 50.000đ như ly cà phê sáng nhưng mình chăm đủ 3 lớp Xương - Sụn - Cơ và được em kèm lịch 1-3-7-15-25. Mình bắt đầu trước Bộ Đôi Trụ Cột nhé?"`,
+          ],
+    canh_bao:
+      /dạ dày|huyết áp|tiểu đường|thuốc tây|bệnh nền/.test(`${rawInput} ${profile.benh_nen}`.toLowerCase())
+        ? '🟡 CẢNH BÁO BỆNH NỀN & TUÂN THỦ: Khách có bệnh nền/thuốc tây — nhắc uống cách thuốc bác sĩ 2 giờ, không khuyên bỏ đơn thuốc; tuyệt đối không nói "chữa khỏi/đặc trị".'
+        : '🟢 ĐẠT CHUẨN TUÂN THỦ: Giữ ngôn ngữ thực phẩm bảo vệ sức khỏe và bán đúng giá niêm yết.',
+  };
+
+  const checked = safeCompliantAnswer(wow.mau_tin_nhan[0] || suggestion);
   if (customerId > 0 && detectedCustomer) {
     await env.DB.prepare(
       'INSERT INTO customer_interactions (customer_id, owner_member_id, channel, raw_input, ai_suggestion, compliance_flags) VALUES (?, ?, ?, ?, ?, ?)'
     )
-      .bind(customerId, user.id, 'zalo', rawInput, checked.text, JSON.stringify(checked.flags))
+      .bind(customerId, user.id, 'zalo', rawInput || '[Media Zalo]', checked.text, JSON.stringify(checked.flags))
       .run();
   }
-
-  const profile = detectedCustomer
-    ? JSON.parse(detectedCustomer.living_profile_json || '{}')
-    : { detected_phone: phoneMatch ? phoneMatch[0] : null };
 
   return jsonResponse({
     ok: true,
@@ -331,10 +433,12 @@ export async function handleZaloCopilot(request, env) {
           market_source: detectedCustomer.market_source,
           stage: detectedCustomer.stage,
           living_profile: profile,
+          reminder_5s: `${detectedCustomer.name} (${profile.boi_canh}) • ${profile.van_de_khop} • Rào cản: ${profile.rao_can}`,
         }
-      : null,
+      : { living_profile: profile },
     thermometer,
     daily_cost_hint: '~50.000đ/ngày',
+    wow_output: wow,
     suggestion: checked.text,
     compliance_flags: checked.flags,
   });
