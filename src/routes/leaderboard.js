@@ -14,8 +14,9 @@ export async function handleSubmitOrder(request, env) {
   if (errorResponse) return errorResponse;
 
   const body = await request.json().catch(() => ({}));
-  const bundleType = ['combo_2', 'combo_3', 'xtra_cal', 'joint_support'].includes(body.bundle_type)
-    ? body.bundle_type
+  const rawType = body.bundle_type === 'duo' ? 'combo_2' : body.bundle_type === 'trio' ? 'combo_3' : body.bundle_type;
+  const bundleType = ['combo_2', 'combo_3', 'xtra_cal', 'joint_support'].includes(rawType)
+    ? rawType
     : 'combo_2';
   const quantity = Math.max(1, Number(body.quantity || 1));
   const pvTotal = Number(body.pv_total || (bundleType === 'combo_3' ? 55.55 * quantity : 31.6 * quantity));
@@ -24,6 +25,15 @@ export async function handleSubmitOrder(request, env) {
   const proofUrl = String(body.proof_url || '').trim();
   const customerId = body.customer_id ? Number(body.customer_id) : null;
   const monthKey = String(body.month_key || currentMonthKey());
+
+  if (customerId) {
+    const owned = await env.DB.prepare('SELECT id FROM customers WHERE id = ? AND owner_member_id = ?')
+      .bind(customerId, user.id)
+      .first();
+    if (!owned) {
+      return jsonResponse({ error: 'Khách hàng này không thuộc quyền chăm sóc của bạn.' }, 403);
+    }
+  }
 
   if (!hasCorePillar || pvTotal < 31.6) {
     return jsonResponse(

@@ -1,4 +1,4 @@
-import { jsonResponse, requireAuth } from '../lib/http.js';
+import { isLeaderOrAdmin, jsonResponse, requireAuth } from '../lib/http.js';
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const ALLOWED_TYPES = {
@@ -44,9 +44,12 @@ export async function handleFileUpload(request, env) {
  * Tải / xem tệp đã lưu trên Cloudflare R2 (yêu cầu đăng nhập).
  */
 export async function handleFileGet(request, env, key) {
-  const { errorResponse } = await requireAuth(request, env);
+  const { user, errorResponse } = await requireAuth(request, env);
   if (errorResponse) return errorResponse;
   if (!env.FILES || !key) return jsonResponse({ error: 'Không tìm thấy tệp.' }, 404);
+  if (!isLeaderOrAdmin(user) && !key.startsWith(`${user.id}/`)) {
+    return jsonResponse({ error: 'Bạn không có quyền xem tệp này.' }, 403);
+  }
 
   const obj = await env.FILES.get(key);
   if (!obj) return jsonResponse({ error: 'Tệp không tồn tại trên R2.' }, 404);
