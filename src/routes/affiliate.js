@@ -1,4 +1,4 @@
-import { hashPhoneVN, maskPhone, sha256Hex } from '../lib/crypto.js';
+import { encryptFieldAES, hashPhoneVN, maskPhone, sha256Hex } from '../lib/crypto.js';
 import { isInSubtree, isLeaderOrAdmin, jsonResponse, parseCookies, requireAuth, verifyTurnstile } from '../lib/http.js';
 
 const VISITOR_COOKIE = 'cxk_ref_vid';
@@ -209,11 +209,22 @@ export async function handlePublicLeadCapture(request, env) {
       .bind(owner.id, phoneHash)
       .first();
     if (!dupCust) {
+      const encKey = env.DATA_ENCRYPTION_KEY || env.SESSION_SECRET || 'dev-local-aes-key-2026';
+      const phoneEncrypted = await encryptFieldAES(phone, encKey);
       await env.DB.prepare(
-        `INSERT INTO customers (owner_member_id, name, phone_hash, phone_masked, market_source, source_detail, joint_issue, stage)
-         VALUES (?, ?, ?, ?, 'online_affiliate', ?, ?, 'lead')`
+        `INSERT INTO customers (owner_member_id, name, phone_hash, phone_masked, phone_encrypted, market_source, source_detail, joint_issue, stage)
+         VALUES (?, ?, ?, ?, ?, 'online_affiliate', ?, ?, 'lead')`
       )
-        .bind(owner.id, name, phoneHash, masked, `Link ?ref=${owner.member_code}`, issue)
+        .bind(owner.id, name, phoneHash, masked, phoneEncrypted, `Link ?ref=${owner.member_code}`, issue)
+        .run();
+
+      await env.DB.prepare('INSERT INTO notifications (member_id, type, title, body) VALUES (?, ?, ?, ?)')
+        .bind(
+          owner.id,
+          'care_reminder',
+          `Khách mới từ link Affiliate: ${name} (${masked})`,
+          `Khách hàng ${name} vừa điền form qua link của bạn và đã được khóa 90 ngày trong mục "Khách hàng của tôi".`
+        )
         .run();
     }
 
