@@ -4,7 +4,45 @@ import { jsonResponse, requireAuth } from '../lib/http.js';
 import { searchBrainDocs } from './brain.js';
 
 const DAILY_AI_QUOTA = 50;
-const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-2.5-flash'];
+const GEMINI_MODELS = [
+  'gemini-3.8-flash',
+  'gemini-4-neon',
+  'gemini-4-hydrogen',
+  'gemini-3.5-flash-lite',
+  'gemini-2.5-flash-lite',
+];
+
+function shortName(fullName) {
+  const parts = String(fullName || '').trim().split(/\s+/).filter(Boolean);
+  return parts.length > 0 ? parts[parts.length - 1] : '';
+}
+
+function addressAs(tone, fullName) {
+  const name = shortName(fullName);
+  if (tone === 'elder') return name ? `cô/chú ${name}` : 'cô/chú';
+  if (tone === 'women_35_55') return name ? `chị ${name}` : 'chị';
+  return name ? `anh/chị ${name}` : 'anh/chị';
+}
+
+async function discoverGeminiModel(apiKey) {
+  try {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+    if (!res.ok) return null;
+    const data = await res.json();
+    const models = (data?.models || [])
+      .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+      .map((m) => String(m.name || '').replace(/^models\//, ''))
+      .filter((id) => id.startsWith('gemini-') && !id.includes('embedding') && !id.includes('image'));
+    const preferred =
+      models.find((id) => id.includes('flash') && !id.includes('2.5-flash')) ||
+      models.find((id) => id.includes('neon') || id.includes('hydrogen') || id.includes('argon')) ||
+      models[0] ||
+      null;
+    return preferred;
+  } catch {
+    return null;
+  }
+}
 
 async function callGeminiOnce(apiKey, model, parts, { temperature, maxOutputTokens, jsonMode, useThinkingConfig }) {
   const generationConfig = { temperature, maxOutputTokens };
@@ -91,7 +129,7 @@ async function callGeminiParts(env, parts, { temperature = 0.4, maxOutputTokens 
         temperature,
         maxOutputTokens,
         jsonMode,
-        useThinkingConfig: model === 'gemini-2.5-flash',
+        useThinkingConfig: false,
       });
       if (r1.text) return { text: r1.text, model, error: null };
       lastErr = r1.error || 'empty';
@@ -99,6 +137,18 @@ async function callGeminiParts(env, parts, { temperature = 0.4, maxOutputTokens 
       if (r1.status === 401 || r1.status === 403 || r1.status === 429) {
         return { text: null, model: null, error: lastErr };
       }
+    }
+    // Tự động dò danh sách model đang được Google mở cho API key này nếu các tên cố định đều 404
+    const discovered = await discoverGeminiModel(env.GEMINI_API_KEY);
+    if (discovered && !GEMINI_MODELS.includes(discovered)) {
+      const r2 = await callGeminiOnce(env.GEMINI_API_KEY, discovered, parts, {
+        temperature,
+        maxOutputTokens,
+        jsonMode,
+        useThinkingConfig: false,
+      });
+      if (r2.text) return { text: r2.text, model: discovered, error: null };
+      lastErr = `${discovered}:${r2.error || 'empty'}`;
     }
     return { text: null, model: null, error: lastErr };
   } catch (e) {
@@ -391,19 +441,20 @@ export async function handleZaloCopilot(request, env) {
     .join('\n');
 
   const toneIntro = TONE_PREFIX[tone];
+  const callerName = addressAs(tone, detectedCustomer?.name);
   let geminiWow = null;
   let aiModelUsed = null;
   let aiDebugStatus = env.GEMINI_API_KEY ? 'pending' : 'no_key';
   if (env.GEMINI_API_KEY) {
     const promptText = [
-      'Bạn là Zalo Copilot dinh dưỡng cơ xương khớp Herbalife.',
-      'LUẬT TUYỆT ĐỐI: Sản phẩm Herbalife là thực phẩm bảo vệ sức khỏe / dinh dưỡng bổ sung, KHÔNG phải thuốc chữa bệnh (cấm nói chữa khỏi, đặc trị, thay thế thuốc). Luôn bán đúng giá niêm yết, quy đổi chi phí ~50.000đ/ngày cho Bộ Đôi Trụ Cột (Xtra-Cal + Joint Support = 31.60 PV). Nếu khách có bệnh nền/thuốc tây/toa thuốc/vỏ lọ canxi cũ: nhắc uống cách thuốc tây 2 giờ và KHÔNG khuyên bỏ đơn bác sĩ.',
-      `Chế độ: ${action} | Giọng văn: ${toneIntro}`,
-      `Khách hàng: ${detectedCustomer?.name || 'Khách mới'} | Thẻ Chân Dung Sống hiện tại: ${JSON.stringify(profile)}`,
+      'Bạn là chuyên gia tư vấn dinh dưỡng cơ xương khớp thực chiến trên Zalo (văn phong đời thường, ấm áp, tinh tế như người thật nhắn tin cho người quen — TUYỆT ĐỐI KHÔNG viết kiểu văn mẫu, không mở đầu sáo rỗng, không gọi cả họ và tên).',
+      'NGUYÊN TẮC CHỐT ĐƠN ZALO ĐỈNH CAO:\n1) Nếu khách mới kể triệu chứng/đau mỏi: Mẫu 1 KHÔNG được vội vàng chào bán hay liệt kê tên sản phẩm ngay — hãy đồng cảm thật lòng, cho 1 mẹo chườm/giãn cơ làm dịu ngay tối nay, và hỏi 1 câu ngắn để khách muốn nhắn lại.\n2) Mẫu 2 mới là bước dẫn nhẹ sang giải pháp dinh dưỡng 3 lớp (~50.000đ/ngày cho Bộ Đôi Trụ Cột Xtra-Cal + Joint Support = 31.60 PV) hoặc xử lý rào cản giá/gia đình.\n3) Nếu khách có bệnh nền/thuốc tây/toa thuốc: nhắc uống cách thuốc tây 2 giờ, không khuyên bỏ đơn bác sĩ.\n4) TUYỆT ĐỐI không dùng từ chữa khỏi, đặc trị, thay thế thuốc; luôn giữ đúng giá niêm yết.',
+      `Cách xưng hô với khách: "${callerName}" | Tệp giọng văn: ${tone} | Chế độ: ${action}`,
+      `Hồ sơ khách hàng: ${JSON.stringify(profile)}`,
       recentChats.length ? `5-10 lượt chat gần nhất:\n${recentChats.map((c) => `- Khách: ${c.raw_input} | Gợi ý: ${c.ai_suggestion}`).join('\n')}` : '',
       brainContext ? `Kinh nghiệm Second Brain nội bộ:\n${brainContext}` : '',
-      `Tin nhắn / ghi chú mới nhất: ${rawInput || '[Đính kèm ảnh/voice Zalo]'}`,
-      'Hãy trả về JSON chuẩn (không markdown fence) phân tích SÂU VÀ RIÊNG BIỆT đúng câu hỏi/tình huống cụ thể của khách ở trên, với cấu trúc: {"thermometer":"ready|warm|hesitant|cold","living_profile_updates":{"boi_canh":"","van_de_khop":"","benh_nen":"","rao_can":"","phan_ung_dung":"","diem_hen":""},"wow_output":{"tam_ly":"...","chien_luoc":["Bước 1: ...","Bước 2: ...","Bước 3: ..."],"mau_tin_nhan":["Mẫu 1...","Mẫu 2..."],"canh_bao":"..."}} (chỉ điền các trường living_profile_updates nếu có thông tin mới rõ ràng).',
+      `Tin nhắn mới nhất của khách: ${rawInput || '[Đính kèm ảnh/voice Zalo]'}`,
+      'Trả về JSON chuẩn (không markdown fence): {"thermometer":"ready|warm|hesitant|cold","living_profile_updates":{"boi_canh":"","van_de_khop":"","benh_nen":"","rao_can":"","phan_ung_dung":"","diem_hen":""},"wow_output":{"tam_ly":"Đọc vị ngắn gọn, sắc bén tâm lý thật của khách lúc này","chien_luoc":["Bước 1: ...","Bước 2: ...","Bước 3: ..."],"mau_tin_nhan":["Mẫu 1 (tin nhắn Zalo 2-4 dòng tự nhiên, khiến khách muốn trả lời ngay)","Mẫu 2 (tin nhắn dẫn nhẹ hoặc chốt mềm ~50.000đ/ngày)"],"canh_bao":"..."}}',
     ]
       .filter(Boolean)
       .join('\n\n');
@@ -445,22 +496,22 @@ export async function handleZaloCopilot(request, env) {
     }
   }
 
-function buildSmartFallbackWow({ rawInput, action, thermometer, toneIntro, customer, profile, mediaBase64, mediaMimeType, brainMatches }) {
+function buildSmartFallbackWow({ rawInput, action, thermometer, tone, customer, profile, mediaBase64, mediaMimeType }) {
   const lower = (rawInput || '').toLowerCase();
-  const cName = customer?.name || 'anh/chị';
+  const cName = addressAs(tone, customer?.name);
 
   if (mediaBase64 && mediaMimeType) {
     const isAudio = mediaMimeType.startsWith('audio/');
     return {
-      tam_ly: isAudio ? 'Khách gửi tin nhắn thoại chia sẻ trực tiếp tình trạng sức khỏe, đang cần sự lắng nghe và hướng dẫn an toàn.' : 'Khách gửi ảnh vỏ lọ / toa thuốc cũ để đối chiếu, cần giải thích rõ cách dùng song song an toàn.',
+      tam_ly: isAudio ? 'Khách gửi ghi âm kể trực tiếp tình trạng — cần lắng nghe kỹ và phản hồi ấm áp, an toàn trước khi tư vấn.' : 'Khách gửi ảnh vỏ lọ/toa thuốc để đối chiếu — khách rất cẩn thận và sợ dùng trùng hoặc phản tác dụng.',
       chien_luoc: [
-        'Bước 1: Ghi nhận kỹ loại sản phẩm/đơn thuốc khách đang dùng, tuyệt đối không khuyên bỏ đơn bác sĩ.',
-        'Bước 2: Hướng dẫn uống dinh dưỡng 3 lớp sau ăn và cách thuốc tây ít nhất 2 tiếng để hấp thu êm dịu.',
-        'Bước 3: Đề xuất lộ trình thử 30 ngày (~50.000đ/ngày) kèm lịch theo dõi 1-3-7-15-25.',
+        'Bước 1: Ghi nhận kỹ loại sản phẩm/đơn thuốc khách đang dùng, khẳng định không bỏ đơn bác sĩ.',
+        'Bước 2: Hướng dẫn uống dinh dưỡng cách thuốc tây ít nhất 2 tiếng sau ăn cho êm bụng.',
+        'Bước 3: Chốt nhẹ lộ trình thử 30 ngày (~50.000đ/ngày) kèm nhắc giờ uống mỗi ngày.',
       ],
       mau_tin_nhan: [
-        `${toneIntro}\n"Dạ ${cName} cứ giữ nguyên đơn bác sĩ đang kê nhé! Bên em là dinh dưỡng bổ sung nên mình chỉ cần uống sau ăn và cách thuốc tây 2 tiếng cho êm bụng, hỗ trợ nền xương và sụn chắc khỏe hơn ạ."`,
-        `"Nếu ${cName} muốn dễ theo dõi, mình bắt đầu trước với Bộ Đôi Trụ Cột (Xtra-Cal + Joint Support) trong 30 ngày, em sẽ nhắn nhắc giờ uống cách thuốc cho mình đều đặn nhé!"`,
+        `Em xem kỹ rồi ${cName} ơi, đơn bác sĩ đang kê ${cName} cứ giữ nguyên nhé, đừng ngưng nha. Phần dinh dưỡng bên em lành tính nên chỉ cần uống sau ăn và cách thuốc tây 2 tiếng cho êm bụng thôi ạ.`,
+        `Để dễ theo dõi nhất, ${cName} thử trước 30 ngày (~50.000đ/ngày) xem cơ thể êm dịu hơn không, em sẽ nhắn nhắc giờ uống cách thuốc cho ${cName} mỗi ngày luôn nhé!`,
       ],
       canh_bao: '🟡 CẢNH BÁO BỆNH NỀN & TUÂN THỦ: Nhắc uống cách thuốc bác sĩ 2 giờ, không khuyên bỏ đơn thuốc; tuyệt đối không nói "chữa khỏi/đặc trị".',
     };
@@ -468,15 +519,15 @@ function buildSmartFallbackWow({ rawInput, action, thermometer, toneIntro, custo
 
   if (action === 'wake_sleeping' || (action === 'reply' && thermometer === 'cold')) {
     return {
-      tam_ly: 'Khách đang im lặng/ngủ đông, cần mở lời bằng quà tặng giá trị 0đ hoặc hỏi thăm thời tiết, không áp lực bán hàng.',
+      tam_ly: 'Khách đang im lặng/ngủ đông — nếu nhắn hỏi mua hàng sẽ bị bơ ngay. Cần mở lời bằng sự quan tâm thật lòng hoặc món quà nhỏ 0đ.',
       chien_luoc: [
-        `Bước 1: Hỏi thăm tự nhiên gắn với tình trạng "${profile.van_de_khop}" trước đây của khách.`,
-        'Bước 2: Gửi tặng tài liệu/bài tập 5 phút miễn phí tạo thiện cảm.',
-        'Bước 3: Đặt câu hỏi mở nhẹ nhàng để khách trả lời lại.',
+        `Bước 1: Hỏi thăm tự nhiên gắn với tình trạng "${profile.van_de_khop}" của khách.`,
+        'Bước 2: Tặng bài tập giãn khớp 5 phút miễn phí không kèm bán hàng.',
+        'Bước 3: Chờ khách trả lời rồi mới hỏi thăm tiến triển.',
       ],
       mau_tin_nhan: [
-        `${toneIntro}\n"Chào ${cName}, dạo này thời tiết thay đổi nên em nhớ tới tình trạng ${profile.van_de_khop} của mình ngay. Em mới tổng hợp bài tập giãn khớp 5 phút buổi sáng rất nhẹ, em gửi tặng ${cName} xem thử cho đỡ mỏi nhé!"`,
-        `"${cName} ơi, bên em vừa có cẩm nang uống Canxi êm bụng không táo bón, em gửi tặng mình đọc tham khảo thêm, hoàn toàn miễn phí nha!"`,
+        `Chào ${cName}, mấy nay thời tiết thay đổi tự dưng em nhớ tới ${cName} quá. Không biết dạo này chỗ ${profile.van_de_khop} của ${cName} có đỡ mỏi hơn đợt trước chưa ạ?`,
+        `À em mới lưu được bài tập giãn nhẹ 5 phút buổi sáng giúp đỡ cứng khớp lúc mới ngủ dậy, em gửi ${cName} xem thử cho đỡ mỏi nhé!`,
       ],
       canh_bao: '🟢 ĐẠT CHUẨN TUÂN THỦ: Mở lời tự nhiên, không ép mua, giữ ngôn ngữ thực phẩm bảo vệ sức khỏe.',
     };
@@ -486,51 +537,66 @@ function buildSmartFallbackWow({ rawInput, action, thermometer, toneIntro, custo
     const isFamily = /hỏi vợ|hỏi chồng|hỏi con|gia đình/.test(lower);
     return {
       tam_ly: isFamily
-        ? 'Khách muốn hỏi thêm ý kiến người thân vì chưa tự quyết định chi phí hoặc chưa đủ thông tin để giải thích lại cho gia đình.'
-        : 'Khách còn lưỡng lự về chi phí hoặc hiệu quả, cần hạ phòng thủ và quy đổi chi phí theo ngày (~50.000đ/ngày).',
+        ? 'Khách ngại tự quyết định hoặc sợ người nhà phản đối vì chưa hiểu rõ giá trị so với chi phí.'
+        : 'Khách thấy tổng tiền hơi cao hoặc chưa tin hiệu quả — cần hạ phòng thủ và chia nhỏ giá trị theo ngày (~50.000đ/ngày).',
       chien_luoc: [
-        'Bước 1: Đồng cảm hoàn toàn, không tranh luận hay ép khách quyết định ngay.',
-        isFamily ? 'Bước 2: Gửi tóm tắt ngắn 3 gạch đầu dòng để khách dễ đưa cho người thân xem.' : 'Bước 2: Quy đổi Bộ Đôi Trụ Cột chỉ ~50.000đ/ngày nhưng chăm đủ nền Xương - Sụn.',
-        'Bước 3: Đề xuất gói khởi đầu 30 ngày kèm cam kết đồng hành 1-3-7-15-25.',
+        'Bước 1: Đồng cảm thật lòng, tuyệt đối không tranh luận đúng sai.',
+        isFamily ? 'Bước 2: Gửi 3 ý ngắn gọn để khách dễ nói lại với người nhà.' : 'Bước 2: Quy đổi chi phí ~50.000đ/ngày kèm giá trị chăm sóc 1-1.',
+        'Bước 3: Mở đường lùi nhẹ nhàng bằng gói khởi đầu 30 ngày.',
       ],
       mau_tin_nhan: [
-        `${toneIntro}\n"Em hoàn toàn hiểu băn khoăn của ${cName} ạ. Tính ra mỗi ngày chỉ khoảng 50.000đ như ly cà phê sáng nhưng mình chăm đúng gốc 3 lớp (Xương Xtra-Cal + Sụn Joint Support + Cơ) và có em kèm sát từng tuần."`,
+        `Em hiểu mà ${cName}, mới nghe tổng bộ ai cũng đắn đo giống ${cName} hết á. Nhưng tính ra mỗi ngày chỉ tầm 50.000đ như ly cà phê sáng mà mình chăm đủ nền xương sụn và có em theo sát nhắc uống từng tuần luôn.`,
         isFamily
-          ? `"${cName} cứ trao đổi thêm với gia đình nhé, em gửi sẵn bảng tóm tắt thành phần & cách dùng chuẩn thực phẩm bảo vệ sức khỏe để người nhà mình xem qua cho yên tâm ạ!"`
-          : `"Hay ${cName} bắt đầu thử trước Bộ Đôi Trụ Cột (31.60 PV) trong 30 ngày để cảm nhận độ êm dịu của khớp trước nhé?"`,
+          ? `${cName} cứ bàn thêm với gia đình cho thoải mái nhé. Em nhắn gọn 3 ý chính về thành phần & cách dùng an toàn để ${cName} đưa người nhà xem qua cho yên tâm nha!`
+          : `Hay ${cName} đừng lấy nhiều vội, cứ thử trước Bộ Đôi 30 ngày xem khớp có nhẹ nhàng hơn không đã nhé?`,
       ],
       canh_bao: '🟢 ĐẠT CHUẨN TUÂN THỦ: Bán đúng giá niêm yết, tuyệt đối không giảm giá phá giá.',
     };
   }
 
-  // Phân tích cụ thể theo triệu chứng / câu hỏi trong rawInput
-  let symptomFocus = 'chăm sóc cơ – xương – khớp toàn diện';
-  let symptomReply = `tình trạng ${profile.van_de_khop} thường liên quan đến cả nền xương, dịch sụn và độ dẻo dai của cơ.`;
+  // Tin nhắn tư vấn thực chiến: Mẫu 1 tạo thiện cảm & khiến khách muốn trả lời; Mẫu 2 mới dẫn giải pháp
   if (/cơ|co cứng|mỏi cơ|nhức cơ|chuột rút/.test(lower)) {
-    symptomFocus = 'đau nhức & co cứng cơ kết hợp cột sống/khớp';
-    symptomReply = 'khi cơ bị co cứng và nhức mỏi, bên cạnh việc chườm ấm/giãn cơ nhẹ nhàng, cơ thể rất cần bổ sung Đạm lành mạnh (F1/Đạm) để phục hồi sợi cơ, cùng Canxi (Xtra-Cal) và Joint Support để giảm tải cho khớp và cột sống.';
-  } else if (/lưng|cột sống|thắt lưng|thoát vị/.test(lower)) {
-    symptomFocus = 'đau mỏi vùng thắt lưng / cột sống';
-    symptomReply = 'vùng thắt lưng chịu lực nâng đỡ cả cơ thể nên cần chăm đủ cả 3 lớp: Xtra-Cal giúp chắc nền xương đốt sống, Joint Support hỗ trợ sụn đệm êm ái, và đạm giúp khối cơ lưng khỏe để đỡ cột sống tốt hơn.';
-  } else if (/gối|leo cầu thang|lục cục|khô khớp/.test(lower)) {
-    symptomFocus = 'khô khớp gối / kêu lục cục khi vận động';
-    symptomReply = 'khớp gối hay mỏi hoặc kêu khi đi lại là dấu hiệu cần dưỡng chất cho sụn và dịch khớp (Joint Support) kết hợp nền xương vững (Xtra-Cal) và tránh ngồi xổm, leo cầu thang đột ngột.';
-  } else if (/cổ|vai|gáy|tê/.test(lower)) {
-    symptomFocus = 'mỏi cổ vai gáy / tê bì tay chân';
-    symptomReply = 'mỏi cổ vai gáy thường đi kèm thói quen ngồi lâu và thiếu hụt vi chất nâng đỡ xương khớp; nên kết hợp xoay giãn nhẹ mỗi 45 phút và bổ sung dinh dưỡng 3 lớp đều đặn.';
+    return {
+      tam_ly: 'Khách đang khó chịu vì đau nhức/co cứng cơ và muốn biết cách xử lý ngay. Nếu vội bán sản phẩm lúc này khách sẽ đề phòng và im lặng.',
+      chien_luoc: [
+        'Bước 1: Chỉ ngay mẹo chườm ấm & thả lỏng tại nhà để khách thấy mình thật sự muốn giúp (tạo thiện cảm).',
+        'Bước 2: Hỏi 1 câu ngắn về vị trí & thời điểm đau để khách mở lòng nhắn tiếp.',
+        'Bước 3: Khi khách trả lời, dẫn nhẹ sang thiếu hụt Đạm nuôi cơ + Canxi/khoáng chất (~50.000đ/ngày).',
+      ],
+      mau_tin_nhan: [
+        `${cName} ơi, lúc cơ đang co cứng nhức mỏi thế này, tối nay ${cName} thử chườm ấm chỗ đau tầm 15 phút rồi duỗi nhẹ cho máu lưu thông xem sao nhé. Mà ${cName} hay bị nhức vùng lưng, vai gáy hay bắp chân vậy ạ?`,
+        `À ${cName} để ý thêm nhé: ngoài chườm ấm bên ngoài, hay bị căng cứng cơ thường do cơ thể đang thiếu đạm phục hồi sợi cơ với canxi giúp cơ thư giãn đó. Khi nào đỡ bận ${cName} nhắn em biết tình trạng rõ hơn, em chỉ cách bổ sung nhẹ nhàng tại nhà nha!`,
+      ],
+      canh_bao:
+        /dạ dày|huyết áp|tiểu đường|thuốc tây|bệnh nền/.test(`${rawInput} ${profile.benh_nen}`.toLowerCase())
+          ? '🟡 CẢNH BÁO BỆNH NỀN & TUÂN THỦ: Khách có bệnh nền/thuốc tây — nhắc uống cách thuốc bác sĩ 2 giờ, không khuyên bỏ đơn thuốc; tuyệt đối không nói "chữa khỏi/đặc trị".'
+          : '🟢 ĐẠT CHUẨN TUÂN THỦ: Tư vấn tự nhiên, không phóng đại công dụng.',
+    };
   }
 
-  const brainHint = brainMatches?.[0] ? ` (Tham khảo kinh nghiệm nội bộ: ${brainMatches[0].title})` : '';
+  let area = 'vùng khớp';
+  let tip = 'tránh ngồi lâu một tư thế quá 45 phút và chườm ấm nhẹ buổi tối';
+  if (/lưng|cột sống|thắt lưng|thoát vị/.test(lower)) {
+    area = 'vùng thắt lưng';
+    tip = 'kê gối mỏng dưới khoeo chân khi nằm ngửa và chườm ấm nhẹ vùng lưng 15 phút tối nay';
+  } else if (/gối|leo cầu thang|lục cục|khô khớp/.test(lower)) {
+    area = 'khớp gối';
+    tip = 'hạn chế ngồi xổm hoặc leo cầu thang gấp mấy hôm nay và xoa ấm nhẹ quanh đầu gối';
+  } else if (/cổ|vai|gáy|tê/.test(lower)) {
+    area = 'cổ vai gáy';
+    tip = 'xoay thả lỏng vai nhẹ 2 phút mỗi tiếng ngồi làm việc và chườm ấm vùng gáy tối nay';
+  }
+
   return {
-    tam_ly: `Khách đang chia sẻ trực tiếp về ${symptomFocus}${brainHint}. Cần giải thích đúng nguyên nhân theo mô hình 3 lớp và hỏi thêm mức độ sinh hoạt hàng ngày.`,
+    tam_ly: `Khách đang chia sẻ nỗi đau ở ${area} để tìm lời khuyên tin cậy — cần cho giá trị trước và hỏi ngắn để giữ nhịp trò chuyện.`,
     chien_luoc: [
-      `Bước 1: Hỏi thăm mức độ ${symptomFocus} (bị bao lâu rồi, hay đau vào lúc nào trong ngày).`,
-      'Bước 2: Giải thích ngắn gọn vai trò 3 lớp (Xương Xtra-Cal + Sụn Joint Support + Cơ) đúng tình trạng khách vừa nêu.',
-      'Bước 3: Gợi ý lộ trình Bộ Đôi Trụ Cột (~50.000đ/ngày) hoặc Bộ Ba tối ưu có đủ lớp Cơ.',
+      `Bước 1: Đưa 1 mẹo giảm khó chịu tại nhà cho ${area} để tạo niềm tin ngay.`,
+      'Bước 2: Hỏi ngắn khách bị lâu chưa để khai thác mức độ.',
+      'Bước 3: Sau khi khách phản hồi mới gợi ý lộ trình 3 lớp (~50.000đ/ngày).',
     ],
     mau_tin_nhan: [
-      `${toneIntro}\n"Dạ ${cName} ơi, ${symptomReply} Tình trạng này của mình xuất hiện lâu chưa và thường khó chịu nhất vào buổi sáng hay lúc vận động nhiều ạ?"`,
-      `"Để hỗ trợ êm dịu và bền vững nhất, bên em có lộ trình 3 lớp (Xtra-Cal + Joint Support + Đạm), tính ra mỗi ngày chỉ khoảng 50.000đ và em theo sát lịch 1-3-7-15-25. ${cName} muốn em tư vấn Bộ Đôi Trụ Cột hay Bộ Ba đủ lớp Cơ luôn ạ?"`,
+      `${cName} ơi, đang mỏi ${area} thì tối nay ${cName} thử ${tip} cho dịu bớt nhé. Tình trạng này của ${cName} bị lâu chưa hay mới đợt gần đây ạ?`,
+      `Nếu bị lặp lại nhiều lần thì thường bên trong sụn khớp và nền xương cũng đang cần bồi bổ thêm đó ${cName} (tính ra mỗi ngày chỉ tầm 50.000đ thôi). ${cName} nhắn em biết bị lâu chưa để em chia sẻ cách chăm cho chuẩn nhé!`,
     ],
     canh_bao:
       /dạ dày|huyết áp|tiểu đường|thuốc tây|bệnh nền/.test(`${rawInput} ${profile.benh_nen}`.toLowerCase())
@@ -553,12 +619,11 @@ function buildSmartFallbackWow({ rawInput, action, thermometer, toneIntro, custo
       rawInput,
       action,
       thermometer,
-      toneIntro,
+      tone,
       customer: detectedCustomer,
       profile,
       mediaBase64,
       mediaMimeType,
-      brainMatches,
     });
 
   // Lọc tuân thủ toàn diện cho tất cả các lớp WOW & mọi mẫu tin nhắn
