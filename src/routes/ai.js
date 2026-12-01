@@ -4,7 +4,32 @@ import { jsonResponse, requireAuth } from '../lib/http.js';
 import { searchBrainDocs } from './brain.js';
 
 const DAILY_AI_QUOTA = 50;
-const GEMINI_MODEL = 'gemini-2.5-flash';
+const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+
+async function callGeminiOnce(apiKey, model, parts, { temperature, maxOutputTokens, jsonMode, useThinkingConfig }) {
+  const generationConfig = { temperature, maxOutputTokens };
+  if (useThinkingConfig) generationConfig.thinkingConfig = { thinkingBudget: 0 };
+  if (jsonMode) generationConfig.responseMimeType = 'application/json';
+
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts }],
+        generationConfig,
+      }),
+    }
+  );
+  if (!res.ok) {
+    const errBody = await res.text().catch(() => '');
+    return { text: null, status: res.status, error: `http_${res.status}:${errBody.slice(0, 120)}` };
+  }
+  const data = await res.json();
+  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || null;
+  return text ? { text, status: 200, error: null } : { text: null, status: 200, error: 'empty_candidate' };
+}
 
 const TONE_PREFIX = {
   women_35_55: 'Chào chị, em chia sẻ nhẹ nhàng để chị dễ chăm cơ – xương – khớp hàng ngày:',
@@ -59,31 +84,23 @@ async function checkDailyQuota(db, memberId) {
 
 async function callGeminiParts(env, parts, { temperature = 0.4, maxOutputTokens = 1500, jsonMode = false } = {}) {
   if (!env.GEMINI_API_KEY) return { text: null, error: 'no_key' };
+  let lastErr = 'unknown';
   try {
-    const generationConfig = {
-      temperature,
-      maxOutputTokens,
-      thinkingConfig: { thinkingBudget: 0 },
-    };
-    if (jsonMode) generationConfig.responseMimeType = 'application/json';
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts }],
-          generationConfig,
-        }),
+    for (const model of GEMINI_MODELS) {
+      const r1 = await callGeminiOnce(env.GEMINI_API_KEY, model, parts, {
+        temperature,
+        maxOutputTokens,
+        jsonMode,
+        useThinkingConfig: model === 'gemini-2.5-flash',
+      });
+      if (r1.text) return { text: r1.text, error: null };
+      lastErr = r1.error || 'empty';
+      // Nếu lỗi do key (401/403) hoặc hết quota (429), dừng ngay không cần thử model khác
+      if (r1.status === 401 || r1.status === 403 || r1.status === 429) {
+        return { text: null, error: lastErr };
       }
-    );
-    if (!res.ok) {
-      const errBody = await res.text().catch(() => '');
-      return { text: null, error: `http_${res.status}:${errBody.slice(0, 120)}` };
     }
-    const data = await res.json();
-    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || null;
-    return text ? { text, error: null } : { text: null, error: 'empty_candidate' };
+    return { text: null, error: lastErr };
   } catch (e) {
     return { text: null, error: `exception:${String(e?.message || e).slice(0, 80)}` };
   }
@@ -426,19 +443,99 @@ export async function handleZaloCopilot(request, env) {
     }
   }
 
-  let suggestion = '';
-  if (!geminiWow) {
-    if (mediaBase64 && mediaMimeType) {
-      const isAudio = mediaMimeType.startsWith('audio/');
-      suggestion = `${toneIntro}\n[${isAudio ? 'Phân tích Tin nhắn Thoại Zalo' : 'Phân tích Ảnh Vỏ Lọ / Toa Thuốc'}]\n- Tuyệt đối không tự ý ngưng đơn bác sĩ đang kê.\n- Nhắc khách uống Bộ Đôi Xtra-Cal + Joint Support sau ăn và cách thuốc tây ít nhất 2 tiếng để hấp thu êm dịu.\n- Gợi ý nhắn: "Dạ cô/chú cứ giữ nguyên đơn bác sĩ nhé, mình dùng thêm dinh dưỡng xương khớp cách thuốc 2 tiếng để hỗ trợ nền xương và sụn êm hơn ạ!"`;
-    } else if (action === 'deal_doctor' || (action === 'reply' && thermometer === 'hesitant')) {
-      suggestion = `${toneIntro}\n[Deal Doctor - Gỡ thế bí]\n1) Hạ phòng thủ: "Em hoàn toàn hiểu băn khoăn của anh/chị."\n2) Chốt lại giá trị 3 lớp (Xương - Sụn - Cơ) và quy đổi chỉ ~50.000đ/ngày.\n3) Đề xuất lựa chọn nhẹ: "Anh/chị bắt đầu thử Bộ Đôi Trụ Cột (31.60 PV) trước 30 ngày, em đồng hành nhắc uống 1-1 mỗi tuần nhé!"`;
-    } else if (action === 'wake_sleeping' || (action === 'reply' && thermometer === 'cold')) {
-      suggestion = `${toneIntro}\n[Đánh thức Khách Ngủ Đông]\n"Chào ${detectedCustomer?.name || 'anh/chị'}, dạo này thời tiết thay đổi nên em nhớ tới anh/chị ngay. Em mới tổng hợp bài tập giãn khớp 5 phút buổi sáng rất nhẹ nhàng, em gửi tặng anh/chị xem thử cho đỡ mỏi nhé!"`;
-    } else {
-      suggestion = `${toneIntro}\n"${detectedCustomer?.name ? `Dạ ${detectedCustomer.name} ơi, ` : ''}bộ chăm sóc cơ xương khớp 3 lớp (Xtra-Cal + Joint Support) là dinh dưỡng bổ sung giúp hỗ trợ độ chắc khỏe xương và sự linh hoạt khớp. Tính ra mỗi ngày chỉ khoảng 50.000đ nhưng được em kèm sát lộ trình 1-3-7-15-25 ngày. Mình bắt đầu với Bộ Đôi Trụ Cột hay Bộ Ba tối ưu luôn ạ?"`;
-    }
+function buildSmartFallbackWow({ rawInput, action, thermometer, toneIntro, customer, profile, mediaBase64, mediaMimeType, brainMatches }) {
+  const lower = (rawInput || '').toLowerCase();
+  const cName = customer?.name || 'anh/chị';
+
+  if (mediaBase64 && mediaMimeType) {
+    const isAudio = mediaMimeType.startsWith('audio/');
+    return {
+      tam_ly: isAudio ? 'Khách gửi tin nhắn thoại chia sẻ trực tiếp tình trạng sức khỏe, đang cần sự lắng nghe và hướng dẫn an toàn.' : 'Khách gửi ảnh vỏ lọ / toa thuốc cũ để đối chiếu, cần giải thích rõ cách dùng song song an toàn.',
+      chien_luoc: [
+        'Bước 1: Ghi nhận kỹ loại sản phẩm/đơn thuốc khách đang dùng, tuyệt đối không khuyên bỏ đơn bác sĩ.',
+        'Bước 2: Hướng dẫn uống dinh dưỡng 3 lớp sau ăn và cách thuốc tây ít nhất 2 tiếng để hấp thu êm dịu.',
+        'Bước 3: Đề xuất lộ trình thử 30 ngày (~50.000đ/ngày) kèm lịch theo dõi 1-3-7-15-25.',
+      ],
+      mau_tin_nhan: [
+        `${toneIntro}\n"Dạ ${cName} cứ giữ nguyên đơn bác sĩ đang kê nhé! Bên em là dinh dưỡng bổ sung nên mình chỉ cần uống sau ăn và cách thuốc tây 2 tiếng cho êm bụng, hỗ trợ nền xương và sụn chắc khỏe hơn ạ."`,
+        `"Nếu ${cName} muốn dễ theo dõi, mình bắt đầu trước với Bộ Đôi Trụ Cột (Xtra-Cal + Joint Support) trong 30 ngày, em sẽ nhắn nhắc giờ uống cách thuốc cho mình đều đặn nhé!"`,
+      ],
+      canh_bao: '🟡 CẢNH BÁO BỆNH NỀN & TUÂN THỦ: Nhắc uống cách thuốc bác sĩ 2 giờ, không khuyên bỏ đơn thuốc; tuyệt đối không nói "chữa khỏi/đặc trị".',
+    };
   }
+
+  if (action === 'wake_sleeping' || (action === 'reply' && thermometer === 'cold')) {
+    return {
+      tam_ly: 'Khách đang im lặng/ngủ đông, cần mở lời bằng quà tặng giá trị 0đ hoặc hỏi thăm thời tiết, không áp lực bán hàng.',
+      chien_luoc: [
+        `Bước 1: Hỏi thăm tự nhiên gắn với tình trạng "${profile.van_de_khop}" trước đây của khách.`,
+        'Bước 2: Gửi tặng tài liệu/bài tập 5 phút miễn phí tạo thiện cảm.',
+        'Bước 3: Đặt câu hỏi mở nhẹ nhàng để khách trả lời lại.',
+      ],
+      mau_tin_nhan: [
+        `${toneIntro}\n"Chào ${cName}, dạo này thời tiết thay đổi nên em nhớ tới tình trạng ${profile.van_de_khop} của mình ngay. Em mới tổng hợp bài tập giãn khớp 5 phút buổi sáng rất nhẹ, em gửi tặng ${cName} xem thử cho đỡ mỏi nhé!"`,
+        `"${cName} ơi, bên em vừa có cẩm nang uống Canxi êm bụng không táo bón, em gửi tặng mình đọc tham khảo thêm, hoàn toàn miễn phí nha!"`,
+      ],
+      canh_bao: '🟢 ĐẠT CHUẨN TUÂN THỦ: Mở lời tự nhiên, không ép mua, giữ ngôn ngữ thực phẩm bảo vệ sức khỏe.',
+    };
+  }
+
+  if (action === 'deal_doctor' || (action === 'reply' && thermometer === 'hesitant')) {
+    const isFamily = /hỏi vợ|hỏi chồng|hỏi con|gia đình/.test(lower);
+    return {
+      tam_ly: isFamily
+        ? 'Khách muốn hỏi thêm ý kiến người thân vì chưa tự quyết định chi phí hoặc chưa đủ thông tin để giải thích lại cho gia đình.'
+        : 'Khách còn lưỡng lự về chi phí hoặc hiệu quả, cần hạ phòng thủ và quy đổi chi phí theo ngày (~50.000đ/ngày).',
+      chien_luoc: [
+        'Bước 1: Đồng cảm hoàn toàn, không tranh luận hay ép khách quyết định ngay.',
+        isFamily ? 'Bước 2: Gửi tóm tắt ngắn 3 gạch đầu dòng để khách dễ đưa cho người thân xem.' : 'Bước 2: Quy đổi Bộ Đôi Trụ Cột chỉ ~50.000đ/ngày nhưng chăm đủ nền Xương - Sụn.',
+        'Bước 3: Đề xuất gói khởi đầu 30 ngày kèm cam kết đồng hành 1-3-7-15-25.',
+      ],
+      mau_tin_nhan: [
+        `${toneIntro}\n"Em hoàn toàn hiểu băn khoăn của ${cName} ạ. Tính ra mỗi ngày chỉ khoảng 50.000đ như ly cà phê sáng nhưng mình chăm đúng gốc 3 lớp (Xương Xtra-Cal + Sụn Joint Support + Cơ) và có em kèm sát từng tuần."`,
+        isFamily
+          ? `"${cName} cứ trao đổi thêm với gia đình nhé, em gửi sẵn bảng tóm tắt thành phần & cách dùng chuẩn thực phẩm bảo vệ sức khỏe để người nhà mình xem qua cho yên tâm ạ!"`
+          : `"Hay ${cName} bắt đầu thử trước Bộ Đôi Trụ Cột (31.60 PV) trong 30 ngày để cảm nhận độ êm dịu của khớp trước nhé?"`,
+      ],
+      canh_bao: '🟢 ĐẠT CHUẨN TUÂN THỦ: Bán đúng giá niêm yết, tuyệt đối không giảm giá phá giá.',
+    };
+  }
+
+  // Phân tích cụ thể theo triệu chứng / câu hỏi trong rawInput
+  let symptomFocus = 'chăm sóc cơ – xương – khớp toàn diện';
+  let symptomReply = `tình trạng ${profile.van_de_khop} thường liên quan đến cả nền xương, dịch sụn và độ dẻo dai của cơ.`;
+  if (/cơ|co cứng|mỏi cơ|nhức cơ|chuột rút/.test(lower)) {
+    symptomFocus = 'đau nhức & co cứng cơ kết hợp cột sống/khớp';
+    symptomReply = 'khi cơ bị co cứng và nhức mỏi, bên cạnh việc chườm ấm/giãn cơ nhẹ nhàng, cơ thể rất cần bổ sung Đạm lành mạnh (F1/Đạm) để phục hồi sợi cơ, cùng Canxi (Xtra-Cal) và Joint Support để giảm tải cho khớp và cột sống.';
+  } else if (/lưng|cột sống|thắt lưng|thoát vị/.test(lower)) {
+    symptomFocus = 'đau mỏi vùng thắt lưng / cột sống';
+    symptomReply = 'vùng thắt lưng chịu lực nâng đỡ cả cơ thể nên cần chăm đủ cả 3 lớp: Xtra-Cal giúp chắc nền xương đốt sống, Joint Support hỗ trợ sụn đệm êm ái, và đạm giúp khối cơ lưng khỏe để đỡ cột sống tốt hơn.';
+  } else if (/gối|leo cầu thang|lục cục|khô khớp/.test(lower)) {
+    symptomFocus = 'khô khớp gối / kêu lục cục khi vận động';
+    symptomReply = 'khớp gối hay mỏi hoặc kêu khi đi lại là dấu hiệu cần dưỡng chất cho sụn và dịch khớp (Joint Support) kết hợp nền xương vững (Xtra-Cal) và tránh ngồi xổm, leo cầu thang đột ngột.';
+  } else if (/cổ|vai|gáy|tê/.test(lower)) {
+    symptomFocus = 'mỏi cổ vai gáy / tê bì tay chân';
+    symptomReply = 'mỏi cổ vai gáy thường đi kèm thói quen ngồi lâu và thiếu hụt vi chất nâng đỡ xương khớp; nên kết hợp xoay giãn nhẹ mỗi 45 phút và bổ sung dinh dưỡng 3 lớp đều đặn.';
+  }
+
+  const brainHint = brainMatches?.[0] ? ` (Tham khảo kinh nghiệm nội bộ: ${brainMatches[0].title})` : '';
+  return {
+    tam_ly: `Khách đang chia sẻ trực tiếp về ${symptomFocus}${brainHint}. Cần giải thích đúng nguyên nhân theo mô hình 3 lớp và hỏi thêm mức độ sinh hoạt hàng ngày.`,
+    chien_luoc: [
+      `Bước 1: Hỏi thăm mức độ ${symptomFocus} (bị bao lâu rồi, hay đau vào lúc nào trong ngày).`,
+      'Bước 2: Giải thích ngắn gọn vai trò 3 lớp (Xương Xtra-Cal + Sụn Joint Support + Cơ) đúng tình trạng khách vừa nêu.',
+      'Bước 3: Gợi ý lộ trình Bộ Đôi Trụ Cột (~50.000đ/ngày) hoặc Bộ Ba tối ưu có đủ lớp Cơ.',
+    ],
+    mau_tin_nhan: [
+      `${toneIntro}\n"Dạ ${cName} ơi, ${symptomReply} Tình trạng này của mình xuất hiện lâu chưa và thường khó chịu nhất vào buổi sáng hay lúc vận động nhiều ạ?"`,
+      `"Để hỗ trợ êm dịu và bền vững nhất, bên em có lộ trình 3 lớp (Xtra-Cal + Joint Support + Đạm), tính ra mỗi ngày chỉ khoảng 50.000đ và em theo sát lịch 1-3-7-15-25. ${cName} muốn em tư vấn Bộ Đôi Trụ Cột hay Bộ Ba đủ lớp Cơ luôn ạ?"`,
+    ],
+    canh_bao:
+      /dạ dày|huyết áp|tiểu đường|thuốc tây|bệnh nền/.test(`${rawInput} ${profile.benh_nen}`.toLowerCase())
+        ? '🟡 CẢNH BÁO BỆNH NỀN & TUÂN THỦ: Khách có bệnh nền/thuốc tây — nhắc uống cách thuốc bác sĩ 2 giờ, không khuyên bỏ đơn thuốc; tuyệt đối không nói "chữa khỏi/đặc trị".'
+        : '🟢 ĐẠT CHUẨN TUÂN THỦ: Giữ ngôn ngữ thực phẩm bảo vệ sức khỏe và bán đúng giá niêm yết.',
+  };
+}
 
   // Lưu Bộ nhớ 2 lớp (living_profile_json 6 trường + lượt tương tác)
   if (customerId > 0 && detectedCustomer) {
@@ -448,35 +545,19 @@ export async function handleZaloCopilot(request, env) {
   }
 
   // Đầu ra 4 lớp WOW (Đọc vị tâm lý -> Chiến lược 3 bước -> 2-3 mẫu tin nhắn -> Đèn cảnh báo)
-  const rawWow = geminiWow || {
-    tam_ly:
-      thermometer === 'ready'
-        ? 'Khách đã thấy rõ nhu cầu và đang sẵn sàng chốt đơn.'
-        : thermometer === 'hesitant'
-          ? 'Khách còn lưỡng lự về chi phí hoặc tác dụng, cần hạ phòng thủ và quy đổi theo ngày.'
-          : thermometer === 'cold'
-            ? 'Khách đang im lặng/ngủ đông, cần mở lời bằng quà tặng giá trị 0đ không áp lực bán hàng.'
-            : 'Khách đang ở trạng thái dò la, cần hỏi 2 câu khơi gợi nỗi đau vận động.',
-    chien_luoc: [
-      'Bước 1: Đồng cảm với tình trạng khớp & thói quen sinh hoạt của khách.',
-      'Bước 2: Giải thích ngắn cơ chế 3 lớp (Xương Xtra-Cal + Sụn Joint Support + Cơ) và quy đổi ~50.000đ/ngày.',
-      'Bước 3: Chốt nhẹ nhàng bằng câu hỏi 1 trong 2 (Bộ Đôi 31.60 PV hoặc Bộ Ba 55.55 PV).',
-    ],
-    mau_tin_nhan:
-      action === 'wake_sleeping'
-        ? [
-            `${toneIntro}\n"Chào ${detectedCustomer?.name || 'anh/chị'}, dạo này trở trời nên em nhớ tới tình trạng ${profile.van_de_khop} của anh/chị ngay. Em mới tổng hợp bài tập giãn khớp 5 phút buổi sáng rất nhẹ, em gửi tặng anh/chị xem thử cho đỡ mỏi nhé!"`,
-            `"Anh/chị ${detectedCustomer?.name || ''} ơi, bên em vừa có cẩm nang uống Canxi êm bụng không táo bón, em gửi tặng mình tham khảo thêm nha!"`,
-          ]
-        : [
-            suggestion,
-            `"${detectedCustomer?.name ? `${detectedCustomer.name} ơi, ` : ''}tính ra mỗi ngày chỉ khoảng 50.000đ như ly cà phê sáng nhưng mình chăm đủ 3 lớp Xương - Sụn - Cơ và được em kèm lịch 1-3-7-15-25. Mình bắt đầu trước Bộ Đôi Trụ Cột nhé?"`,
-          ],
-    canh_bao:
-      /dạ dày|huyết áp|tiểu đường|thuốc tây|bệnh nền/.test(`${rawInput} ${profile.benh_nen}`.toLowerCase())
-        ? '🟡 CẢNH BÁO BỆNH NỀN & TUÂN THỦ: Khách có bệnh nền/thuốc tây — nhắc uống cách thuốc bác sĩ 2 giờ, không khuyên bỏ đơn thuốc; tuyệt đối không nói "chữa khỏi/đặc trị".'
-        : '🟢 ĐẠT CHUẨN TUÂN THỦ: Giữ ngôn ngữ thực phẩm bảo vệ sức khỏe và bán đúng giá niêm yết.',
-  };
+  const rawWow =
+    geminiWow ||
+    buildSmartFallbackWow({
+      rawInput,
+      action,
+      thermometer,
+      toneIntro,
+      customer: detectedCustomer,
+      profile,
+      mediaBase64,
+      mediaMimeType,
+      brainMatches,
+    });
 
   // Lọc tuân thủ toàn diện cho tất cả các lớp WOW & mọi mẫu tin nhắn
   const allFlags = new Set();
@@ -501,7 +582,7 @@ export async function handleZaloCopilot(request, env) {
     mau_tin_nhan: checkedMsgs,
     canh_bao: String(rawWow.canh_bao || ''),
   };
-  const finalSuggestion = wow.mau_tin_nhan[0] || suggestion;
+  const finalSuggestion = wow.mau_tin_nhan[0] || '';
   const finalFlags = [...allFlags];
 
   if (customerId > 0 && detectedCustomer) {
