@@ -74,17 +74,25 @@ async function loadNotifications() {
     .join('');
 }
 
+let currentCustomers = [];
+let phonesVisible = false;
+
 async function loadCustomers() {
   const q = currentMarketFilter ? `?market_source=${encodeURIComponent(currentMarketFilter)}` : '';
   const res = await fetch('/api/customers' + q);
   if (!res.ok) return;
   const data = await res.json();
+  currentCustomers = data.customers || [];
+  phonesVisible = false;
+  const toggleBtn = document.getElementById('toggleAllPhonesBtn');
+  if (toggleBtn) toggleBtn.textContent = '👁️ Hiện SĐT';
+
   const tbody = document.getElementById('custTableBody');
-  if (!data.customers.length) {
-    tbody.innerHTML = '<tr><td colspan="5">Chưa có khách hàng nào trong mục này.</td></tr>';
+  if (!currentCustomers.length) {
+    tbody.innerHTML = '<tr><td colspan="4">Chưa có khách hàng nào trong mục này.</td></tr>';
     return;
   }
-  tbody.innerHTML = data.customers
+  tbody.innerHTML = currentCustomers
     .map((c) => {
       let badge = '<span class="badge badge-blue">Chưa khóa</span>';
       if (c.lock_status === 'converted') {
@@ -98,19 +106,37 @@ async function loadCustomers() {
         <td><span id="phone-${c.id}">${escapeHtml(c.phone_masked)}</span></td>
         <td>${MARKET_LABELS[c.market_source] || c.market_source}</td>
         <td>${badge}</td>
-        <td><button class="btn btn-outline" style="min-height:34px;padding:4px 10px;font-size:13px;" onclick="revealPhone(${c.id})">👁️ Hiện SĐT</button></td>
       </tr>`;
     })
     .join('');
 }
 
-window.revealPhone = async (id) => {
-  const res = await fetch(`/api/customers/${id}/reveal-phone`);
-  const data = await res.json();
-  if (res.ok && data.phone) {
-    document.getElementById(`phone-${id}`).textContent = data.phone;
+document.getElementById('toggleAllPhonesBtn')?.addEventListener('click', async () => {
+  const btn = document.getElementById('toggleAllPhonesBtn');
+  if (!currentCustomers.length) return;
+  if (phonesVisible) {
+    for (const c of currentCustomers) {
+      const el = document.getElementById(`phone-${c.id}`);
+      if (el) el.textContent = c.phone_masked;
+    }
+    phonesVisible = false;
+    btn.textContent = '👁️ Hiện SĐT';
+    return;
   }
-};
+  btn.textContent = 'Đang mở...';
+  await Promise.all(
+    currentCustomers.map(async (c) => {
+      const res = await fetch(`/api/customers/${c.id}/reveal-phone`);
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.phone) {
+        const el = document.getElementById(`phone-${c.id}`);
+        if (el) el.textContent = data.phone;
+      }
+    })
+  );
+  phonesVisible = true;
+  btn.textContent = '🙈 Ẩn SĐT';
+});
 
 async function loadApprovals() {
   const res = await fetch('/api/approvals');

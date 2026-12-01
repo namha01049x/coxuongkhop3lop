@@ -83,7 +83,10 @@
     <section class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
         <h2 style="margin:0;color:var(--navy);font-size:1.2rem;">3. Khách hàng của tôi (Bảo mật riêng)</h2>
-        <button id="toggleAddCustBtn" class="btn btn-primary" type="button">+ Thêm khách mới</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="toggleAllPhonesBtn" class="btn btn-outline" type="button" style="min-height:40px;padding:6px 14px;">👁️ Hiện SĐT</button>
+          <button id="toggleAddCustBtn" class="btn btn-primary" type="button">+ Thêm khách mới</button>
+        </div>
       </div>
 
       <div class="pill-row" id="marketFilterRow">
@@ -134,11 +137,10 @@
               <th scope="col">SĐT (Che 4 số)</th>
               <th scope="col">Thị trường</th>
               <th scope="col">Giữ quyền 90 ngày</th>
-              <th scope="col">Thao tác</th>
             </tr>
           </thead>
           <tbody id="custTableBody">
-            <tr><td colspan="5">Đang tải danh sách...</td></tr>
+            <tr><td colspan="4">Đang tải danh sách...</td></tr>
           </tbody>
         </table>
       </div>
