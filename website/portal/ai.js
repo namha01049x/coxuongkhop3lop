@@ -259,7 +259,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       method: 'POST',
       body: JSON.stringify({
         question: q,
-        notebook_mode: document.getElementById('notebookMode')?.value || 'qa',
+        notebook_mode: 'qa',
       }),
     });
     const box = document.getElementById('aiAnswerBox');
