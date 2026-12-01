@@ -15,6 +15,8 @@ function createD1Mock() {
     "migrations/0004_consult_upsell_playbook.sql",
     "migrations/0005_online_care_remarketing.sql",
     "migrations/0006_stage1_extensions.sql",
+    "migrations/0007_stage3_onboarding_and_brain_seed.sql",
+    "migrations/0008_stage5_polish.sql",
   ]) {
     let sql = fs.readFileSync(fn, "utf8");
     sql = sql.replace(/CREATE VIRTUAL TABLE[\s\S]*?;\s*/gi, "");
@@ -296,4 +298,70 @@ test("E2E Giai đoạn 1: Duyệt 2 lớp, Nối cây S11, Link mời HMAC, Cô 
     await decryptFieldAES(enc, env.DATA_ENCRYPTION_KEY),
     "0981501865",
   );
+
+  // 9. Chống Tuyến dưới nhìn ngược lên Tuyến trên & Chống tự bảo trợ (S1/S2)
+  const selfReg = await api(env, "/api/auth/register", "POST", {
+    full_name: "Tự Bảo Trợ",
+    phone: "0933444555",
+    member_code: "VA99999999",
+    sponsor_code: "VA99999999",
+    password: "Password123",
+  });
+  assert.equal(selfReg.status, 400);
+
+  // Đăng ký 1 người ở nhánh ngang (F1 khác dưới VA01089766) đang chờ duyệt
+  await api(env, "/api/auth/register", "POST", {
+    full_name: "Nhánh Ngang B",
+    phone: "0933444666",
+    member_code: "VA01888888",
+    sponsor_code: "VA01089766",
+    password: "Password123",
+  });
+
+  // Tuyến dưới Hiền (VA01235423) dù nâng lên leader cũng KHÔNG thấy nhánh ngang hay tuyến trên
+  DB._raw
+    .prepare(
+      "UPDATE members SET role = 'leader' WHERE member_code = 'VA01235423'",
+    )
+    .run();
+  const hienSubtree = await api(
+    env,
+    "/api/subtree/stats",
+    "GET",
+    null,
+    hienCookie,
+  );
+  assert.equal(hienSubtree.status, 200);
+  const subCodes = (hienSubtree.data.members || []).map((m) => m.member_code);
+  assert.equal(subCodes.includes("VA01083806"), false);
+  assert.equal(subCodes.includes("VA01089766"), false);
+
+  const hienApprovals = await api(
+    env,
+    "/api/approvals",
+    "GET",
+    null,
+    hienCookie,
+  );
+  const appCodes = [
+    ...(hienApprovals.data.tier1_pending || []),
+    ...(hienApprovals.data.tier2_pending || []),
+  ].map((m) => m.member_code);
+  assert.equal(appCodes.includes("VA01888888"), false);
+
+  const hienRollup = await api(
+    env,
+    "/api/goals/rollup",
+    "GET",
+    null,
+    hienCookie,
+  );
+  const rollCodes = (hienRollup.data.members || []).map((m) => m.member_code);
+  assert.equal(rollCodes.includes("VA01083806"), false);
+  assert.equal(rollCodes.includes("VA01089766"), false);
+
+  const hienRadar = await api(env, "/api/admin/radar", "GET", null, hienCookie);
+  const radCodes = (hienRadar.data.members || []).map((m) => m.member_code);
+  assert.equal(radCodes.includes("VA01083806"), false);
+  assert.equal(radCodes.includes("VA01089766"), false);
 });
