@@ -57,10 +57,14 @@ async function checkDailyQuota(db, memberId) {
   return Number(row?.cnt || 0) < DAILY_AI_QUOTA;
 }
 
-async function callGeminiParts(env, parts, { temperature = 0.4, maxOutputTokens = 700, jsonMode = false } = {}) {
-  if (!env.GEMINI_API_KEY) return null;
+async function callGeminiParts(env, parts, { temperature = 0.4, maxOutputTokens = 1500, jsonMode = false } = {}) {
+  if (!env.GEMINI_API_KEY) return { text: null, error: 'no_key' };
   try {
-    const generationConfig = { temperature, maxOutputTokens };
+    const generationConfig = {
+      temperature,
+      maxOutputTokens,
+      thinkingConfig: { thinkingBudget: 0 },
+    };
     if (jsonMode) generationConfig.responseMimeType = 'application/json';
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`,
@@ -73,16 +77,21 @@ async function callGeminiParts(env, parts, { temperature = 0.4, maxOutputTokens 
         }),
       }
     );
-    if (!res.ok) return null;
+    if (!res.ok) {
+      const errBody = await res.text().catch(() => '');
+      return { text: null, error: `http_${res.status}:${errBody.slice(0, 120)}` };
+    }
     const data = await res.json();
-    return data?.candidates?.[0]?.content?.parts?.[0]?.text || null;
-  } catch {
-    return null;
+    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || null;
+    return text ? { text, error: null } : { text: null, error: 'empty_candidate' };
+  } catch (e) {
+    return { text: null, error: `exception:${String(e?.message || e).slice(0, 80)}` };
   }
 }
 
 async function callGeminiIfConfigured(env, systemPrompt, userPrompt) {
-  return callGeminiParts(env, [{ text: `${systemPrompt}\n\n${userPrompt}` }]);
+  const res = await callGeminiParts(env, [{ text: `${systemPrompt}\n\n${userPrompt}` }]);
+  return res.text;
 }
 
 function calcDaysInactive(updatedAt) {
@@ -366,6 +375,7 @@ export async function handleZaloCopilot(request, env) {
 
   const toneIntro = TONE_PREFIX[tone];
   let geminiWow = null;
+  let aiDebugStatus = env.GEMINI_API_KEY ? 'pending' : 'no_key';
   if (env.GEMINI_API_KEY) {
     const promptText = [
       'Bạn là Zalo Copilot dinh dưỡng cơ xương khớp Herbalife.',
@@ -375,7 +385,7 @@ export async function handleZaloCopilot(request, env) {
       recentChats.length ? `5-10 lượt chat gần nhất:\n${recentChats.map((c) => `- Khách: ${c.raw_input} | Gợi ý: ${c.ai_suggestion}`).join('\n')}` : '',
       brainContext ? `Kinh nghiệm Second Brain nội bộ:\n${brainContext}` : '',
       `Tin nhắn / ghi chú mới nhất: ${rawInput || '[Đính kèm ảnh/voice Zalo]'}`,
-      'Hãy trả về JSON chuẩn (không markdown fence) với cấu trúc: {"thermometer":"ready|warm|hesitant|cold","living_profile_updates":{"boi_canh":"","van_de_khop":"","benh_nen":"","rao_can":"","phan_ung_dung":"","diem_hen":""},"wow_output":{"tam_ly":"...","chien_luoc":["Bước 1: ...","Bước 2: ...","Bước 3: ..."],"mau_tin_nhan":["Mẫu 1...","Mẫu 2..."],"canh_bao":"..."}} (chỉ điền các trường living_profile_updates nếu có thông tin mới rõ ràng).',
+      'Hãy trả về JSON chuẩn (không markdown fence) phân tích SÂU VÀ RIÊNG BIỆT đúng câu hỏi/tình huống cụ thể của khách ở trên, với cấu trúc: {"thermometer":"ready|warm|hesitant|cold","living_profile_updates":{"boi_canh":"","van_de_khop":"","benh_nen":"","rao_can":"","phan_ung_dung":"","diem_hen":""},"wow_output":{"tam_ly":"...","chien_luoc":["Bước 1: ...","Bước 2: ...","Bước 3: ..."],"mau_tin_nhan":["Mẫu 1...","Mẫu 2..."],"canh_bao":"..."}} (chỉ điền các trường living_profile_updates nếu có thông tin mới rõ ràng).',
     ]
       .filter(Boolean)
       .join('\n\n');
@@ -384,12 +394,17 @@ export async function handleZaloCopilot(request, env) {
     if (mediaBase64 && mediaMimeType) {
       parts.push({ inlineData: { mimeType: mediaMimeType, data: mediaBase64 } });
     }
-    const rawJson = await callGeminiParts(env, parts, { temperature: 0.35, maxOutputTokens: 1100, jsonMode: true });
+    const { text: rawJson, error: gErr } = await callGeminiParts(env, parts, {
+      temperature: 0.45,
+      maxOutputTokens: 1500,
+      jsonMode: true,
+    });
     if (rawJson) {
       try {
         const parsed = JSON.parse(rawJson.replace(/^```json\s*|\s*```$/g, '').trim());
         if (parsed?.wow_output?.mau_tin_nhan?.length) {
           geminiWow = parsed.wow_output;
+          aiDebugStatus = 'gemini_ok';
           if (['ready', 'warm', 'hesitant', 'cold'].includes(parsed.thermometer)) {
             thermometer = parsed.thermometer;
           }
@@ -399,10 +414,15 @@ export async function handleZaloCopilot(request, env) {
               if (v) profile[k] = v;
             }
           }
+        } else {
+          aiDebugStatus = 'invalid_json_shape';
         }
       } catch {
         geminiWow = null;
+        aiDebugStatus = 'json_parse_error';
       }
+    } else {
+      aiDebugStatus = gErr || 'empty';
     }
   }
 
@@ -495,6 +515,7 @@ export async function handleZaloCopilot(request, env) {
   return jsonResponse({
     ok: true,
     ai_powered: Boolean(geminiWow),
+    ai_status: aiDebugStatus,
     customer: detectedCustomer
       ? {
           id: detectedCustomer.id,
