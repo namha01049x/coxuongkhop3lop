@@ -20,7 +20,10 @@
         </div>
         <div class="form-group">
           <label class="form-label" for="password">Mật khẩu</label>
-          <input class="form-control" id="password" type="password" required placeholder="Nhập mật khẩu">
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input class="form-control" id="password" type="password" required placeholder="Nhập mật khẩu" style="flex:1;">
+            <button id="togglePassBtn" class="btn btn-outline" type="button" style="min-height:46px;padding:0 12px;" aria-label="Hiện hoặc ẩn mật khẩu">👁️</button>
+          </div>
         </div>
         <button class="btn btn-primary btn-full" type="submit">Đăng nhập vào hệ thống</button>
       </form>
@@ -47,6 +50,9 @@
           <input class="form-control" id="rPass" type="password" required minlength="6">
         </div>
         <button class="btn btn-navy btn-full" type="submit">Xác nhận đổi mật khẩu</button>
+        <a class="btn btn-outline btn-full" href="https://zalo.me/0981501865?text=Ch%C3%A0o%20Leader%2C%20nh%E1%BB%9D%20c%E1%BA%A5p%20gi%C3%BAp%20m%C3%A3%20%C4%91%E1%BA%B7t%20l%E1%BA%A1i%20m%E1%BA%ADt%20kh%E1%BA%A9u%20Portal%20nh%C3%A9!" target="_blank" rel="noopener noreferrer" style="margin-top:8px;">
+          💬 Nhắn Zalo Leader xin cấp mã
+        </a>
       </form>
     </div>
   </main>
@@ -76,6 +82,13 @@
       } else {
         showStatus(data.error || 'Đăng nhập thất bại.', false);
       }
+    });
+
+    document.getElementById('togglePassBtn').addEventListener('click', () => {
+      const inp = document.getElementById('password');
+      const isPass = inp.type === 'password';
+      inp.type = isPass ? 'text' : 'password';
+      document.getElementById('togglePassBtn').textContent = isPass ? '🙈' : '👁️';
     });
 
     document.getElementById('toggleReset').addEventListener('click', (e) => {

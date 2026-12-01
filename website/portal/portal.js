@@ -47,10 +47,6 @@ async function initPortal() {
   document.getElementById('affLink').value = origin + data.affiliate_link;
   document.getElementById('inviteLink').value = origin + data.invite_link;
 
-  if (currentUser.role === 'leader' || currentUser.role === 'super_admin') {
-    document.getElementById('resetIssuerBox').style.display = 'block';
-  }
-
   await Promise.all([loadNotifications(), loadCustomers(), loadApprovals(), loadSubtreeStats()]);
 }
 
@@ -287,19 +283,6 @@ document.getElementById('addCustForm').addEventListener('submit', async (e) => {
     e.target.reset();
     await loadCustomers();
   }
-});
-
-document.getElementById('issueResetBtn').addEventListener('click', async () => {
-  const code = document.getElementById('resetTargetCode').value;
-  const res = await fetch('/api/approvals/reset-token', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ member_code: code }),
-  });
-  const data = await res.json();
-  const box = document.getElementById('issueResetResult');
-  box.textContent = res.ok ? data.zalo_text : data.error;
-  box.className = 'status-box ' + (res.ok ? 'ok' : 'err');
 });
 
 document.getElementById('logoutBtn').addEventListener('click', async () => {

@@ -59,6 +59,20 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (user.role === 'super_admin') {
     document.getElementById('bizworksCard').style.display = 'block';
   }
+  if (user.role === 'leader' || user.role === 'super_admin') {
+    document.getElementById('resetIssuerCard').style.display = 'block';
+  }
+
+  document.getElementById('issueResetBtn')?.addEventListener('click', async () => {
+    const code = document.getElementById('resetTargetCode').value;
+    const { ok, data } = await apiJson('/api/approvals/reset-token', {
+      method: 'POST',
+      body: JSON.stringify({ member_code: code }),
+    });
+    const box = document.getElementById('issueResetResult');
+    box.className = `status-box ${ok ? 'ok' : 'err'}`;
+    box.textContent = ok ? data.zalo_text : (data.error || 'Lỗi cấp mã.');
+  });
 
   document.getElementById('runWeeklyBtn').addEventListener('click', async () => {
     await apiJson('/api/insights/weekly', { method: 'POST', body: '{}' });

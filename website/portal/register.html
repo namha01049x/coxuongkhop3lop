@@ -44,7 +44,10 @@
         </div>
         <div class="form-group">
           <label class="form-label" for="password">Mật khẩu (>= 6 ký tự) *</label>
-          <input class="form-control" id="password" type="password" required minlength="6">
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input class="form-control" id="password" type="password" required minlength="6" style="flex:1;">
+            <button id="toggleRegPassBtn" class="btn btn-outline" type="button" style="min-height:46px;padding:0 12px;" aria-label="Hiện hoặc ẩn mật khẩu">👁️</button>
+          </div>
         </div>
         <div id="turnstileBox" style="margin-bottom:12px;"></div>
         <button class="btn btn-primary btn-full" type="submit">Gửi đăng ký tham gia</button>
@@ -88,6 +91,13 @@
         document.head.appendChild(s);
       })
       .catch(() => {});
+
+    document.getElementById('toggleRegPassBtn')?.addEventListener('click', () => {
+      const inp = document.getElementById('password');
+      const isPass = inp.type === 'password';
+      inp.type = isPass ? 'text' : 'password';
+      document.getElementById('toggleRegPassBtn').textContent = isPass ? '🙈' : '👁️';
+    });
 
     document.getElementById('regForm').addEventListener('submit', async (e) => {
       e.preventDefault();
