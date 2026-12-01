@@ -411,9 +411,9 @@ export async function handleZaloCopilot(request, env) {
     if (mediaBase64 && mediaMimeType) {
       const isAudio = mediaMimeType.startsWith('audio/');
       suggestion = `${toneIntro}\n[${isAudio ? 'Phân tích Tin nhắn Thoại Zalo' : 'Phân tích Ảnh Vỏ Lọ / Toa Thuốc'}]\n- Tuyệt đối không tự ý ngưng đơn bác sĩ đang kê.\n- Nhắc khách uống Bộ Đôi Xtra-Cal + Joint Support sau ăn và cách thuốc tây ít nhất 2 tiếng để hấp thu êm dịu.\n- Gợi ý nhắn: "Dạ cô/chú cứ giữ nguyên đơn bác sĩ nhé, mình dùng thêm dinh dưỡng xương khớp cách thuốc 2 tiếng để hỗ trợ nền xương và sụn êm hơn ạ!"`;
-    } else if (action === 'deal_doctor') {
+    } else if (action === 'deal_doctor' || (action === 'reply' && thermometer === 'hesitant')) {
       suggestion = `${toneIntro}\n[Deal Doctor - Gỡ thế bí]\n1) Hạ phòng thủ: "Em hoàn toàn hiểu băn khoăn của anh/chị."\n2) Chốt lại giá trị 3 lớp (Xương - Sụn - Cơ) và quy đổi chỉ ~50.000đ/ngày.\n3) Đề xuất lựa chọn nhẹ: "Anh/chị bắt đầu thử Bộ Đôi Trụ Cột (31.60 PV) trước 30 ngày, em đồng hành nhắc uống 1-1 mỗi tuần nhé!"`;
-    } else if (action === 'wake_sleeping') {
+    } else if (action === 'wake_sleeping' || (action === 'reply' && thermometer === 'cold')) {
       suggestion = `${toneIntro}\n[Đánh thức Khách Ngủ Đông]\n"Chào ${detectedCustomer?.name || 'anh/chị'}, dạo này thời tiết thay đổi nên em nhớ tới anh/chị ngay. Em mới tổng hợp bài tập giãn khớp 5 phút buổi sáng rất nhẹ nhàng, em gửi tặng anh/chị xem thử cho đỡ mỏi nhé!"`;
     } else {
       suggestion = `${toneIntro}\n"${detectedCustomer?.name ? `Dạ ${detectedCustomer.name} ơi, ` : ''}bộ chăm sóc cơ xương khớp 3 lớp (Xtra-Cal + Joint Support) là dinh dưỡng bổ sung giúp hỗ trợ độ chắc khỏe xương và sự linh hoạt khớp. Tính ra mỗi ngày chỉ khoảng 50.000đ nhưng được em kèm sát lộ trình 1-3-7-15-25 ngày. Mình bắt đầu với Bộ Đôi Trụ Cột hay Bộ Ba tối ưu luôn ạ?"`;

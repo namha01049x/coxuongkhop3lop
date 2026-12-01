@@ -196,7 +196,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const { ok, data } = await apiJson('/api/ai/copilot', {
       method: 'POST',
       body: JSON.stringify({
-        action: overrideAction || document.getElementById('copilotAction').value,
+        action: overrideAction || 'reply',
         tone: document.getElementById('copilotTone').value,
         raw_input: document.getElementById('copilotInput').value,
         customer_id: lastDetectedCustomerId || undefined,
