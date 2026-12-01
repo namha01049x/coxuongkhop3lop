@@ -218,7 +218,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     if (data.customer) renderLivingProfile(data.customer, data.recent_chats || []);
     document.getElementById('copilotMeta').textContent =
-      `${data.ai_powered ? '✨ Gemini AI' : `⚡ Chuẩn nội bộ (${data.ai_status || 'offline'})`} • Nhiệt kế: ${THERMOMETER_LABELS[data.thermometer] || data.thermometer} • Quy đổi: ${data.daily_cost_hint}${data.customer?.name ? ` • Khách: ${data.customer.name}` : ''}`;
+      `${data.ai_powered ? `✨ Gemini AI (${data.ai_model || 'Pro'})` : `⚡ Chuẩn nội bộ (${data.ai_status || 'offline'})`} • Nhiệt kế: ${THERMOMETER_LABELS[data.thermometer] || data.thermometer} • Quy đổi: ${data.daily_cost_hint}${data.customer?.name ? ` • Khách: ${data.customer.name}` : ''}`;
     renderWowOutput(data.wow_output);
   };
 

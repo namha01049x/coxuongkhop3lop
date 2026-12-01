@@ -4,7 +4,7 @@ import { jsonResponse, requireAuth } from '../lib/http.js';
 import { searchBrainDocs } from './brain.js';
 
 const DAILY_AI_QUOTA = 50;
-const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+const GEMINI_MODELS = ['gemini-2.5-pro', 'gemini-2.5-flash', 'gemini-2.0-flash'];
 
 async function callGeminiOnce(apiKey, model, parts, { temperature, maxOutputTokens, jsonMode, useThinkingConfig }) {
   const generationConfig = { temperature, maxOutputTokens };
@@ -83,26 +83,27 @@ async function checkDailyQuota(db, memberId) {
 }
 
 async function callGeminiParts(env, parts, { temperature = 0.4, maxOutputTokens = 1500, jsonMode = false } = {}) {
-  if (!env.GEMINI_API_KEY) return { text: null, error: 'no_key' };
+  if (!env.GEMINI_API_KEY) return { text: null, model: null, error: 'no_key' };
   let lastErr = 'unknown';
   try {
     for (const model of GEMINI_MODELS) {
+      const isPro = model === 'gemini-2.5-pro';
       const r1 = await callGeminiOnce(env.GEMINI_API_KEY, model, parts, {
         temperature,
-        maxOutputTokens,
+        maxOutputTokens: isPro ? Math.max(maxOutputTokens, 4096) : maxOutputTokens,
         jsonMode,
         useThinkingConfig: model === 'gemini-2.5-flash',
       });
-      if (r1.text) return { text: r1.text, error: null };
+      if (r1.text) return { text: r1.text, model, error: null };
       lastErr = r1.error || 'empty';
       // Nếu lỗi do key (401/403) hoặc hết quota (429), dừng ngay không cần thử model khác
       if (r1.status === 401 || r1.status === 403 || r1.status === 429) {
-        return { text: null, error: lastErr };
+        return { text: null, model: null, error: lastErr };
       }
     }
-    return { text: null, error: lastErr };
+    return { text: null, model: null, error: lastErr };
   } catch (e) {
-    return { text: null, error: `exception:${String(e?.message || e).slice(0, 80)}` };
+    return { text: null, model: null, error: `exception:${String(e?.message || e).slice(0, 80)}` };
   }
 }
 
@@ -392,6 +393,7 @@ export async function handleZaloCopilot(request, env) {
 
   const toneIntro = TONE_PREFIX[tone];
   let geminiWow = null;
+  let aiModelUsed = null;
   let aiDebugStatus = env.GEMINI_API_KEY ? 'pending' : 'no_key';
   if (env.GEMINI_API_KEY) {
     const promptText = [
@@ -411,7 +413,7 @@ export async function handleZaloCopilot(request, env) {
     if (mediaBase64 && mediaMimeType) {
       parts.push({ inlineData: { mimeType: mediaMimeType, data: mediaBase64 } });
     }
-    const { text: rawJson, error: gErr } = await callGeminiParts(env, parts, {
+    const { text: rawJson, model: usedModel, error: gErr } = await callGeminiParts(env, parts, {
       temperature: 0.45,
       maxOutputTokens: 1500,
       jsonMode: true,
@@ -421,6 +423,7 @@ export async function handleZaloCopilot(request, env) {
         const parsed = JSON.parse(rawJson.replace(/^```json\s*|\s*```$/g, '').trim());
         if (parsed?.wow_output?.mau_tin_nhan?.length) {
           geminiWow = parsed.wow_output;
+          aiModelUsed = usedModel;
           aiDebugStatus = 'gemini_ok';
           if (['ready', 'warm', 'hesitant', 'cold'].includes(parsed.thermometer)) {
             thermometer = parsed.thermometer;
@@ -596,6 +599,7 @@ function buildSmartFallbackWow({ rawInput, action, thermometer, toneIntro, custo
   return jsonResponse({
     ok: true,
     ai_powered: Boolean(geminiWow),
+    ai_model: aiModelUsed,
     ai_status: aiDebugStatus,
     customer: detectedCustomer
       ? {
