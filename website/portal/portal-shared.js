@@ -36,6 +36,11 @@ export function applyUiMode(mode) {
 }
 
 export async function initPortalHeader() {
+  if (!sessionStorage.getItem('cxk_session_active')) {
+    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+    location.href = '/portal/login.html';
+    return null;
+  }
   const res = await fetch('/api/auth/me');
   if (!res.ok) {
     location.href = '/portal/login.html';

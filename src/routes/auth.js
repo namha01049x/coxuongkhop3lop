@@ -234,7 +234,7 @@ export async function handleLogin(request, env) {
     secret
   );
   const isHttps = new URL(request.url).protocol === 'https:';
-  const cookie = `${COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; Path=/; Max-Age=${60 * 60 * 24 * 30}; SameSite=Lax${isHttps ? '; Secure' : ''}`;
+  const cookie = `${COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Lax${isHttps ? '; Secure' : ''}`;
 
   return jsonResponse(
     {

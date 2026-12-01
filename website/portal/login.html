@@ -78,6 +78,7 @@
       const data = await res.json();
       if (res.ok && data.ok) {
         localStorage.clear();
+        sessionStorage.setItem('cxk_session_active', '1');
         window.location.href = '/portal/';
       } else {
         showStatus(data.error || 'Đăng nhập thất bại.', false);
