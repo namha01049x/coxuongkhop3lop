@@ -19,11 +19,41 @@ export function fmtNum(n, digits = 2) {
 
 export async function apiJson(url, options = {}) {
   const res = await fetch(url, {
+    cache: 'no-store',
     headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
     ...options,
   });
   const data = await res.json().catch(() => ({}));
   return { ok: res.ok, status: res.status, data };
+}
+
+/**
+ * Tự động đồng bộ dữ liệu giữa máy tính, điện thoại và tablet khi chuyển tab/mở lại app hoặc định kỳ.
+ */
+export function startCrossDeviceSync(syncFn, intervalMs = 20000) {
+  if (typeof syncFn !== 'function') return;
+  let lastRun = Date.now();
+  let running = false;
+
+  const trigger = async () => {
+    if (running || document.visibilityState === 'hidden') return;
+    if (Date.now() - lastRun < 1500) return;
+    running = true;
+    lastRun = Date.now();
+    try {
+      await syncFn();
+    } catch {
+      // ignore transient network glitches during background sync
+    } finally {
+      running = false;
+    }
+  };
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') trigger();
+  });
+  window.addEventListener('focus', trigger);
+  setInterval(trigger, intervalMs);
 }
 
 export function applyUiMode(mode) {
@@ -41,7 +71,7 @@ export async function initPortalHeader() {
     location.href = '/portal/login.html';
     return null;
   }
-  const res = await fetch('/api/auth/me');
+  const res = await fetch('/api/auth/me', { cache: 'no-store' });
   if (!res.ok) {
     location.href = '/portal/login.html';
     return null;

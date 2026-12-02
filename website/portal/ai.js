@@ -1,4 +1,4 @@
-import { apiJson, escHtml, initPortalHeader } from './portal-shared.js';
+import { apiJson, escHtml, initPortalHeader, startCrossDeviceSync } from './portal-shared.js';
 
 let lastDetectedCustomerId = 0;
 let aiThreads = [];
@@ -57,8 +57,7 @@ function renderActiveThread() {
   document.getElementById('aiErrorBox').style.display = 'none';
 
   if (!activeMessages.length) {
-    stream.innerHTML =
-      '<div style="color:var(--muted);font-size:13.5px;padding:12px;background:var(--deep);border-radius:12px;border:1px solid var(--border-subtle);">Bắt đầu cuộc trò chuyện mới bên dưới hoặc chọn lại một cuộc trò chuyện ở cột bên trái để xem toàn bộ nội dung.</div>';
+    stream.innerHTML = '';
   } else {
     stream.innerHTML = activeMessages
       .map(
@@ -309,6 +308,16 @@ async function loadHistoryAndEscalations() {
         await loadHistoryAndEscalations();
       });
     });
+    if (activeThreadId) {
+      const current = aiThreads.find((x) => x.thread_id === activeThreadId);
+      if (current) {
+        activeMessages = [...(current.messages || [])];
+      } else {
+        activeThreadId = null;
+        activeMessages = [];
+      }
+      renderActiveThread();
+    }
   } else {
     histBox.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:6px 4px;">Chưa có cuộc trò chuyện nào.</div>';
   }
@@ -435,4 +444,5 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   await loadHistoryAndEscalations();
+  startCrossDeviceSync(() => loadHistoryAndEscalations());
 });

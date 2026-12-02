@@ -36,7 +36,7 @@ async function initPortal() {
     window.location.href = '/portal/login.html';
     return;
   }
-  const res = await fetch('/api/auth/me');
+  const res = await fetch('/api/auth/me', { cache: 'no-store' });
   if (!res.ok) {
     window.location.href = '/portal/login.html';
     return;
@@ -58,6 +58,18 @@ async function initPortal() {
   }
 
   await Promise.all([loadNotifications(), loadCustomers(), loadApprovals(), loadSubtreeStats()]);
+
+  let lastSync = Date.now();
+  const syncOverview = async () => {
+    if (document.visibilityState === 'hidden' || Date.now() - lastSync < 1500) return;
+    lastSync = Date.now();
+    await Promise.all([loadNotifications(), loadCustomers(), loadApprovals(), loadSubtreeStats()]);
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') syncOverview();
+  });
+  window.addEventListener('focus', syncOverview);
+  setInterval(syncOverview, 20000);
 }
 
 async function loadNotifications() {
