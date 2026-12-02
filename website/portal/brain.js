@@ -197,46 +197,9 @@ async function loadDocs() {
   render3dGraph(allDocs);
 }
 
-async function loadGaps() {
-  const { ok, data } = await apiJson('/api/brain/gaps');
-  if (!ok) return;
-  const body = document.getElementById('gapsBody');
-  if (!data.gaps?.length) {
-    body.innerHTML = '<tr><td colspan="5" style="color:var(--muted);">Chưa có lỗ hổng tri thức nào.</td></tr>';
-    return;
-  }
-  body.innerHTML = data.gaps
-    .map(
-      (g) => `
-      <tr>
-        <td>${escHtml(g.full_name)} (${escHtml(g.member_code)})</td>
-        <td>${escHtml(g.question)}</td>
-        <td>${g.feedback === 'down' ? '👎 Chưa hài lòng' : g.feedback === 'up' ? '👍 Tốt' : 'Tầng 3'}</td>
-        <td><span class="badge ${g.status === 'open' ? 'badge-yellow' : 'badge-green'}">${g.status}</span></td>
-        <td>${g.status === 'open' ? `<button class="btn btn-primary resolve-gap-btn" data-id="${g.id}" type="button" style="min-height:34px;padding:4px 10px;">Đánh dấu đã xử lý</button>` : 'Đã xử lý'}</td>
-      </tr>`
-    )
-    .join('');
-
-  body.querySelectorAll('.resolve-gap-btn').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      await apiJson('/api/brain/gaps/resolve', {
-        method: 'POST',
-        body: JSON.stringify({ gap_id: Number(btn.dataset.id) }),
-      });
-      await loadGaps();
-    });
-  });
-}
-
 document.addEventListener('DOMContentLoaded', async () => {
   const user = await initPortalHeader();
   if (!user) return;
-  const isLeader = user.role === 'leader' || user.role === 'super_admin';
-  if (isLeader) {
-    document.getElementById('gapsCard').style.display = 'block';
-    await loadGaps();
-  }
 
   document.getElementById('tabViewDocBtn').addEventListener('click', () => setRightMode('view'));
   document.getElementById('tabAddDocBtn').addEventListener('click', () => setRightMode('add'));
@@ -322,8 +285,5 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   await loadDocs();
-  startCrossDeviceSync(async () => {
-    await loadDocs();
-    if (isLeader) await loadGaps();
-  });
+  startCrossDeviceSync(() => loadDocs());
 });
