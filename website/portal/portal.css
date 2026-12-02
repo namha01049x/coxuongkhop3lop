@@ -667,3 +667,160 @@ tr:hover td {
     font-size: 16px;
   }
 }
+
+/* Bộ Não AI (3-Pane Cockpit giống mlmbrain.net/quan-tri-bo-nao) */
+.brain-header-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.brain-stats-pill {
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--deep);
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  padding: 5px 12px;
+}
+.brain-mobile-tabs {
+  display: none;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.brain-cockpit {
+  display: grid;
+  grid-template-columns: 260px 1fr 330px;
+  gap: 12px;
+  align-items: stretch;
+  min-height: 560px;
+}
+.brain-vault-col,
+.brain-detail-col {
+  background: var(--deep);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 620px;
+  overflow: hidden;
+}
+.brain-vault-tree {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-right: 2px;
+}
+.brain-vault-item {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 8px 10px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.brain-vault-item:hover {
+  background: var(--elevated);
+}
+.brain-vault-item.active {
+  background: var(--gold);
+  color: #121b24;
+  font-weight: 500;
+}
+.brain-vault-meta {
+  font-size: 11px;
+  opacity: 0.72;
+  margin-top: 2px;
+}
+.brain-graph-col {
+  position: relative;
+  background: #070a11;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  min-height: 540px;
+  overflow: hidden;
+}
+#brain3dCanvas {
+  width: 100%;
+  height: 100%;
+  min-height: 540px;
+}
+.brain-graph-toolbar {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 5;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.brain-graph-filters {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  right: 10px;
+  z-index: 5;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.brain-graph-btn {
+  background: rgba(18, 27, 36, 0.86);
+  border: 1px solid rgba(255, 177, 98, 0.35);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.brain-graph-btn.active {
+  background: var(--gold);
+  color: #121b24;
+  font-weight: 500;
+  border-color: transparent;
+}
+.brain-detail-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+@media (max-width: 1040px) {
+  .brain-mobile-tabs {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .brain-cockpit {
+    grid-template-columns: 1fr;
+    min-height: auto;
+  }
+  .brain-vault-col,
+  .brain-graph-col,
+  .brain-detail-col {
+    display: none;
+  }
+  .brain-cockpit[data-mobile-pane='vault'] .brain-vault-col,
+  .brain-cockpit[data-mobile-pane='graph'] .brain-graph-col,
+  .brain-cockpit[data-mobile-pane='detail'] .brain-detail-col {
+    display: flex;
+  }
+  .brain-cockpit[data-mobile-pane='graph'] .brain-graph-col {
+    display: block;
+    min-height: 420px;
+  }
+  #brain3dCanvas {
+    min-height: 420px;
+  }
+}
