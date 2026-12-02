@@ -494,9 +494,35 @@ tr:hover td {
   display: flex;
   flex-direction: column;
   gap: 0;
-  max-height: 520px;
-  overflow-y: auto;
-  padding: 4px 8px 8px 2px;
+  padding: 4px 4px 12px 2px;
+}
+.ai-composer-sticky {
+  position: sticky;
+  bottom: 8px;
+  z-index: 15;
+  background: rgba(18, 27, 36, 0.96);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 10px 12px;
+}
+.ai-composer-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.ai-composer-row .form-control {
+  flex: 1;
+  min-height: 44px;
+  max-height: 140px;
+  resize: vertical;
+  border: 0;
+  background: transparent;
+  padding: 8px 6px;
+}
+.ai-composer-row .form-control:focus {
+  box-shadow: none;
 }
 .ai-turn-group {
   display: flex;

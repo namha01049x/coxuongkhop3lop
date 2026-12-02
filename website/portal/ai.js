@@ -316,6 +316,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('aiQuestion').focus();
   });
 
+  document.getElementById('aiQuestion')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      document.getElementById('aiAskForm')?.requestSubmit();
+    }
+  });
+
   document.getElementById('aiAskForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const inputEl = document.getElementById('aiQuestion');
