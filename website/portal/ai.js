@@ -1,7 +1,70 @@
 import { apiJson, escHtml, initPortalHeader } from './portal-shared.js';
 
 let lastDetectedCustomerId = 0;
-let lastAiAsk = { question: '', tier_used: 2 };
+let lastAiAsk = { question: '', tier_used: 2, answer_md: '' };
+let aiHistoryItems = [];
+let activeHistoryId = null;
+
+function formatAiMarkdown(md) {
+  const lines = escHtml(md || '').split('\n');
+  let html = '';
+  let inList = false;
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    const bolded = line.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    if (!line) {
+      if (inList) {
+        html += '</ul>';
+        inList = false;
+      }
+      continue;
+    }
+    if (/^#{1,3}\s+/.test(line)) {
+      if (inList) {
+        html += '</ul>';
+        inList = false;
+      }
+      html += `<h4>${bolded.replace(/^#{1,3}\s+/, '')}</h4>`;
+    } else if (/^[-*•]\s+/.test(line)) {
+      if (!inList) {
+        html += '<ul>';
+        inList = true;
+      }
+      html += `<li>${bolded.replace(/^[-*•]\s+/, '')}</li>`;
+    } else {
+      if (inList) {
+        html += '</ul>';
+        inList = false;
+      }
+      html += `<p style="margin:6px 0;">${bolded}</p>`;
+    }
+  }
+  if (inList) html += '</ul>';
+  return html || '<p style="margin:0;">(Không có nội dung)</p>';
+}
+
+function showAiConversation({ id = null, question, answer_md, tier_used, created_at = '' }) {
+  activeHistoryId = id;
+  lastAiAsk = { question: question || '', tier_used: tier_used || 2, answer_md: answer_md || '' };
+
+  const tierEl = document.getElementById('aiTierBadge');
+  const qBanner = document.getElementById('aiQuestionBanner');
+  const ansBox = document.getElementById('aiAnswerBox');
+  const errBox = document.getElementById('aiErrorBox');
+  const fbRow = document.getElementById('aiFeedbackRow');
+
+  errBox.style.display = 'none';
+  tierEl.innerHTML = `<span class="badge ${tier_used === 2 ? 'badge-green' : 'badge-yellow'}">Tầng ${tier_used}: ${tier_used === 2 ? 'Tổng hợp Giáo trình nội bộ' : 'Gemini Kiến thức bổ trợ'}</span>${created_at ? ` <span style="font-size:12px;color:var(--muted);margin-left:6px;">${escHtml(created_at)}</span>` : ''}`;
+  qBanner.style.display = 'block';
+  qBanner.innerHTML = `<strong>Câu hỏi:</strong> ${escHtml(question || '')}`;
+  ansBox.style.display = 'block';
+  ansBox.innerHTML = formatAiMarkdown(answer_md);
+  fbRow.style.display = 'flex';
+
+  document.querySelectorAll('#aiHistoryList .ai-history-item').forEach((btn) => {
+    btn.classList.toggle('active', Number(btn.dataset.id) === Number(id));
+  });
+}
 
 const THERMOMETER_LABELS = {
   ready: '🔴 Tín hiệu Chốt',
@@ -22,7 +85,7 @@ function renderLivingProfile(customer, recentChats = []) {
   const sleepEl = document.getElementById('sleepingBadge');
   if (customer.is_sleeping) {
     sleepEl.style.display = 'block';
-    sleepEl.textContent = `❄️ Khách đang ngủ đông (${customer.days_inactive} ngày chưa tương tác) — Bấm "Hỏi thăm Ngủ Đông" để mở lời tự nhiên!`;
+    sleepEl.textContent = `❄️ Khách đang ngủ đông (${customer.days_inactive} ngày chưa tương tác) — Bấm "Hỏi Thăm Ngủ Đông" để mở lời tự nhiên!`;
   } else {
     sleepEl.style.display = 'none';
   }
@@ -120,19 +183,26 @@ async function loadHistoryAndEscalations() {
   const [histRes, escRes] = await Promise.all([apiJson('/api/ai/history'), apiJson('/api/escalations')]);
 
   const histBox = document.getElementById('aiHistoryList');
-  if (histRes.ok && histRes.data.history?.length) {
-    histBox.innerHTML = histRes.data.history
-      .slice(0, 6)
+  aiHistoryItems = histRes.ok && Array.isArray(histRes.data.history) ? histRes.data.history : [];
+  if (aiHistoryItems.length) {
+    histBox.innerHTML = aiHistoryItems
       .map(
         (h) => `
-        <div class="metric-box" style="margin-bottom:8px;">
-          <div style="font-size:12px;color:var(--muted);">Tầng ${h.tier_used} • ${escHtml(h.created_at)}</div>
-          <strong>${escHtml(h.question)}</strong>
-        </div>`
+        <button class="ai-history-item${Number(activeHistoryId) === Number(h.id) ? ' active' : ''}" data-id="${h.id}" type="button">
+          <div class="ai-history-title">${escHtml(h.question)}</div>
+          <div class="ai-history-meta">Tầng ${h.tier_used} • ${escHtml(h.created_at || '')}</div>
+        </button>`
       )
       .join('');
+
+    histBox.querySelectorAll('.ai-history-item').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const item = aiHistoryItems.find((x) => Number(x.id) === Number(btn.dataset.id));
+        if (item) showAiConversation(item);
+      });
+    });
   } else {
-    histBox.innerHTML = '<div style="color:var(--muted);">Chưa có lịch sử hỏi AI.</div>';
+    histBox.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:6px 4px;">Chưa có cuộc trò chuyện nào.</div>';
   }
 
   const escBox = document.getElementById('escalationsList');
@@ -223,38 +293,22 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('copilotRunBtn').addEventListener('click', () => runCopilot());
   document.getElementById('wakeBtn').addEventListener('click', () => runCopilot('wake_sleeping'));
 
-  document.getElementById('saveWinningBtn').addEventListener('click', async () => {
-    const { ok, data } = await apiJson('/api/ai/copilot', {
-      method: 'POST',
-      body: JSON.stringify({
-        action: 'save_winning_case',
-        raw_input: document.getElementById('copilotInput').value,
-        customer_id: lastDetectedCustomerId || undefined,
-      }),
-    });
-    const out = document.getElementById('copilotOutput');
-    out.className = `status-box ${ok ? 'ok' : 'err'}`;
-    out.textContent = ok ? 'Đã lưu Ca Đỉnh vào Sổ tay riêng của bạn!' : (data.error || 'Lỗi lưu ca.');
-  });
-
-  document.getElementById('rescueBtn').addEventListener('click', async () => {
-    const { ok, data } = await apiJson('/api/ai/copilot', {
-      method: 'POST',
-      body: JSON.stringify({
-        action: 'request_rescue',
-        raw_input: document.getElementById('copilotInput').value,
-        customer_id: lastDetectedCustomerId || undefined,
-      }),
-    });
-    const out = document.getElementById('copilotOutput');
-    out.className = `status-box ${ok ? 'ok' : 'err'}`;
-    out.textContent = ok ? 'Đã gửi ca sang Leader trực tiếp hỗ trợ!' : (data.error || 'Cần dán SĐT khách đã có trong danh sách để nhờ cứu ca.');
-    if (ok) await loadHistoryAndEscalations();
+  document.getElementById('newAiChatBtn')?.addEventListener('click', () => {
+    activeHistoryId = null;
+    document.getElementById('aiQuestion').value = '';
+    document.getElementById('aiTierBadge').innerHTML = '';
+    document.getElementById('aiQuestionBanner').style.display = 'none';
+    document.getElementById('aiAnswerBox').style.display = 'none';
+    document.getElementById('aiErrorBox').style.display = 'none';
+    document.getElementById('aiFeedbackRow').style.display = 'none';
+    document.querySelectorAll('#aiHistoryList .ai-history-item').forEach((btn) => btn.classList.remove('active'));
+    document.getElementById('aiQuestion').focus();
   });
 
   document.getElementById('aiAskForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const q = document.getElementById('aiQuestion').value.trim();
+    if (!q) return;
     const { ok, data } = await apiJson('/api/ai/ask', {
       method: 'POST',
       body: JSON.stringify({
@@ -262,19 +316,33 @@ document.addEventListener('DOMContentLoaded', async () => {
         notebook_mode: 'qa',
       }),
     });
-    const box = document.getElementById('aiAnswerBox');
+    const errBox = document.getElementById('aiErrorBox');
     if (!ok) {
-      box.className = 'status-box err';
-      box.textContent = data.error || 'Lỗi hỏi AI.';
+      errBox.className = 'status-box err';
+      errBox.style.display = 'block';
+      errBox.textContent = data.error || 'Lỗi hỏi AI.';
       return;
     }
-    lastAiAsk = { question: q, tier_used: data.tier_used };
-    document.getElementById('aiTierBadge').innerHTML =
-      `<span class="badge ${data.tier_used === 2 ? 'badge-green' : 'badge-yellow'}">Tầng ${data.tier_used}: ${data.tier_used === 2 ? 'Tổng hợp Giáo trình nội bộ' : 'Gemini Kiến thức bổ trợ'}</span>`;
-    box.className = 'status-box ok';
-    box.textContent = data.answer_md;
-    document.getElementById('aiFeedbackRow').style.display = 'flex';
+    showAiConversation({
+      id: data.conversation_id || null,
+      question: q,
+      answer_md: data.answer_md,
+      tier_used: data.tier_used,
+    });
     await loadHistoryAndEscalations();
+    if (!activeHistoryId && aiHistoryItems.length) {
+      activeHistoryId = aiHistoryItems[0].id;
+      document.querySelector('#aiHistoryList .ai-history-item')?.classList.add('active');
+    }
+  });
+
+  document.getElementById('copyAiAnswerBtn')?.addEventListener('click', async (ev) => {
+    const btn = ev.currentTarget;
+    await navigator.clipboard.writeText(lastAiAsk.answer_md || '').catch(() => {});
+    btn.textContent = 'Đã Copy!';
+    setTimeout(() => {
+      btn.textContent = '📋 Copy câu trả lời';
+    }, 1200);
   });
 
   const sendFb = async (fb) => {

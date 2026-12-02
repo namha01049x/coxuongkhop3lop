@@ -38,82 +38,84 @@
       <a class="nav-tab" href="/portal/admin.html">📡 Radar Leader</a>
     </nav>
 
-    <section class="grid-2">
+    <section class="card">
       <!-- Zalo Copilot -->
-      <div class="card">
-        <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem;">1. Zalo Copilot — 4 Lớp WOW &amp; 5 Mảnh Ghép</h2>
-        <div class="form-group">
-          <label class="form-label" for="copilotCustomerSelect">Chọn nhanh khách hàng 1 chạm (hoặc dán SĐT/Tên bên dưới)</label>
-          <select id="copilotCustomerSelect" class="form-control">
-            <option value="">-- Tự nhận diện theo SĐT / Tên trong tin nhắn --</option>
-          </select>
-        </div>
-
-        <div id="livingProfileCard" class="metric-box" style="display:none;margin-bottom:12px;">
-          <div id="sleepingBadge" style="display:none;margin-bottom:6px;padding:8px 12px;border-radius:10px;background:rgba(255,177,98,0.16);color:#FFB162;border:1px solid rgba(255,177,98,0.4);font-size:12px;font-weight:500;"></div>
-          <div id="reminder5sText" style="font-weight:700;color:var(--navy);margin-bottom:6px;"></div>
-          <div id="livingProfileGrid" style="font-size:13px;line-height:1.5;"></div>
-          <div id="recentChatsBox" style="margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1;font-size:12px;display:none;"></div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="copilotTone">Giọng văn 3 tệp khách</label>
-          <select id="copilotTone" class="form-control">
-            <option value="women_35_55">Chị em 35–55 tuổi (Nhẹ nhàng, đồng cảm)</option>
-            <option value="elder">Cô/Chú lớn tuổi (Lễ phép, chậm rãi)</option>
-            <option value="for_parents">Mua cho Bố Mẹ (Khoa học, hiếu thảo)</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="copilotInput">Dán tin nhắn Zalo hoặc lịch sử chat cũ (tự nhận diện SĐT/Tên)</label>
-          <textarea id="copilotInput" class="form-control" rows="4" placeholder="VD: Cô Lan 0981234567 nhắn: Sao bộ này giá cao thế cháu, để cô hỏi con đã..."></textarea>
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="copilotMediaInput">Tải Ảnh vỏ lọ/toa thuốc hoặc File ghi âm Zalo (Gemini Multimodal)</label>
-          <input id="copilotMediaInput" class="form-control" type="file" accept="image/*,audio/*">
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button id="copilotRunBtn" class="btn btn-primary" type="button" style="flex:1;">Phân tích 4 Lớp WOW</button>
-          <button id="wakeBtn" class="btn btn-outline" type="button">Hỏi thăm Ngủ Đông</button>
-          <button id="saveWinningBtn" class="btn btn-navy" type="button">Lưu Ca Đỉnh</button>
-          <button id="rescueBtn" class="btn btn-outline" type="button">Nhờ Leader Cứu Ca</button>
-        </div>
-        <div id="wowOutputBox" style="margin-top:10px;"></div>
-        <div id="copilotOutput" class="status-box" style="white-space:pre-line;"></div>
+      <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem;">1. Zalo Copilot</h2>
+      <div class="form-group">
+        <label class="form-label" for="copilotCustomerSelect">Chọn nhanh khách hàng 1 chạm (hoặc dán SĐT/Tên bên dưới)</label>
+        <select id="copilotCustomerSelect" class="form-control">
+          <option value="">-- Tự nhận diện theo SĐT / Tên trong tin nhắn --</option>
+        </select>
       </div>
 
-      <!-- Second Brain AI 3 tầng -->
-      <div class="card">
-        <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem;">2. Trợ Lý NotebookLM Nội Bộ (Gemini 3 Tầng)</h2>
-        <form id="aiAskForm">
-          <div class="form-group">
-            <label class="form-label" for="aiQuestion">Câu hỏi của bạn</label>
-            <textarea id="aiQuestion" class="form-control" rows="3" placeholder="VD: Quy trình chăm sóc khách ngày 1-3-7-15-25 như thế nào?"></textarea>
+      <div id="livingProfileCard" class="metric-box" style="display:none;margin-bottom:12px;">
+        <div id="sleepingBadge" style="display:none;margin-bottom:6px;padding:8px 12px;border-radius:10px;background:rgba(255,177,98,0.16);color:#FFB162;border:1px solid rgba(255,177,98,0.4);font-size:12px;font-weight:500;"></div>
+        <div id="reminder5sText" style="font-weight:700;color:var(--navy);margin-bottom:6px;"></div>
+        <div id="livingProfileGrid" style="font-size:13px;line-height:1.5;"></div>
+        <div id="recentChatsBox" style="margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1;font-size:12px;display:none;"></div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="copilotTone">Giọng văn 3 tệp khách</label>
+        <select id="copilotTone" class="form-control">
+          <option value="women_35_55">Chị em 35–55 tuổi (Nhẹ nhàng, đồng cảm)</option>
+          <option value="elder">Cô/Chú lớn tuổi (Lễ phép, chậm rãi)</option>
+          <option value="for_parents">Mua cho Bố Mẹ (Khoa học, hiếu thảo)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="copilotInput">Dán tin nhắn Zalo hoặc lịch sử chat cũ (tự nhận diện SĐT/Tên)</label>
+        <textarea id="copilotInput" class="form-control" rows="4" placeholder="VD: Cô Lan 0981234567 nhắn: Sao bộ này giá cao thế cháu, để cô hỏi con đã..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="copilotMediaInput">Tải Ảnh vỏ lọ/toa thuốc hoặc File ghi âm Zalo (Gemini Multimodal)</label>
+        <input id="copilotMediaInput" class="form-control" type="file" accept="image/*,audio/*">
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="copilotRunBtn" class="btn btn-primary" type="button" style="flex:1;">Phân Tích</button>
+        <button id="wakeBtn" class="btn btn-outline" type="button">Hỏi Thăm Ngủ Đông</button>
+      </div>
+      <div id="wowOutputBox" style="margin-top:10px;"></div>
+      <div id="copilotOutput" class="status-box" style="white-space:pre-line;"></div>
+    </section>
+
+    <!-- Trợ Lý AI: Lịch sử bên trái (Gemini) + Nội dung chính bên phải (NotebookLM) -->
+    <section class="card">
+      <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem;">2. Trợ Lý AI</h2>
+      <div class="ai-workspace">
+        <aside class="ai-sidebar" aria-label="Lịch sử cuộc trò chuyện AI">
+          <button id="newAiChatBtn" class="btn btn-primary btn-full" type="button" style="min-height:40px;">+ Cuộc trò chuyện mới</button>
+          <div style="font-size:12px;color:var(--muted);padding:4px 4px 0;">Lịch sử trò chuyện</div>
+          <div id="aiHistoryList" class="ai-history-scroll"></div>
+        </aside>
+
+        <div class="ai-main">
+          <form id="aiAskForm">
+            <div class="form-group">
+              <label class="form-label" for="aiQuestion">Câu hỏi của bạn</label>
+              <textarea id="aiQuestion" class="form-control" rows="3" placeholder="VD: Quy trình chăm sóc khách ngày 1-3-7-15-25 như thế nào?"></textarea>
+            </div>
+            <button class="btn btn-navy" type="submit">Hỏi Trợ Lý AI</button>
+          </form>
+
+          <div id="aiTierBadge" style="margin-top:10px;"></div>
+          <div id="aiQuestionBanner" class="ai-question-banner" style="display:none;"></div>
+          <div id="aiAnswerBox" class="ai-answer-doc" style="display:none;"></div>
+          <div id="aiErrorBox" class="status-box err"></div>
+
+          <div id="aiFeedbackRow" class="ai-action-bar" style="display:none;">
+            <button id="copyAiAnswerBtn" class="btn btn-outline" type="button" style="min-height:36px;">📋 Copy câu trả lời</button>
+            <button id="fbUpBtn" class="btn btn-outline" type="button" style="min-height:36px;">👍 Hữu ích</button>
+            <button id="fbDownBtn" class="btn btn-outline" type="button" style="min-height:36px;">👎 Chưa đủ ý (Báo Leader)</button>
           </div>
-          <button class="btn btn-navy btn-full" type="submit">Hỏi Second Brain AI (Gemini)</button>
-        </form>
-        <div id="aiTierBadge" style="margin-top:10px;"></div>
-        <div id="aiAnswerBox" class="status-box" style="white-space:pre-line;"></div>
-        <div id="aiFeedbackRow" style="display:none;gap:8px;margin-top:8px;">
-          <button id="fbUpBtn" class="btn btn-outline" type="button" style="min-height:36px;">👍 Hữu ích</button>
-          <button id="fbDownBtn" class="btn btn-outline" type="button" style="min-height:36px;">👎 Chưa đủ ý (Báo Leader)</button>
         </div>
       </div>
     </section>
 
     <!-- Ca nhờ Leader cứu hộ (S10) -->
     <section class="card pro-only">
-      <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem;">3. Ca Nhờ Leader Cứu Hộ &amp; Lịch Sử Hỏi AI Riêng Tư</h2>
-      <div class="grid-2">
-        <div>
-          <h3 style="margin-top:0;font-size:1rem;">Ca nhờ Leader hỗ trợ (S10)</h3>
-          <div id="escalationsList"></div>
-        </div>
-        <div>
-          <h3 style="margin-top:0;font-size:1rem;">Lịch sử Hỏi AI của riêng tôi (S3)</h3>
-          <div id="aiHistoryList"></div>
-        </div>
-      </div>
+      <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem;">3. Ca Nhờ Leader Hỗ Trợ (S10)</h2>
+      <div id="escalationsList"></div>
     </section>
   </main>
 
