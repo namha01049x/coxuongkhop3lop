@@ -298,7 +298,7 @@ export async function handleAiHistory(request, env) {
   const url = new URL(request.url);
   const q = (url.searchParams.get('q') || '').trim();
   let query =
-    "SELECT id, COALESCE(thread_id, 'legacy-' || id) AS thread_id, question, answer_md, tier_used, created_at FROM ai_conversations WHERE owner_member_id = ?";
+    "SELECT id, COALESCE(thread_id, 'legacy-' || id) AS thread_id, thread_title, question, answer_md, tier_used, created_at FROM ai_conversations WHERE owner_member_id = ?";
   const params = [user.id];
 
   if (q) {
@@ -316,22 +316,72 @@ export async function handleAiHistory(request, env) {
     if (!threadMap.has(tid)) {
       threadMap.set(tid, {
         thread_id: tid,
-        title: row.question,
+        title: row.thread_title || row.question,
         created_at: row.created_at,
         updated_at: row.created_at,
         messages: [],
       });
     }
-    threadMap.get(tid).messages.push(row);
+    const bucket = threadMap.get(tid);
+    if (row.thread_title) bucket.custom_title = row.thread_title;
+    bucket.messages.push(row);
   }
   const threads = Array.from(threadMap.values()).map((t) => {
     t.messages.sort((a, b) => a.id - b.id);
-    t.title = t.messages[0]?.question || t.title;
+    t.title = t.custom_title || t.messages[0]?.question || t.title;
     t.created_at = t.messages[0]?.created_at || t.created_at;
+    delete t.custom_title;
     return t;
   });
 
   return jsonResponse({ ok: true, history: rows, threads });
+}
+
+export async function handleAiThreadAction(request, env) {
+  const { user, errorResponse } = await requireAuth(request, env);
+  if (errorResponse) return errorResponse;
+
+  const body = await request.json().catch(() => ({}));
+  const action = String(body.action || '');
+  const threadId = String(body.thread_id || '').trim();
+  if (!threadId) return jsonResponse({ error: 'Thiếu mã cuộc trò chuyện.' }, 400);
+
+  const isLegacy = threadId.startsWith('legacy-');
+  const legacyId = isLegacy ? Number(threadId.replace('legacy-', '')) : 0;
+
+  if (action === 'rename') {
+    const title = String(body.title || '').trim();
+    if (!title) return jsonResponse({ error: 'Vui lòng nhập tên cuộc trò chuyện.' }, 400);
+    if (isLegacy && legacyId > 0) {
+      await env.DB.prepare(
+        'UPDATE ai_conversations SET thread_id = ?, thread_title = ? WHERE owner_member_id = ? AND id = ?'
+      )
+        .bind(threadId, title.slice(0, 120), user.id, legacyId)
+        .run();
+    } else {
+      await env.DB.prepare(
+        'UPDATE ai_conversations SET thread_title = ? WHERE owner_member_id = ? AND thread_id = ?'
+      )
+        .bind(title.slice(0, 120), user.id, threadId)
+        .run();
+    }
+    return jsonResponse({ ok: true, title: title.slice(0, 120) });
+  }
+
+  if (action === 'delete') {
+    if (isLegacy && legacyId > 0) {
+      await env.DB.prepare('DELETE FROM ai_conversations WHERE owner_member_id = ? AND id = ?')
+        .bind(user.id, legacyId)
+        .run();
+    } else {
+      await env.DB.prepare('DELETE FROM ai_conversations WHERE owner_member_id = ? AND thread_id = ?')
+        .bind(user.id, threadId)
+        .run();
+    }
+    return jsonResponse({ ok: true });
+  }
+
+  return jsonResponse({ error: 'Hành động không hợp lệ.' }, 400);
 }
 
 /**

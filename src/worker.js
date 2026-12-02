@@ -52,6 +52,7 @@ import {
 import {
   handleAiFeedback,
   handleAiHistory,
+  handleAiThreadAction,
   handleAskAi,
   handleZaloCopilot,
 } from './routes/ai.js';
@@ -146,6 +147,7 @@ export default {
     if (pathname === '/api/ai/ask' && request.method === 'POST') return handleAskAi(request, env);
     if (pathname === '/api/ai/feedback' && request.method === 'POST') return handleAiFeedback(request, env);
     if (pathname === '/api/ai/history' && request.method === 'GET') return handleAiHistory(request, env);
+    if (pathname === '/api/ai/thread' && request.method === 'POST') return handleAiThreadAction(request, env);
     if (pathname === '/api/ai/copilot' && request.method === 'POST') return handleZaloCopilot(request, env);
 
     if (pathname === '/api/care/schedule' && request.method === 'GET') return handleGetCareSchedule(request, env);

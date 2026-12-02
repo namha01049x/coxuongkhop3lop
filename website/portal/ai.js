@@ -43,6 +43,15 @@ function formatAiMarkdown(md) {
   return html || '<p style="margin:0;">(Không có nội dung)</p>';
 }
 
+const ICONS = {
+  pin: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>',
+  copy: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>',
+  like: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>',
+  dislike: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/></svg>',
+  edit: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>',
+  trash: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>',
+};
+
 function renderActiveThread() {
   const stream = document.getElementById('aiThreadStream');
   document.getElementById('aiErrorBox').style.display = 'none';
@@ -63,22 +72,41 @@ function renderActiveThread() {
             </div>
             <div class="ai-answer-doc" style="margin-top:0;padding:0;border:0;background:transparent;">${formatAiMarkdown(m.answer_md)}</div>
             <div class="ai-icon-bar">
-              <button class="ai-icon-btn fb-turn-btn" data-idx="${idx}" data-fb="up" type="button" title="Hữu ích" aria-label="Hữu ích">👍</button>
-              <button class="ai-icon-btn fb-turn-btn" data-idx="${idx}" data-fb="down" type="button" title="Chưa đủ ý" aria-label="Chưa đủ ý">👎</button>
-              <button class="ai-icon-btn copy-turn-btn" data-idx="${idx}" type="button" title="Sao chép" aria-label="Sao chép">📋</button>
+              <button class="ai-icon-btn save-brain-btn" data-idx="${idx}" type="button" title="Lưu vào bộ não">${ICONS.pin}<span>Lưu vào bộ não</span></button>
+              <button class="ai-icon-btn copy-turn-btn" data-idx="${idx}" type="button" title="Sao chép" aria-label="Sao chép">${ICONS.copy}</button>
+              <button class="ai-icon-btn fb-turn-btn" data-idx="${idx}" data-fb="up" type="button" title="Hữu ích" aria-label="Hữu ích">${ICONS.like}</button>
+              <button class="ai-icon-btn fb-turn-btn" data-idx="${idx}" data-fb="down" type="button" title="Chưa đủ ý" aria-label="Chưa đủ ý">${ICONS.dislike}</button>
             </div>
           </div>
         </div>`
       )
       .join('');
 
+    stream.querySelectorAll('.save-brain-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const msg = activeMessages[Number(btn.dataset.idx)];
+        if (!msg) return;
+        const labelEl = btn.querySelector('span');
+        const { ok } = await apiJson('/api/brain/docs', {
+          method: 'POST',
+          body: JSON.stringify({
+            pillar: 'personal_note',
+            title: (msg.question || 'Ghi chú từ Trợ Lý AI').slice(0, 120),
+            content_md: msg.answer_md || '',
+          }),
+        });
+        if (labelEl) labelEl.textContent = ok ? 'Đã lưu vào bộ não' : 'Lỗi lưu';
+        if (ok) btn.disabled = true;
+      });
+    });
+
     stream.querySelectorAll('.copy-turn-btn').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const msg = activeMessages[Number(btn.dataset.idx)];
         await navigator.clipboard.writeText(msg?.answer_md || '').catch(() => {});
-        btn.textContent = '✓ Đã chép';
+        btn.textContent = '✓';
         setTimeout(() => {
-          btn.textContent = '📋';
+          btn.innerHTML = ICONS.copy;
         }, 1200);
       });
     });
@@ -91,7 +119,7 @@ function renderActiveThread() {
           method: 'POST',
           body: JSON.stringify({ question: msg.question, tier_used: msg.tier_used, feedback: btn.dataset.fb }),
         });
-        btn.textContent = btn.dataset.fb === 'up' ? '👍✓' : '👎✓';
+        btn.style.color = 'var(--gold)';
         btn.disabled = true;
       });
     });
@@ -99,8 +127,8 @@ function renderActiveThread() {
     stream.scrollTop = stream.scrollHeight;
   }
 
-  document.querySelectorAll('#aiHistoryList .ai-history-item').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.tid === activeThreadId);
+  document.querySelectorAll('#aiHistoryList .ai-history-row').forEach((row) => {
+    row.classList.toggle('active', row.dataset.tid === activeThreadId);
   });
 }
 
@@ -226,10 +254,16 @@ async function loadHistoryAndEscalations() {
     histBox.innerHTML = aiThreads
       .map(
         (t) => `
-        <button class="ai-history-item${activeThreadId === t.thread_id ? ' active' : ''}" data-tid="${escHtml(t.thread_id)}" type="button">
-          <div class="ai-history-title">${escHtml(t.title)}</div>
-          <div class="ai-history-meta">${t.messages?.length || 1} lượt • ${escHtml(t.created_at || '')}</div>
-        </button>`
+        <div class="ai-history-row${activeThreadId === t.thread_id ? ' active' : ''}" data-tid="${escHtml(t.thread_id)}">
+          <button class="ai-history-item" data-tid="${escHtml(t.thread_id)}" type="button">
+            <div class="ai-history-title">${escHtml(t.title)}</div>
+            <div class="ai-history-meta">${t.messages?.length || 1} lượt • ${escHtml(t.created_at || '')}</div>
+          </button>
+          <div class="ai-history-actions">
+            <button class="ai-history-mini-btn rename-thread-btn" data-tid="${escHtml(t.thread_id)}" type="button" title="Đổi tên" aria-label="Đổi tên">${ICONS.edit}</button>
+            <button class="ai-history-mini-btn delete-thread-btn" data-tid="${escHtml(t.thread_id)}" type="button" title="Xóa" aria-label="Xóa">${ICONS.trash}</button>
+          </div>
+        </div>`
       )
       .join('');
 
@@ -240,6 +274,39 @@ async function loadHistoryAndEscalations() {
         activeThreadId = thread.thread_id;
         activeMessages = [...(thread.messages || [])];
         renderActiveThread();
+      });
+    });
+
+    histBox.querySelectorAll('.rename-thread-btn').forEach((btn) => {
+      btn.addEventListener('click', async (ev) => {
+        ev.stopPropagation();
+        const tid = btn.dataset.tid;
+        const thread = aiThreads.find((x) => x.thread_id === tid);
+        const newTitle = window.prompt('Nhập tên mới cho cuộc trò chuyện:', thread?.title || '');
+        if (!newTitle || !newTitle.trim()) return;
+        await apiJson('/api/ai/thread', {
+          method: 'POST',
+          body: JSON.stringify({ action: 'rename', thread_id: tid, title: newTitle.trim() }),
+        });
+        await loadHistoryAndEscalations();
+      });
+    });
+
+    histBox.querySelectorAll('.delete-thread-btn').forEach((btn) => {
+      btn.addEventListener('click', async (ev) => {
+        ev.stopPropagation();
+        const tid = btn.dataset.tid;
+        if (!window.confirm('Bạn có chắc muốn xóa cuộc trò chuyện này?')) return;
+        await apiJson('/api/ai/thread', {
+          method: 'POST',
+          body: JSON.stringify({ action: 'delete', thread_id: tid }),
+        });
+        if (activeThreadId === tid) {
+          activeThreadId = null;
+          activeMessages = [];
+          renderActiveThread();
+        }
+        await loadHistoryAndEscalations();
       });
     });
   } else {
