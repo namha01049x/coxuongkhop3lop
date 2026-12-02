@@ -1,9 +1,9 @@
 import { apiJson, escHtml, initPortalHeader } from './portal-shared.js';
 
 let lastDetectedCustomerId = 0;
-let lastAiAsk = { question: '', tier_used: 2, answer_md: '' };
-let aiHistoryItems = [];
-let activeHistoryId = null;
+let aiThreads = [];
+let activeThreadId = null;
+let activeMessages = [];
 
 function formatAiMarkdown(md) {
   const lines = escHtml(md || '').split('\n');
@@ -43,26 +43,62 @@ function formatAiMarkdown(md) {
   return html || '<p style="margin:0;">(Không có nội dung)</p>';
 }
 
-function showAiConversation({ id = null, question, answer_md, tier_used, created_at = '' }) {
-  activeHistoryId = id;
-  lastAiAsk = { question: question || '', tier_used: tier_used || 2, answer_md: answer_md || '' };
+function renderActiveThread() {
+  const stream = document.getElementById('aiThreadStream');
+  document.getElementById('aiErrorBox').style.display = 'none';
 
-  const tierEl = document.getElementById('aiTierBadge');
-  const qBanner = document.getElementById('aiQuestionBanner');
-  const ansBox = document.getElementById('aiAnswerBox');
-  const errBox = document.getElementById('aiErrorBox');
-  const fbRow = document.getElementById('aiFeedbackRow');
+  if (!activeMessages.length) {
+    stream.innerHTML =
+      '<div style="color:var(--muted);font-size:13.5px;padding:12px;background:var(--deep);border-radius:12px;border:1px solid var(--border-subtle);">Bắt đầu cuộc trò chuyện mới bên dưới hoặc chọn lại một cuộc trò chuyện ở cột bên trái để xem toàn bộ nội dung.</div>';
+  } else {
+    stream.innerHTML = activeMessages
+      .map(
+        (m, idx) => `
+        <div class="ai-turn-user">${escHtml(m.question || '')}</div>
+        <div class="ai-turn-ai">
+          <div style="margin-bottom:6px;">
+            <span class="badge ${m.tier_used === 2 ? 'badge-green' : 'badge-yellow'}">Tầng ${m.tier_used}: ${m.tier_used === 2 ? 'Tổng hợp Giáo trình nội bộ' : 'Gemini Kiến thức bổ trợ'}</span>
+            ${m.created_at ? `<span style="font-size:11px;color:var(--muted);margin-left:6px;">${escHtml(m.created_at)}</span>` : ''}
+          </div>
+          <div class="ai-answer-doc" style="margin-top:0;padding:0;border:0;background:transparent;">${formatAiMarkdown(m.answer_md)}</div>
+          <div class="ai-action-bar">
+            <button class="btn btn-outline copy-turn-btn" data-idx="${idx}" type="button" style="min-height:34px;padding:4px 10px;">📋 Copy</button>
+            <button class="btn btn-outline fb-turn-btn" data-idx="${idx}" data-fb="up" type="button" style="min-height:34px;padding:4px 10px;">👍 Hữu ích</button>
+            <button class="btn btn-outline fb-turn-btn" data-idx="${idx}" data-fb="down" type="button" style="min-height:34px;padding:4px 10px;">👎 Chưa đủ ý</button>
+          </div>
+        </div>`
+      )
+      .join('');
 
-  errBox.style.display = 'none';
-  tierEl.innerHTML = `<span class="badge ${tier_used === 2 ? 'badge-green' : 'badge-yellow'}">Tầng ${tier_used}: ${tier_used === 2 ? 'Tổng hợp Giáo trình nội bộ' : 'Gemini Kiến thức bổ trợ'}</span>${created_at ? ` <span style="font-size:12px;color:var(--muted);margin-left:6px;">${escHtml(created_at)}</span>` : ''}`;
-  qBanner.style.display = 'block';
-  qBanner.innerHTML = `<strong>Câu hỏi:</strong> ${escHtml(question || '')}`;
-  ansBox.style.display = 'block';
-  ansBox.innerHTML = formatAiMarkdown(answer_md);
-  fbRow.style.display = 'flex';
+    stream.querySelectorAll('.copy-turn-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const msg = activeMessages[Number(btn.dataset.idx)];
+        await navigator.clipboard.writeText(msg?.answer_md || '').catch(() => {});
+        btn.textContent = 'Đã Copy!';
+        setTimeout(() => {
+          btn.textContent = '📋 Copy';
+        }, 1200);
+      });
+    });
+
+    stream.querySelectorAll('.fb-turn-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const msg = activeMessages[Number(btn.dataset.idx)];
+        if (!msg) return;
+        await apiJson('/api/ai/feedback', {
+          method: 'POST',
+          body: JSON.stringify({ question: msg.question, tier_used: msg.tier_used, feedback: btn.dataset.fb }),
+        });
+        btn.textContent = btn.dataset.fb === 'up' ? '👍 Đã ghi nhận' : '👎 Đã báo Leader';
+        btn.disabled = true;
+      });
+    });
+
+    stream.scrollTop = stream.scrollHeight;
+  }
 
   document.querySelectorAll('#aiHistoryList .ai-history-item').forEach((btn) => {
-    btn.classList.toggle('active', Number(btn.dataset.id) === Number(id));
+    btn.classList.toggle('active', btn.dataset.tid === activeThreadId);
   });
 }
 
@@ -183,22 +219,25 @@ async function loadHistoryAndEscalations() {
   const histRes = await apiJson('/api/ai/history');
 
   const histBox = document.getElementById('aiHistoryList');
-  aiHistoryItems = histRes.ok && Array.isArray(histRes.data.history) ? histRes.data.history : [];
-  if (aiHistoryItems.length) {
-    histBox.innerHTML = aiHistoryItems
+  aiThreads = histRes.ok && Array.isArray(histRes.data.threads) ? histRes.data.threads : [];
+  if (aiThreads.length) {
+    histBox.innerHTML = aiThreads
       .map(
-        (h) => `
-        <button class="ai-history-item${Number(activeHistoryId) === Number(h.id) ? ' active' : ''}" data-id="${h.id}" type="button">
-          <div class="ai-history-title">${escHtml(h.question)}</div>
-          <div class="ai-history-meta">Tầng ${h.tier_used} • ${escHtml(h.created_at || '')}</div>
+        (t) => `
+        <button class="ai-history-item${activeThreadId === t.thread_id ? ' active' : ''}" data-tid="${escHtml(t.thread_id)}" type="button">
+          <div class="ai-history-title">${escHtml(t.title)}</div>
+          <div class="ai-history-meta">${t.messages?.length || 1} lượt • ${escHtml(t.created_at || '')}</div>
         </button>`
       )
       .join('');
 
     histBox.querySelectorAll('.ai-history-item').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const item = aiHistoryItems.find((x) => Number(x.id) === Number(btn.dataset.id));
-        if (item) showAiConversation(item);
+        const thread = aiThreads.find((x) => x.thread_id === btn.dataset.tid);
+        if (!thread) return;
+        activeThreadId = thread.thread_id;
+        activeMessages = [...(thread.messages || [])];
+        renderActiveThread();
       });
     });
   } else {
@@ -268,28 +307,37 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('wakeBtn').addEventListener('click', () => runCopilot('wake_sleeping'));
 
   document.getElementById('newAiChatBtn')?.addEventListener('click', () => {
-    activeHistoryId = null;
+    activeThreadId = null;
+    activeMessages = [];
     document.getElementById('aiQuestion').value = '';
-    document.getElementById('aiTierBadge').innerHTML = '';
-    document.getElementById('aiQuestionBanner').style.display = 'none';
-    document.getElementById('aiAnswerBox').style.display = 'none';
-    document.getElementById('aiErrorBox').style.display = 'none';
-    document.getElementById('aiFeedbackRow').style.display = 'none';
-    document.querySelectorAll('#aiHistoryList .ai-history-item').forEach((btn) => btn.classList.remove('active'));
+    renderActiveThread();
     document.getElementById('aiQuestion').focus();
   });
 
   document.getElementById('aiAskForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const q = document.getElementById('aiQuestion').value.trim();
+    const inputEl = document.getElementById('aiQuestion');
+    const submitBtn = document.getElementById('aiAskSubmitBtn');
+    const q = inputEl.value.trim();
     if (!q) return;
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Đang trả lời...';
+    }
     const { ok, data } = await apiJson('/api/ai/ask', {
       method: 'POST',
       body: JSON.stringify({
         question: q,
+        thread_id: activeThreadId || undefined,
         notebook_mode: 'qa',
       }),
     });
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Gửi câu hỏi';
+    }
+
     const errBox = document.getElementById('aiErrorBox');
     if (!ok) {
       errBox.className = 'status-box err';
@@ -297,37 +345,18 @@ document.addEventListener('DOMContentLoaded', async () => {
       errBox.textContent = data.error || 'Lỗi hỏi AI.';
       return;
     }
-    showAiConversation({
-      id: data.conversation_id || null,
+
+    activeThreadId = data.thread_id || activeThreadId;
+    activeMessages.push({
+      id: data.conversation_id,
       question: q,
       answer_md: data.answer_md,
       tier_used: data.tier_used,
     });
+    inputEl.value = '';
     await loadHistoryAndEscalations();
-    if (!activeHistoryId && aiHistoryItems.length) {
-      activeHistoryId = aiHistoryItems[0].id;
-      document.querySelector('#aiHistoryList .ai-history-item')?.classList.add('active');
-    }
+    renderActiveThread();
   });
-
-  document.getElementById('copyAiAnswerBtn')?.addEventListener('click', async (ev) => {
-    const btn = ev.currentTarget;
-    await navigator.clipboard.writeText(lastAiAsk.answer_md || '').catch(() => {});
-    btn.textContent = 'Đã Copy!';
-    setTimeout(() => {
-      btn.textContent = '📋 Copy câu trả lời';
-    }, 1200);
-  });
-
-  const sendFb = async (fb) => {
-    await apiJson('/api/ai/feedback', {
-      method: 'POST',
-      body: JSON.stringify({ ...lastAiAsk, feedback: fb }),
-    });
-    document.getElementById('aiFeedbackRow').style.display = 'none';
-  };
-  document.getElementById('fbUpBtn').addEventListener('click', () => sendFb('up'));
-  document.getElementById('fbDownBtn').addEventListener('click', () => sendFb('down'));
 
   await loadHistoryAndEscalations();
 });

@@ -191,8 +191,21 @@ export async function handleAskAi(request, env) {
 
   const body = await request.json().catch(() => ({}));
   const question = String(body.question || '').trim();
+  const threadId = String(body.thread_id || '').trim() || crypto.randomUUID();
   const notebookMode = ['qa', 'summary', 'script'].includes(body.notebook_mode) ? body.notebook_mode : 'qa';
   if (!question) return jsonResponse({ error: 'Vui lòng nhập câu hỏi.' }, 400);
+
+  // Nạp tối đa 4 lượt hỏi-đáp gần nhất trong cùng cuộc trò chuyện để giữ ngữ cảnh như Gemini
+  const { results: prevTurns } = await env.DB.prepare(
+    'SELECT question, answer_md FROM ai_conversations WHERE owner_member_id = ? AND thread_id = ? ORDER BY id DESC LIMIT 4'
+  )
+    .bind(user.id, threadId)
+    .all();
+  const threadContext = (prevTurns || [])
+    .slice()
+    .reverse()
+    .map((t) => `Người dùng: ${t.question}\nTrợ lý: ${t.answer_md}`)
+    .join('\n\n');
 
   const tier1Rules =
     'QUY TẮC TẦNG 1 (BẮT BUỘC): Sản phẩm Herbalife là thực phẩm bảo vệ sức khỏe / dinh dưỡng bổ sung, KHÔNG phải thuốc chữa bệnh (cấm nói chữa khỏi, đặc trị, thay thế thuốc). Luôn bán đúng giá niêm yết. Trụ cột Xtra-Cal + Joint Support = 31.60 PV (~50.000đ/ngày).';
@@ -217,7 +230,7 @@ export async function handleAskAi(request, env) {
     const geminiText = await callGeminiIfConfigured(
       env,
       sys,
-      `KIẾN THỨC NỀN TẢNG:\n${contextText}\n\nCÂU HỎI CỦA THÀNH VIÊN: ${question}`
+      `KIẾN THỨC NỀN TẢNG:\n${contextText}${threadContext ? `\n\nNGỮ CẢNH CUỘC TRÒ CHUYỆN TRƯỚC ĐÓ:\n${threadContext}` : ''}\n\nCÂU HỎI HIỆN TẠI CỦA THÀNH VIÊN: ${question}`
     );
     answerMd = geminiText
       ? geminiText
@@ -225,7 +238,10 @@ export async function handleAskAi(request, env) {
   } else {
     tierUsed = 3;
     const sys = `${tier1Rules}\nBạn là trợ lý dinh dưỡng cơ xương khớp Herbalife. ${modeInstr} Trả lời ngắn gọn bằng tiếng Việt.`;
-    const geminiText = await callGeminiIfConfigured(env, sys, question);
+    const promptWithContext = threadContext
+      ? `NGỮ CẢNH CUỘC TRÒ CHUYỆN TRƯỚC ĐÓ:\n${threadContext}\n\nCÂU HỎI HIỆN TẠI: ${question}`
+      : question;
+    const geminiText = await callGeminiIfConfigured(env, sys, promptWithContext);
     answerMd = geminiText
       ? `[Kiến thức bổ trợ • Gemini]\n${geminiText}`
       : `[Kiến thức bổ trợ]\nCâu hỏi "${question}" chưa có bài chuyên sâu trong giáo trình nội bộ. Gợi ý nguyên tắc chuẩn: luôn tư vấn theo 3 lớp (Xương Xtra-Cal + Sụn Joint Support = 31.60 PV + Đạm F1/Omega-3), giữ ngôn ngữ thực phẩm bảo vệ sức khỏe và nhấn mạnh kiên trì 30–90 ngày (~50.000đ/ngày).`;
@@ -239,14 +255,15 @@ export async function handleAskAi(request, env) {
 
   const checked = safeCompliantAnswer(answerMd);
   const convRes = await env.DB.prepare(
-    'INSERT INTO ai_conversations (owner_member_id, question, answer_md, tier_used) VALUES (?, ?, ?, ?)'
+    'INSERT INTO ai_conversations (owner_member_id, thread_id, question, answer_md, tier_used) VALUES (?, ?, ?, ?, ?)'
   )
-    .bind(user.id, question, checked.text, tierUsed)
+    .bind(user.id, threadId, question, checked.text, tierUsed)
     .run();
 
   return jsonResponse({
     ok: true,
     conversation_id: convRes.meta.last_row_id,
+    thread_id: threadId,
     tier_used: tierUsed,
     answer_md: checked.text,
     sources,
@@ -281,17 +298,40 @@ export async function handleAiHistory(request, env) {
   const url = new URL(request.url);
   const q = (url.searchParams.get('q') || '').trim();
   let query =
-    'SELECT id, question, answer_md, tier_used, created_at FROM ai_conversations WHERE owner_member_id = ?';
+    "SELECT id, COALESCE(thread_id, 'legacy-' || id) AS thread_id, question, answer_md, tier_used, created_at FROM ai_conversations WHERE owner_member_id = ?";
   const params = [user.id];
 
   if (q) {
     query += ' AND (question LIKE ? OR answer_md LIKE ?)';
     params.push(`%${q}%`, `%${q}%`);
   }
-  query += ' ORDER BY id DESC LIMIT 30';
+  query += ' ORDER BY id DESC LIMIT 100';
 
   const { results } = await env.DB.prepare(query).bind(...params).all();
-  return jsonResponse({ ok: true, history: results || [] });
+  const rows = results || [];
+
+  const threadMap = new Map();
+  for (const row of rows) {
+    const tid = row.thread_id || `legacy-${row.id}`;
+    if (!threadMap.has(tid)) {
+      threadMap.set(tid, {
+        thread_id: tid,
+        title: row.question,
+        created_at: row.created_at,
+        updated_at: row.created_at,
+        messages: [],
+      });
+    }
+    threadMap.get(tid).messages.push(row);
+  }
+  const threads = Array.from(threadMap.values()).map((t) => {
+    t.messages.sort((a, b) => a.id - b.id);
+    t.title = t.messages[0]?.question || t.title;
+    t.created_at = t.messages[0]?.created_at || t.created_at;
+    return t;
+  });
+
+  return jsonResponse({ ok: true, history: rows, threads });
 }
 
 /**

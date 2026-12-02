@@ -486,6 +486,34 @@ tr:hover td {
 }
 .ai-main {
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ai-thread-stream {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: 460px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.ai-turn-user {
+  align-self: flex-end;
+  max-width: 86%;
+  background: var(--elevated);
+  border: 1px solid var(--border);
+  border-radius: 14px 14px 4px 14px;
+  padding: 10px 14px;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.ai-turn-ai {
+  background: var(--deep);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 14px 16px;
 }
 .ai-question-banner {
   background: var(--deep);
