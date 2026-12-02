@@ -410,11 +410,28 @@ tr:hover td {
   margin-top: 6px;
 }
 
+/* Hai cột ngang: 1. Zalo Copilot + 2. Trợ Lý AI */
+.ai-page-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 16px;
+  align-items: start;
+}
+.ai-page-grid > .card {
+  margin-bottom: 0;
+  min-width: 0;
+}
+@media (max-width: 980px) {
+  .ai-page-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Trợ Lý AI: Gemini left sidebar + NotebookLM main panel */
 .ai-workspace {
   display: grid;
-  grid-template-columns: 260px 1fr;
-  gap: 16px;
+  grid-template-columns: 200px 1fr;
+  gap: 12px;
   align-items: start;
 }
 .ai-sidebar {
