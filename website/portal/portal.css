@@ -5,9 +5,9 @@
   --surface: #16212c;
   --deep: #121b24;
   --elevated: #2c3b4d;
-  --navy: #dfc89d;
-  --gold: #ffb162;
-  --gold-hover: #ffc07d;
+  --navy: #FFB162;
+  --gold: #FFB162;
+  --gold-hover: #FFB162;
   --emerald: #10b981;
   --emerald-soft: rgba(16, 185, 129, 0.14);
   --border: rgba(255, 177, 98, 0.24);
@@ -15,11 +15,13 @@
   --text: #eee9df;
   --muted: #c9c1b1;
   --danger: #f87171;
-  --warn: #fbbf24;
+  --warn: #FFB162;
 }
 
 * {
   box-sizing: border-box;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
 }
 
 body {
@@ -107,13 +109,11 @@ body[data-mode='simple'] .simple-grid {
 }
 .brand-title {
   font-size: clamp(17px, 2vw, 21px);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.02em;
   text-transform: uppercase;
-  background: linear-gradient(135deg, #fffdf7, #f5e2b8 28%, #dfc89d 55%, #c5a869 80%, #a98948);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--gold);
+  text-shadow: none;
 }
 
 .mode-switch {
@@ -137,10 +137,9 @@ body[data-mode='simple'] .simple-grid {
   transition: all 0.2s ease;
 }
 .mode-btn.active {
-  background: linear-gradient(135deg, #ffb162 0%, #ffc58d 50%, #e59d4a 100%);
+  background: var(--gold);
   color: #121b24;
-  font-weight: 800;
-  box-shadow: 0 4px 12px rgba(255, 177, 98, 0.3);
+  font-weight: 500;
 }
 
 .btn {
@@ -163,10 +162,9 @@ body[data-mode='simple'] .simple-grid {
   transform: scale(0.98);
 }
 .btn-primary {
-  background: linear-gradient(135deg, #dfc89d, #d4b87c 45%, #c5a869);
+  background: var(--gold);
   color: #121b24;
-  font-weight: 800;
-  box-shadow: 0 8px 20px -6px rgba(255, 177, 98, 0.35);
+  font-weight: 500;
 }
 .btn-primary:hover {
   filter: brightness(1.06);
@@ -265,10 +263,10 @@ body[data-mode='simple'] .simple-grid {
   color: var(--text);
 }
 .pill.active {
-  background: linear-gradient(135deg, #ffb162 0%, #ffc58d 50%, #e59d4a 100%);
+  background: var(--gold);
   color: #121b24;
   border-color: transparent;
-  font-weight: 800;
+  font-weight: 500;
 }
 
 .badge {
@@ -284,9 +282,10 @@ body[data-mode='simple'] .simple-grid {
   color: #6ee7b7;
 }
 .badge-yellow {
-  background: rgba(255, 177, 98, 0.18);
-  border: 1px solid rgba(255, 177, 98, 0.42);
-  color: #fcd34d;
+  background: rgba(255, 177, 98, 0.16);
+  border: 1px solid rgba(255, 177, 98, 0.4);
+  color: var(--gold);
+  font-weight: 500;
 }
 .badge-red {
   background: rgba(239, 68, 68, 0.18);
@@ -384,11 +383,10 @@ tr:hover td {
   transform: translateY(-1px);
 }
 .nav-tab.active {
-  background: linear-gradient(135deg, #ffb162 0%, #ffc58d 50%, #e59d4a 100%);
+  background: var(--gold);
   color: #121b24;
   border-color: transparent;
-  font-weight: 800;
-  box-shadow: 0 6px 20px -4px rgba(255, 177, 98, 0.38);
+  font-weight: 500;
 }
 
 .metric-box {
