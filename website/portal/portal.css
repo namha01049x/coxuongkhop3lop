@@ -493,27 +493,57 @@ tr:hover td {
 .ai-thread-stream {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  max-height: 460px;
+  gap: 0;
+  max-height: 520px;
   overflow-y: auto;
-  padding-right: 4px;
+  padding: 4px 8px 8px 2px;
+}
+.ai-turn-group {
+  display: flex;
+  flex-direction: column;
+}
+.ai-turn-group + .ai-turn-group {
+  margin-top: 26px;
 }
 .ai-turn-user {
   align-self: flex-end;
-  max-width: 86%;
-  background: var(--elevated);
-  border: 1px solid var(--border);
-  border-radius: 14px 14px 4px 14px;
-  padding: 10px 14px;
+  max-width: 78%;
+  background: #263547;
+  border: 1px solid rgba(255, 177, 98, 0.22);
+  border-radius: 20px;
+  padding: 10px 18px;
   color: var(--text);
-  font-size: 14px;
+  font-size: 14.5px;
   line-height: 1.5;
+  margin-bottom: 14px;
 }
 .ai-turn-ai {
-  background: var(--deep);
-  border: 1px solid var(--border-subtle);
-  border-radius: 14px;
-  padding: 14px 16px;
+  padding: 2px 4px;
+  color: var(--text);
+}
+.ai-icon-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 10px;
+}
+.ai-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 9px;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.ai-icon-btn:hover {
+  background: var(--elevated);
+  color: var(--text);
 }
 .ai-question-banner {
   background: var(--deep);

@@ -54,17 +54,19 @@ function renderActiveThread() {
     stream.innerHTML = activeMessages
       .map(
         (m, idx) => `
-        <div class="ai-turn-user">${escHtml(m.question || '')}</div>
-        <div class="ai-turn-ai">
-          <div style="margin-bottom:6px;">
-            <span class="badge ${m.tier_used === 2 ? 'badge-green' : 'badge-yellow'}">Tầng ${m.tier_used}: ${m.tier_used === 2 ? 'Tổng hợp Giáo trình nội bộ' : 'Gemini Kiến thức bổ trợ'}</span>
-            ${m.created_at ? `<span style="font-size:11px;color:var(--muted);margin-left:6px;">${escHtml(m.created_at)}</span>` : ''}
-          </div>
-          <div class="ai-answer-doc" style="margin-top:0;padding:0;border:0;background:transparent;">${formatAiMarkdown(m.answer_md)}</div>
-          <div class="ai-action-bar">
-            <button class="btn btn-outline copy-turn-btn" data-idx="${idx}" type="button" style="min-height:34px;padding:4px 10px;">📋 Copy</button>
-            <button class="btn btn-outline fb-turn-btn" data-idx="${idx}" data-fb="up" type="button" style="min-height:34px;padding:4px 10px;">👍 Hữu ích</button>
-            <button class="btn btn-outline fb-turn-btn" data-idx="${idx}" data-fb="down" type="button" style="min-height:34px;padding:4px 10px;">👎 Chưa đủ ý</button>
+        <div class="ai-turn-group">
+          <div class="ai-turn-user">${escHtml(m.question || '')}</div>
+          <div class="ai-turn-ai">
+            <div style="margin-bottom:8px;">
+              <span class="badge ${m.tier_used === 2 ? 'badge-green' : 'badge-yellow'}">Tầng ${m.tier_used}: ${m.tier_used === 2 ? 'Tổng hợp Giáo trình nội bộ' : 'Gemini Kiến thức bổ trợ'}</span>
+              ${m.created_at ? `<span style="font-size:11px;color:var(--muted);margin-left:6px;">${escHtml(m.created_at)}</span>` : ''}
+            </div>
+            <div class="ai-answer-doc" style="margin-top:0;padding:0;border:0;background:transparent;">${formatAiMarkdown(m.answer_md)}</div>
+            <div class="ai-icon-bar">
+              <button class="ai-icon-btn fb-turn-btn" data-idx="${idx}" data-fb="up" type="button" title="Hữu ích" aria-label="Hữu ích">👍</button>
+              <button class="ai-icon-btn fb-turn-btn" data-idx="${idx}" data-fb="down" type="button" title="Chưa đủ ý" aria-label="Chưa đủ ý">👎</button>
+              <button class="ai-icon-btn copy-turn-btn" data-idx="${idx}" type="button" title="Sao chép" aria-label="Sao chép">📋</button>
+            </div>
           </div>
         </div>`
       )
@@ -74,9 +76,9 @@ function renderActiveThread() {
       btn.addEventListener('click', async () => {
         const msg = activeMessages[Number(btn.dataset.idx)];
         await navigator.clipboard.writeText(msg?.answer_md || '').catch(() => {});
-        btn.textContent = 'Đã Copy!';
+        btn.textContent = '✓ Đã chép';
         setTimeout(() => {
-          btn.textContent = '📋 Copy';
+          btn.textContent = '📋';
         }, 1200);
       });
     });
@@ -89,7 +91,7 @@ function renderActiveThread() {
           method: 'POST',
           body: JSON.stringify({ question: msg.question, tier_used: msg.tier_used, feedback: btn.dataset.fb }),
         });
-        btn.textContent = btn.dataset.fb === 'up' ? '👍 Đã ghi nhận' : '👎 Đã báo Leader';
+        btn.textContent = btn.dataset.fb === 'up' ? '👍✓' : '👎✓';
         btn.disabled = true;
       });
     });
