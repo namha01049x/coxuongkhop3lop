@@ -52,6 +52,11 @@ async function initPortal() {
   document.getElementById('affLink').value = origin + data.affiliate_link;
   document.getElementById('inviteLink').value = origin + data.invite_link;
 
+  if (currentUser.role === 'leader' || currentUser.role === 'super_admin') {
+    const tools = document.getElementById('leaderQuickTools');
+    if (tools) tools.style.display = 'grid';
+  }
+
   await Promise.all([loadNotifications(), loadCustomers(), loadApprovals(), loadSubtreeStats()]);
 }
 
@@ -300,6 +305,36 @@ document.getElementById('logoutAllBtn').addEventListener('click', async () => {
   await fetch('/api/auth/logout-all', { method: 'POST' });
   await clearDeviceCaches();
   window.location.href = '/portal/login.html';
+});
+
+document.getElementById('handoverBtn')?.addEventListener('click', async () => {
+  const res = await fetch('/api/admin/handover-care', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      from_member_id: Number(document.getElementById('handoverFrom').value || 0),
+      to_member_id: Number(document.getElementById('handoverTo').value || 0),
+    }),
+  });
+  const data = await res.json();
+  const box = document.getElementById('handoverMsg');
+  box.className = `status-box ${res.ok ? 'ok' : 'err'}`;
+  box.textContent = res.ok
+    ? `Đã bàn giao ${data.transferred_customers} hồ sơ khách sang thành viên #${data.to_member_id}!`
+    : (data.error || 'Lỗi bàn giao.');
+});
+
+document.getElementById('issueResetBtn')?.addEventListener('click', async () => {
+  const code = document.getElementById('resetTargetCode').value;
+  const res = await fetch('/api/approvals/reset-token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ member_code: code }),
+  });
+  const data = await res.json();
+  const box = document.getElementById('issueResetResult');
+  box.className = `status-box ${res.ok ? 'ok' : 'err'}`;
+  box.textContent = res.ok ? data.zalo_text : (data.error || 'Lỗi cấp mã.');
 });
 
 initPortal();
