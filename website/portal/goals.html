@@ -145,37 +145,47 @@
         </form>
       </div>
 
-      <!-- Tiến độ Tick hàng ngày -->
-      <div class="card">
-        <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem;">2. Nhắc việc &amp; Tick tiến độ hôm nay</h2>
-        <div id="goalSummaryBox" class="grid-2" style="margin-bottom:14px;">
-          <div class="metric-box">
-            <div class="metric-label">KPI tháng đã chốt</div>
-            <div id="sumMonthBundles" class="metric-value">-- bộ</div>
+      <!-- Cột phải: Nhắc việc + Checklist Onboarding 72h -->
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div class="card" style="margin-bottom:0;">
+          <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem;">2. Nhắc việc &amp; Tick tiến độ hôm nay</h2>
+          <div id="goalSummaryBox" class="grid-2" style="margin-bottom:14px;">
+            <div class="metric-box">
+              <div class="metric-label">KPI tháng đã chốt</div>
+              <div id="sumMonthBundles" class="metric-value">-- bộ</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Điểm PV mục tiêu / thực đạt</div>
+              <div id="sumMonthPv" class="metric-value">-- PV</div>
+            </div>
           </div>
-          <div class="metric-box">
-            <div class="metric-label">Điểm PV mục tiêu / thực đạt</div>
-            <div id="sumMonthPv" class="metric-value">-- PV</div>
-          </div>
+          <form id="tickForm">
+            <div class="grid-3">
+              <div class="form-group">
+                <label class="form-label" for="tickInvites">Đã mời hôm nay</label>
+                <input id="tickInvites" class="form-control" type="number" min="0" value="0">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="tickPhones">Nghe máy hôm nay</label>
+                <input id="tickPhones" class="form-control" type="number" min="0" value="0">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="tickQuals">Cuộc gọi chất lượng</label>
+                <input id="tickQuals" class="form-control" type="number" min="0" value="0">
+              </div>
+            </div>
+            <button class="btn btn-primary btn-full" type="submit">Lưu Tick Tiến Độ Hôm Nay</button>
+            <div id="tickMsg" class="status-box"></div>
+          </form>
         </div>
-        <form id="tickForm">
-          <div class="grid-3">
-            <div class="form-group">
-              <label class="form-label" for="tickInvites">Đã mời hôm nay</label>
-              <input id="tickInvites" class="form-control" type="number" min="0" value="0">
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="tickPhones">Nghe máy hôm nay</label>
-              <input id="tickPhones" class="form-control" type="number" min="0" value="0">
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="tickQuals">Cuộc gọi chất lượng</label>
-              <input id="tickQuals" class="form-control" type="number" min="0" value="0">
-            </div>
+
+        <div class="card" style="margin-bottom:0;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <h2 style="margin:0;color:var(--navy);font-size:1.1rem;">Checklist Onboarding 72 Giờ Đầu</h2>
+            <span id="onboardPctBadge" class="badge badge-green">0%</span>
           </div>
-          <button class="btn btn-primary btn-full" type="submit">Lưu Tick Tiến Độ Hôm Nay</button>
-          <div id="tickMsg" class="status-box"></div>
-        </form>
+          <div id="onboardingList"></div>
+        </div>
       </div>
     </section>
 

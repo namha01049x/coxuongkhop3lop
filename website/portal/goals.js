@@ -1,4 +1,4 @@
-import { apiJson, escHtml, fmtNum, fmtVnd, initPortalHeader } from './portal-shared.js';
+import { apiJson, escHtml, fmtNum, fmtVnd, initPortalHeader, startCrossDeviceSync } from './portal-shared.js';
 
 const PRESET_RATES = {
   leader_10: { invite_to_interest: 60, interest_to_phone: 60, phone_to_quality: 50, quality_to_consult: 70, consult_to_close: 35 },
@@ -191,5 +191,38 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   document.getElementById('matrixBtn').addEventListener('click', calculateMatrix);
 
-  await Promise.all([calculatePlan(), calculateMatrix(), loadMyGoalAndRollup()]);
+  const loadOnboarding = async () => {
+    const { ok, data } = await apiJson('/api/onboarding');
+    if (!ok) return;
+    document.getElementById('onboardPctBadge').textContent = `${data.completed_pct || 0}%`;
+
+    const box = document.getElementById('onboardingList');
+    box.innerHTML = (data.items || [])
+      .map(
+        (it) => `
+        <label style="display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--border-subtle);border-radius:10px;margin-bottom:8px;cursor:pointer;background:${it.done ? 'rgba(16,185,129,0.14)' : 'var(--deep)'};transition:background 0.15s ease;">
+          <input class="onboard-chk" data-key="${it.key}" type="checkbox" ${it.done ? 'checked' : ''} style="margin-top:3px;accent-color:var(--gold);">
+          <span style="font-size:14px;font-weight:500;line-height:1.45;">${escHtml(it.label)}</span>
+        </label>`
+      )
+      .join('');
+
+    box.querySelectorAll('.onboard-chk').forEach((chk) => {
+      chk.addEventListener('change', async () => {
+        const res = await apiJson('/api/onboarding', {
+          method: 'POST',
+          body: JSON.stringify({ checklist: { [chk.dataset.key]: chk.checked } }),
+        });
+        if (res.ok) {
+          document.getElementById('onboardPctBadge').textContent = `${res.data.completed_pct}%`;
+          await loadOnboarding();
+        }
+      });
+    });
+  };
+
+  await Promise.all([calculatePlan(), calculateMatrix(), loadMyGoalAndRollup(), loadOnboarding()]);
+  startCrossDeviceSync(async () => {
+    await Promise.all([loadMyGoalAndRollup(), loadOnboarding()]);
+  });
 });

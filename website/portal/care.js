@@ -1,36 +1,6 @@
-import { apiJson, escHtml, initPortalHeader } from './portal-shared.js';
+import { apiJson, escHtml, initPortalHeader, startCrossDeviceSync } from './portal-shared.js';
 
 const STEPS = ['d1', 'd3', 'd7', 'd15', 'd25'];
-
-async function loadOnboarding() {
-  const { ok, data } = await apiJson('/api/onboarding');
-  if (!ok) return;
-  document.getElementById('onboardPctBadge').textContent = `${data.completed_pct || 0}%`;
-
-  const box = document.getElementById('onboardingList');
-  box.innerHTML = (data.items || [])
-    .map(
-      (it) => `
-      <label style="display:flex;align-items:flex-start;gap:10px;padding:10px;border:1px solid var(--border-subtle);border-radius:10px;margin-bottom:8px;cursor:pointer;background:${it.done ? 'rgba(16,185,129,0.14)' : 'var(--deep)'};">
-        <input class="onboard-chk" data-key="${it.key}" type="checkbox" ${it.done ? 'checked' : ''} style="margin-top:3px;">
-        <span style="font-size:15px;font-weight:600;">${escHtml(it.label)}</span>
-      </label>`
-    )
-    .join('');
-
-  box.querySelectorAll('.onboard-chk').forEach((chk) => {
-    chk.addEventListener('change', async () => {
-      const res = await apiJson('/api/onboarding', {
-        method: 'POST',
-        body: JSON.stringify({ checklist: { [chk.dataset.key]: chk.checked } }),
-      });
-      if (res.ok) {
-        document.getElementById('onboardPctBadge').textContent = `${res.data.completed_pct}%`;
-        await loadOnboarding();
-      }
-    });
-  });
-}
 
 async function loadCareSchedule() {
   const { ok, data } = await apiJson('/api/care/schedule');
@@ -113,9 +83,14 @@ async function loadLeaderEscalations() {
 document.addEventListener('DOMContentLoaded', async () => {
   const user = await initPortalHeader();
   if (!user) return;
-  if (user.role === 'leader' || user.role === 'super_admin') {
+  const isLeader = user.role === 'leader' || user.role === 'super_admin';
+  if (isLeader) {
     document.getElementById('leaderRescueCard').style.display = 'block';
     await loadLeaderEscalations();
   }
-  await Promise.all([loadOnboarding(), loadCareSchedule()]);
+  await loadCareSchedule();
+  startCrossDeviceSync(async () => {
+    await loadCareSchedule();
+    if (isLeader) await loadLeaderEscalations();
+  });
 });
