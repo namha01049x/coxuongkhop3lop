@@ -180,7 +180,7 @@ async function loadCustomerPicker() {
 }
 
 async function loadHistoryAndEscalations() {
-  const [histRes, escRes] = await Promise.all([apiJson('/api/ai/history'), apiJson('/api/escalations')]);
+  const histRes = await apiJson('/api/ai/history');
 
   const histBox = document.getElementById('aiHistoryList');
   aiHistoryItems = histRes.ok && Array.isArray(histRes.data.history) ? histRes.data.history : [];
@@ -203,32 +203,6 @@ async function loadHistoryAndEscalations() {
     });
   } else {
     histBox.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:6px 4px;">Chưa có cuộc trò chuyện nào.</div>';
-  }
-
-  const escBox = document.getElementById('escalationsList');
-  if (escRes.ok && escRes.data.escalations?.length) {
-    escBox.innerHTML = escRes.data.escalations
-      .map(
-        (e) => `
-        <div class="metric-box" style="margin-bottom:8px;">
-          <div><strong>${escHtml(e.customer_name)}</strong> • <span class="badge badge-blue">${e.status}</span></div>
-          ${e.leader_reply ? `<p style="margin:6px 0;font-size:13px;">Leader gợi ý: ${escHtml(e.leader_reply)}</p>` : ''}
-          ${e.status !== 'closed_by_member' ? `<button class="btn btn-outline close-esc-btn" data-id="${e.id}" type="button" style="min-height:34px;padding:4px 10px;margin-top:4px;">Đóng chia sẻ (S10)</button>` : ''}
-        </div>`
-      )
-      .join('');
-
-    escBox.querySelectorAll('.close-esc-btn').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        await apiJson('/api/escalations/action', {
-          method: 'POST',
-          body: JSON.stringify({ escalation_id: Number(btn.dataset.id), action: 'close' }),
-        });
-        await loadHistoryAndEscalations();
-      });
-    });
-  } else {
-    escBox.innerHTML = '<div style="color:var(--muted);">Chưa có ca cứu hộ nào.</div>';
   }
 }
 
