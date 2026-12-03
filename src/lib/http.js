@@ -2,6 +2,51 @@ import { verifySession } from './crypto.js';
 
 export const COOKIE_NAME = 'cxk_session';
 
+export const SECURITY_HEADERS = {
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains; preload',
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+};
+
+/**
+ * Gắn bộ Security Headers chuẩn lên mọi Response từ Worker.
+ * @param {Response} response
+ */
+export function withSecurityHeaders(response) {
+  const headers = new Headers(response.headers);
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) {
+    if (!headers.has(k)) headers.set(k, v);
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
+/**
+ * Kiểm tra Origin chống CSRF cho các request thay đổi dữ liệu (POST/PUT/PATCH/DELETE).
+ * Cho phép request không có Origin (curl/server-to-server) và same-origin/localhost.
+ * @param {Request} request
+ */
+export function isValidCsrfOrigin(request) {
+  const method = request.method.toUpperCase();
+  if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return true;
+  const origin = request.headers.get('Origin');
+  if (!origin) return true;
+  try {
+    const reqUrl = new URL(request.url);
+    const originUrl = new URL(origin);
+    if (originUrl.origin === reqUrl.origin) return true;
+    if (originUrl.hostname === 'localhost' || originUrl.hostname === '127.0.0.1') return true;
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Trả về JSON Response chuẩn.
  * @param {unknown} data
@@ -15,6 +60,8 @@ export function jsonResponse(data, status = 200, headers = {}) {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store, no-cache, must-revalidate',
       Pragma: 'no-cache',
+      'X-Robots-Tag': 'noindex, nofollow',
+      ...SECURITY_HEADERS,
       ...headers,
     },
   });

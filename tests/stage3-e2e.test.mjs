@@ -71,14 +71,11 @@ async function api(env, path, method = "GET", body = null, cookie = "") {
   };
   if (cookie) headers.Cookie = cookie;
   if (body) headers["Content-Type"] = "application/json";
-  const req = new Request(
-    `https://coxuongkhop3lop.namha01049x.workers.dev${path}`,
-    {
-      method,
-      headers,
-      body: body ? JSON.stringify(body) : undefined,
-    },
-  );
+  const req = new Request(`https://coxuongkhop3lop.com${path}`, {
+    method,
+    headers,
+    body: body ? JSON.stringify(body) : undefined,
+  });
   const res = await worker.fetch(req, env);
   const setCookie = res.headers.get("Set-Cookie") || "";
   const data = await res.json().catch(() => ({}));

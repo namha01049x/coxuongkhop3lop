@@ -90,14 +90,11 @@ async function api(env, path, method = "GET", body = null, cookie = "") {
   };
   if (cookie) headers.Cookie = cookie;
   if (body) headers["Content-Type"] = "application/json";
-  const req = new Request(
-    `https://coxuongkhop3lop.namha01049x.workers.dev${path}`,
-    {
-      method,
-      headers,
-      body: body ? JSON.stringify(body) : undefined,
-    },
-  );
+  const req = new Request(`https://coxuongkhop3lop.com${path}`, {
+    method,
+    headers,
+    body: body ? JSON.stringify(body) : undefined,
+  });
   const res = await worker.fetch(req, env);
   const setCookie = res.headers.get("Set-Cookie") || "";
   const data = await res.json().catch(() => ({}));
@@ -307,14 +304,11 @@ test("Stage 4 E2E: Weekly Insights (Sunday Cron), Leader Radar, BizWorks CSV Imp
     "bill.png",
   );
   const upRes = await worker.fetch(
-    new Request(
-      "https://coxuongkhop3lop.namha01049x.workers.dev/api/files/upload",
-      {
-        method: "POST",
-        headers: { Cookie: adminCookie, "CF-Connecting-IP": "203.0.113.40" },
-        body: fd,
-      },
-    ),
+    new Request("https://coxuongkhop3lop.com/api/files/upload", {
+      method: "POST",
+      headers: { Cookie: adminCookie, "CF-Connecting-IP": "203.0.113.40" },
+      body: fd,
+    }),
     env,
   );
   assert.equal(upRes.status, 201);
@@ -322,12 +316,9 @@ test("Stage 4 E2E: Weekly Insights (Sunday Cron), Leader Radar, BizWorks CSV Imp
   assert.ok(upData.url.startsWith("/api/files/"));
 
   const getFileRes = await worker.fetch(
-    new Request(
-      `https://coxuongkhop3lop.namha01049x.workers.dev${upData.url}`,
-      {
-        headers: { Cookie: adminCookie, "CF-Connecting-IP": "203.0.113.40" },
-      },
-    ),
+    new Request(`https://coxuongkhop3lop.com${upData.url}`, {
+      headers: { Cookie: adminCookie, "CF-Connecting-IP": "203.0.113.40" },
+    }),
     env,
   );
   assert.equal(getFileRes.status, 200);

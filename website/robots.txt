@@ -1,5 +1,7 @@
 User-agent: *
 Allow: /
+Disallow: /portal/
+Disallow: /api/
 Content-Signal: search=yes, ai-input=yes
 
 User-agent: OAI-SearchBot

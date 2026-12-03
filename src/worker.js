@@ -78,17 +78,30 @@ import {
   handleRevokeLeader,
 } from './routes/admin.js';
 import { handleFileGet, handleFileUpload } from './routes/files.js';
+import { isValidCsrfOrigin, jsonResponse, withSecurityHeaders } from './lib/http.js';
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const { pathname } = url;
 
+    // 301 Redirect www -> apex để thống nhất SEO & Session Cookie
+    if (url.hostname === 'www.coxuongkhop3lop.com') {
+      return withSecurityHeaders(
+        Response.redirect(`https://coxuongkhop3lop.com${pathname}${url.search}`, 301)
+      );
+    }
+
+    // Chống CSRF bằng kiểm tra Origin cho mọi API thay đổi dữ liệu
+    if (pathname.startsWith('/api/') && !isValidCsrfOrigin(request)) {
+      return jsonResponse({ error: 'Yêu cầu không hợp lệ (Origin mismatch).' }, 403);
+    }
+
     if (pathname === '/api/health') {
-      return Response.json({ ok: true, service: 'coxuongkhop3lop' });
+      return jsonResponse({ ok: true, service: 'coxuongkhop3lop' });
     }
     if (pathname === '/api/config/public') {
-      return Response.json({ ok: true, turnstile_site_key: env.TURNSTILE_SITE_KEY || '' });
+      return jsonResponse({ ok: true, turnstile_site_key: env.TURNSTILE_SITE_KEY || '' });
     }
 
     // Auth APIs

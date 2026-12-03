@@ -10,6 +10,7 @@ import {
   verifySession,
 } from "../src/lib/crypto.js";
 import { checkCompliance } from "../src/lib/compliance.js";
+import { isValidCsrfOrigin, withSecurityHeaders } from "../src/lib/http.js";
 
 test("1. Chuẩn hóa & băm SĐT Việt Nam đồng nhất giữa các định dạng", async () => {
   assert.equal(normalizePhoneVN("0981 501 865"), "84981501865");
@@ -57,4 +58,38 @@ test("4. Bộ lọc Tuân thủ chặn từ cấm y khoa & phá giá", () => {
   );
   assert.equal(good.ok, true);
   assert.equal(good.violations.length, 0);
+});
+
+test("5. Kiểm tra Origin chống CSRF và gắn đủ Security Headers", () => {
+  const sameOriginReq = new Request(
+    "https://coxuongkhop3lop.com/api/auth/login",
+    {
+      method: "POST",
+      headers: { Origin: "https://coxuongkhop3lop.com" },
+    },
+  );
+  const evilOriginReq = new Request(
+    "https://coxuongkhop3lop.com/api/auth/login",
+    {
+      method: "POST",
+      headers: { Origin: "https://evil-attacker.example" },
+    },
+  );
+  const getReq = new Request("https://coxuongkhop3lop.com/api/health", {
+    method: "GET",
+    headers: { Origin: "https://evil-attacker.example" },
+  });
+
+  assert.equal(isValidCsrfOrigin(sameOriginReq), true);
+  assert.equal(isValidCsrfOrigin(evilOriginReq), false);
+  assert.equal(isValidCsrfOrigin(getReq), true);
+
+  const secured = withSecurityHeaders(new Response("ok"));
+  assert.ok(
+    secured.headers
+      .get("Strict-Transport-Security")
+      ?.includes("max-age=31536000"),
+  );
+  assert.equal(secured.headers.get("X-Content-Type-Options"), "nosniff");
+  assert.equal(secured.headers.get("X-Frame-Options"), "DENY");
 });
