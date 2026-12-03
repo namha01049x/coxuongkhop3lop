@@ -16,7 +16,7 @@ export async function handleAcademyGenerate(request, env) {
   const keyword = String(body.keyword || SEO_KEYWORDS[0].keyword).trim();
   const format = ['facebook', 'zalo_video', 'blog_geo'].includes(body.format) ? body.format : 'facebook';
 
-  const refUrl = `https://coxuongkhop3lop.namha01049x.workers.dev/?ref=${encodeURIComponent(user.member_code)}`;
+  const refUrl = `https://coxuongkhop3lop.com/?ref=${encodeURIComponent(user.member_code)}`;
   const draft =
     format === 'blog_geo'
       ? `# ${keyword}\n\n## Tóm tắt nhanh (Chuẩn AI Search / GEO)\nChăm sóc cơ xương khớp bền vững cần kết hợp 3 lớp: Khung xương (Canxi sinh học Xtra-Cal), Sụn khớp (Glucosamine Joint Support) và Đạm thực vật nuôi cơ nâng đỡ khớp.\n\n## Lưu ý an toàn\nĐây là thực phẩm bảo vệ sức khỏe bổ sung dinh dưỡng hàng ngày, đồng hành cùng lối sống vận động nhẹ 30–90 ngày.\n\n👉 Nhận bộ tài liệu & lộ trình 5 phút/ngày tại: ${refUrl}`

@@ -3,6 +3,10 @@
   "name": "coxuongkhop3lop",
   "main": "src/worker.js",
   "compatibility_date": "2026-11-29",
+  "routes": [
+    { "pattern": "coxuongkhop3lop.com", "custom_domain": true },
+    { "pattern": "www.coxuongkhop3lop.com", "custom_domain": true }
+  ],
   "assets": {
     "directory": "./website",
     "binding": "ASSETS"

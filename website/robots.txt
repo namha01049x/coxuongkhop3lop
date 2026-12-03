@@ -14,4 +14,4 @@ Allow: /
 User-agent: Google-Extended
 Allow: /
 
-Sitemap: https://coxuongkhop3lop.namha01049x.workers.dev/sitemap.xml
+Sitemap: https://coxuongkhop3lop.com/sitemap.xml
