@@ -1,6 +1,8 @@
 import { apiJson, escHtml, initPortalHeader, startCrossDeviceSync } from './portal-shared.js';
 
 let lastDetectedCustomerId = 0;
+let myCustomers = [];
+let customerMode = 'new';
 let aiThreads = [];
 let activeThreadId = null;
 let activeMessages = [];
@@ -232,16 +234,127 @@ function renderWowOutput(wow) {
   });
 }
 
+function renderOldCustomerChips(keyword = '') {
+  const grid = document.getElementById('oldCustomerChipGrid');
+  if (!grid) return;
+  const q = keyword.trim().toLowerCase();
+  const list = q
+    ? myCustomers.filter(
+        (c) => (c.name || '').toLowerCase().includes(q) || (c.phone_masked || '').toLowerCase().includes(q)
+      )
+    : myCustomers.slice(0, 12);
+
+  if (!myCustomers.length) {
+    grid.innerHTML =
+      '<div class="cust-empty">Chưa có khách cũ nào. Hãy thêm ở tab <strong>+ Khách mới</strong>.</div>';
+    return;
+  }
+  if (!list.length) {
+    grid.innerHTML = '<div class="cust-empty">Không tìm thấy khách nào khớp từ khóa.</div>';
+    return;
+  }
+
+  grid.innerHTML = list
+    .map(
+      (c) => `
+      <button type="button" class="cust-chip${Number(c.id) === lastDetectedCustomerId ? ' active' : ''}" data-cid="${c.id}">
+        <span class="cust-chip-name">${escHtml(c.name)}</span>
+        <span class="cust-chip-phone">${escHtml(c.phone_masked || '')}</span>
+      </button>`
+    )
+    .join('');
+
+  grid.querySelectorAll('.cust-chip').forEach((btn) => {
+    btn.addEventListener('click', () => selectOldCustomer(Number(btn.dataset.cid || 0)));
+  });
+}
+
+async function selectOldCustomer(customerId) {
+  lastDetectedCustomerId = customerId;
+  renderOldCustomerChips(document.getElementById('oldCustomerSearch')?.value || '');
+  if (!customerId) {
+    document.getElementById('livingProfileCard').style.display = 'none';
+    return;
+  }
+  const { ok, data } = await apiJson('/api/ai/copilot', {
+    method: 'POST',
+    body: JSON.stringify({ action: 'load_customer', customer_id: customerId }),
+  });
+  if (ok && data.customer) renderLivingProfile(data.customer, data.recent_chats || []);
+}
+
+function setCustomerMode(mode) {
+  customerMode = mode === 'old' ? 'old' : 'new';
+  const isOld = customerMode === 'old';
+  const newBtn = document.getElementById('modeNewCustomerBtn');
+  const oldBtn = document.getElementById('modeOldCustomerBtn');
+  const newPane = document.getElementById('newCustomerPane');
+  const oldPane = document.getElementById('oldCustomerPane');
+  const wakeBtn = document.getElementById('wakeBtn');
+
+  newBtn?.classList.toggle('active', !isOld);
+  newBtn?.setAttribute('aria-selected', String(!isOld));
+  oldBtn?.classList.toggle('active', isOld);
+  oldBtn?.setAttribute('aria-selected', String(isOld));
+  if (newPane) newPane.style.display = isOld ? 'none' : 'block';
+  if (oldPane) oldPane.style.display = isOld ? 'block' : 'none';
+  if (wakeBtn) wakeBtn.style.display = isOld ? 'inline-flex' : 'none';
+
+  if (!isOld) {
+    lastDetectedCustomerId = 0;
+    document.getElementById('livingProfileCard').style.display = 'none';
+    renderOldCustomerChips(document.getElementById('oldCustomerSearch')?.value || '');
+  }
+}
+
+async function createNewCustomerFromInputs() {
+  const nameEl = document.getElementById('newCustomerName');
+  const phoneEl = document.getElementById('newCustomerPhone');
+  const statusEl = document.getElementById('newCustomerStatus');
+  const name = nameEl?.value.trim() || '';
+  const phone = phoneEl?.value.trim() || '';
+  if (!name || !phone) {
+    if (statusEl) {
+      statusEl.className = 'status-box err';
+      statusEl.style.display = 'block';
+      statusEl.textContent = 'Vui lòng nhập đầy đủ Tên khách hàng và Số điện thoại.';
+    }
+    return 0;
+  }
+
+  const { ok, data } = await apiJson('/api/customers', {
+    method: 'POST',
+    body: JSON.stringify({ name, phone }),
+  });
+  if (!ok) {
+    if (statusEl) {
+      statusEl.className = 'status-box err';
+      statusEl.style.display = 'block';
+      statusEl.textContent = data.error || 'Không lưu được khách mới.';
+    }
+    return 0;
+  }
+
+  if (statusEl) {
+    statusEl.className = 'status-box ok';
+    statusEl.style.display = 'block';
+    statusEl.textContent = `Đã lưu khách mới "${name}" vào danh bạ.`;
+  }
+  if (nameEl) nameEl.value = '';
+  if (phoneEl) phoneEl.value = '';
+  await loadCustomerPicker();
+  setCustomerMode('old');
+  await selectOldCustomer(Number(data.id || 0));
+  return Number(data.id || 0);
+}
+
 async function loadCustomerPicker() {
   const { ok, data } = await apiJson('/api/customers');
-  if (!ok || !data.customers) return;
-  const sel = document.getElementById('copilotCustomerSelect');
-  for (const c of data.customers) {
-    const opt = document.createElement('option');
-    opt.value = String(c.id);
-    opt.textContent = `${c.name} (${c.phone_masked})`;
-    sel.appendChild(opt);
-  }
+  if (!ok || !Array.isArray(data.customers)) return;
+  myCustomers = data.customers;
+  const countEl = document.getElementById('oldCustomerCount');
+  if (countEl) countEl.textContent = String(myCustomers.length);
+  renderOldCustomerChips(document.getElementById('oldCustomerSearch')?.value || '');
 }
 
 async function loadHistoryAndEscalations() {
@@ -327,18 +440,24 @@ document.addEventListener('DOMContentLoaded', async () => {
   const user = await initPortalHeader();
   if (!user) return;
   await loadCustomerPicker();
+  setCustomerMode('new');
 
-  document.getElementById('copilotCustomerSelect').addEventListener('change', async (e) => {
-    lastDetectedCustomerId = Number(e.target.value || 0);
-    if (!lastDetectedCustomerId) {
-      document.getElementById('livingProfileCard').style.display = 'none';
-      return;
+  document.getElementById('modeNewCustomerBtn')?.addEventListener('click', () => setCustomerMode('new'));
+  document.getElementById('modeOldCustomerBtn')?.addEventListener('click', () => setCustomerMode('old'));
+  document.getElementById('oldCustomerSearch')?.addEventListener('input', (e) => {
+    renderOldCustomerChips(e.target.value || '');
+  });
+  document.getElementById('saveNewCustomerBtn')?.addEventListener('click', async () => {
+    const btn = document.getElementById('saveNewCustomerBtn');
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'Đang lưu...';
     }
-    const { ok, data } = await apiJson('/api/ai/copilot', {
-      method: 'POST',
-      body: JSON.stringify({ action: 'load_customer', customer_id: lastDetectedCustomerId }),
-    });
-    if (ok && data.customer) renderLivingProfile(data.customer, data.recent_chats || []);
+    await createNewCustomerFromInputs();
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Lưu khách';
+    }
   });
 
   const toneInput = document.getElementById('copilotTone');
@@ -357,7 +476,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   const mediaInput = document.getElementById('copilotMediaInput');
   const mediaDropzone = document.getElementById('mediaDropzone');
   const mediaTitle = document.getElementById('mediaDropTitle');
-  const mediaSub = document.getElementById('mediaDropSub');
   const mediaClearBtn = document.getElementById('mediaClearBtn');
   const mediaPreviewWrap = document.getElementById('mediaPreviewWrap');
   const mediaPreviewImg = document.getElementById('mediaPreviewImg');
@@ -365,8 +483,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const resetMediaPreview = () => {
     if (mediaInput) mediaInput.value = '';
     if (mediaDropzone) mediaDropzone.classList.remove('has-file');
-    if (mediaTitle) mediaTitle.textContent = 'Chạm để chọn Ảnh hoặc Ghi âm Zalo';
-    if (mediaSub) mediaSub.textContent = 'Hỗ trợ ảnh chụp lọ sản phẩm, đơn thuốc hoặc file thoại';
+    if (mediaTitle) mediaTitle.textContent = 'Đính kèm ảnh vỏ lọ, đơn thuốc hoặc ghi âm (nếu có)';
     if (mediaClearBtn) mediaClearBtn.style.display = 'none';
     if (mediaPreviewWrap) mediaPreviewWrap.style.display = 'none';
     if (mediaPreviewImg) mediaPreviewImg.removeAttribute('src');
@@ -379,10 +496,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
     const sizeKb = Math.max(1, Math.round(file.size / 1024));
+    const kind = file.type.startsWith('audio/') ? 'Ghi âm' : 'Ảnh';
     if (mediaDropzone) mediaDropzone.classList.add('has-file');
-    if (mediaTitle) mediaTitle.textContent = file.name;
-    if (mediaSub) mediaSub.textContent = `${file.type.startsWith('audio/') ? 'File ghi âm' : 'Ảnh đính kèm'} • ${sizeKb} KB`;
-    if (mediaClearBtn) mediaClearBtn.style.display = 'inline-block';
+    if (mediaTitle) mediaTitle.textContent = `${kind}: ${file.name} (${sizeKb} KB)`;
+    if (mediaClearBtn) mediaClearBtn.style.display = 'inline-flex';
     if (file.type.startsWith('image/') && mediaPreviewWrap && mediaPreviewImg) {
       const reader = new FileReader();
       reader.onload = () => {
@@ -422,6 +539,16 @@ document.addEventListener('DOMContentLoaded', async () => {
       media_base64 = btoa(bin);
     }
 
+    const out = document.getElementById('copilotOutput');
+    if (customerMode === 'new' && !lastDetectedCustomerId) {
+      const typedName = document.getElementById('newCustomerName')?.value.trim() || '';
+      const typedPhone = document.getElementById('newCustomerPhone')?.value.trim() || '';
+      if (typedName && typedPhone) {
+        const createdId = await createNewCustomerFromInputs();
+        if (createdId) lastDetectedCustomerId = createdId;
+      }
+    }
+
     const { ok, data } = await apiJson('/api/ai/copilot', {
       method: 'POST',
       body: JSON.stringify({
@@ -437,7 +564,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (wakeBtn) wakeBtn.disabled = false;
     if (activeBtn) activeBtn.textContent = origText;
 
-    const out = document.getElementById('copilotOutput');
     if (!ok) {
       out.className = 'status-box err';
       out.style.display = 'block';
@@ -448,7 +574,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     out.style.display = 'none';
     if (data.customer?.id) {
       lastDetectedCustomerId = data.customer.id;
-      document.getElementById('copilotCustomerSelect').value = String(data.customer.id);
+      setCustomerMode('old');
+      renderOldCustomerChips(document.getElementById('oldCustomerSearch')?.value || '');
     }
     if (data.customer) renderLivingProfile(data.customer, data.recent_chats || []);
     renderWowOutput(data.wow_output);

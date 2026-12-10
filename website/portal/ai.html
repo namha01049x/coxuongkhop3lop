@@ -80,15 +80,43 @@
         <div class="ai-panel-head">
           <div>
             <h2 class="ai-panel-title">1. Trợ Lý Trả Lời Tin Nhắn Zalo</h2>
-            <p class="ai-panel-sub">Dán tin nhắn, ảnh vỏ lọ hoặc ghi âm của khách để AI gợi ý câu trả lời đúng tâm lý &amp; chuẩn y tế.</p>
+            <p class="ai-panel-sub">Thêm nhanh khách mới hoặc chạm 1 lần vào khách cũ để AI gợi ý đúng bối cảnh &amp; chuẩn y tế.</p>
           </div>
         </div>
 
         <div class="form-group">
-          <label class="form-label" for="copilotCustomerSelect">Khách hàng (tùy chọn — tự nhận diện nếu có SĐT/Tên)</label>
-          <select id="copilotCustomerSelect" class="form-control">
-            <option value="">-- Tự nhận diện theo SĐT / Tên trong tin nhắn --</option>
-          </select>
+          <div class="cust-mode-tabs" role="tablist" aria-label="Chọn loại khách hàng">
+            <button id="modeNewCustomerBtn" class="cust-mode-tab active" type="button" role="tab" aria-selected="true">+ Khách mới</button>
+            <button id="modeOldCustomerBtn" class="cust-mode-tab" type="button" role="tab" aria-selected="false">Khách cũ (<span id="oldCustomerCount">0</span>)</button>
+          </div>
+
+          <div id="newCustomerPane" class="cust-pane">
+            <div class="cust-new-grid">
+              <div>
+                <label class="form-label" for="newCustomerName">Tên khách hàng</label>
+                <input id="newCustomerName" class="form-control" type="text" placeholder="VD: Cô Lan" autocomplete="off">
+              </div>
+              <div>
+                <label class="form-label" for="newCustomerPhone">Số điện thoại</label>
+                <input id="newCustomerPhone" class="form-control" type="tel" placeholder="VD: 0981234567" autocomplete="off">
+              </div>
+              <div class="cust-new-save-wrap">
+                <button id="saveNewCustomerBtn" class="btn btn-navy" type="button">Lưu khách</button>
+              </div>
+            </div>
+            <div id="newCustomerHint" class="cust-hint">Tình trạng khớp &amp; rào cản sẽ được AI tự đọc từ tin nhắn bên dưới.</div>
+            <div id="newCustomerStatus" class="status-box" style="margin-top:8px;"></div>
+          </div>
+
+          <div id="oldCustomerPane" class="cust-pane" style="display:none;">
+            <div class="search-input-wrap" style="margin-bottom:8px;">
+              <span class="search-icon" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              </span>
+              <input id="oldCustomerSearch" class="form-control" type="search" placeholder="Tìm nhanh tên hoặc 4 số cuối SĐT..." autocomplete="off">
+            </div>
+            <div id="oldCustomerChipGrid" class="cust-chip-grid"></div>
+          </div>
         </div>
 
         <div id="livingProfileCard" class="metric-box" style="display:none;margin-bottom:14px;">
@@ -99,7 +127,26 @@
         </div>
 
         <div class="form-group">
-          <span class="form-label">Chọn nhanh giọng văn theo đối tượng khách</span>
+          <label class="form-label" for="copilotInput">Tin nhắn Zalo hoặc tình huống khách đang hỏi</label>
+          <textarea id="copilotInput" class="form-control ai-textarea" rows="4" placeholder="VD: Sao bộ này giá cao thế cháu, để cô hỏi con đã..."></textarea>
+
+          <label class="media-dropzone" for="copilotMediaInput" id="mediaDropzone">
+            <input id="copilotMediaInput" class="media-input-hidden" type="file" accept="image/*,audio/*">
+            <span class="media-dropzone-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+            </span>
+            <span class="media-dropzone-text">
+              <span id="mediaDropTitle">Đính kèm ảnh vỏ lọ, đơn thuốc hoặc ghi âm (nếu có)</span>
+            </span>
+            <button id="mediaClearBtn" class="media-clear-btn" type="button" style="display:none;" aria-label="Xóa tệp đã chọn">✕</button>
+          </label>
+          <div id="mediaPreviewWrap" class="media-preview-wrap" style="display:none;">
+            <img id="mediaPreviewImg" alt="Xem trước ảnh đã chọn">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <span class="form-label">Chọn giọng văn theo đối tượng khách</span>
           <input type="hidden" id="copilotTone" value="women_35_55">
           <div class="tone-pill-grid" role="radiogroup" aria-label="Giọng văn 3 tệp khách">
             <button type="button" class="tone-pill active" data-tone="women_35_55" aria-pressed="true">
@@ -117,32 +164,9 @@
           </div>
         </div>
 
-        <div class="form-group">
-          <label class="form-label" for="copilotInput">Tin nhắn Zalo hoặc nội dung khách đang băn khoăn</label>
-          <textarea id="copilotInput" class="form-control ai-textarea" rows="4" placeholder="VD: Cô Lan 0981234567 nhắn: Sao bộ này giá cao thế cháu, để cô hỏi con đã..."></textarea>
-        </div>
-
-        <div class="form-group">
-          <span class="form-label">Ảnh vỏ lọ, toa thuốc hoặc file ghi âm Zalo (nếu có)</span>
-          <label class="media-dropzone" for="copilotMediaInput" id="mediaDropzone">
-            <input id="copilotMediaInput" class="media-input-hidden" type="file" accept="image/*,audio/*">
-            <div class="media-dropzone-icon" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
-            </div>
-            <div class="media-dropzone-text">
-              <strong id="mediaDropTitle">Chạm để chọn Ảnh hoặc Ghi âm Zalo</strong>
-              <span id="mediaDropSub">Hỗ trợ ảnh chụp lọ sản phẩm, đơn thuốc hoặc file thoại</span>
-            </div>
-            <button id="mediaClearBtn" class="media-clear-btn" type="button" style="display:none;" aria-label="Xóa tệp đã chọn">✕</button>
-          </label>
-          <div id="mediaPreviewWrap" class="media-preview-wrap" style="display:none;">
-            <img id="mediaPreviewImg" alt="Xem trước ảnh đã chọn">
-          </div>
-        </div>
-
         <div class="ai-action-row">
           <button id="copilotRunBtn" class="btn btn-primary ai-primary-cta" type="button">Gợi Ý Câu Trả Lời Ngay</button>
-          <button id="wakeBtn" class="btn btn-outline ai-secondary-cta" type="button">Nhắc Hỏi Thăm Khách Cũ</button>
+          <button id="wakeBtn" class="btn btn-outline ai-secondary-cta" type="button" style="display:none;">Nhắc Hỏi Thăm Khách Cũ</button>
         </div>
         <div id="wowOutputBox" style="margin-top:12px;"></div>
         <div id="copilotOutput" class="status-box" style="white-space:pre-line;"></div>
