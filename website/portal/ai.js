@@ -165,16 +165,32 @@ function renderLivingProfile(customer, recentChats = []) {
 
   const chatBox = document.getElementById('recentChatsBox');
   if (Array.isArray(recentChats) && recentChats.length > 0) {
+    const chronological = [...recentChats].reverse();
     chatBox.style.display = 'block';
-    chatBox.innerHTML =
-      `<div style="font-weight:700;color:var(--navy);margin-bottom:4px;">💬 ${recentChats.length} lượt chat gần nhất:</div>` +
-      recentChats
-        .slice(0, 5)
-        .map(
-          (c) =>
-            `<div style="margin-bottom:4px;color:var(--muted);">• <strong>Khách:</strong> ${escHtml((c.raw_input || '').slice(0, 80))} → <em>${escHtml((c.ai_suggestion || '').slice(0, 80))}</em></div>`
-        )
-        .join('');
+    chatBox.innerHTML = `
+      <div class="cust-chat-header">
+        <span>💬 Lịch sử tin nhắn (${chronological.length} lượt)</span>
+        <span class="cust-chat-sub">Kéo lên xem tin cũ hơn</span>
+      </div>
+      <div id="custChatThread" class="cust-chat-thread">
+        ${chronological
+          .map(
+            (c) => `
+            <div class="cust-chat-turn">
+              <div class="cust-bubble cust-bubble-in">
+                <div class="cust-bubble-meta">Khách${c.created_at ? ` • ${escHtml(c.created_at)}` : ''}</div>
+                <div class="cust-bubble-body">${escHtml(c.raw_input || '')}</div>
+              </div>
+              <div class="cust-bubble cust-bubble-out">
+                <div class="cust-bubble-meta">Gợi ý trả lời</div>
+                <div class="cust-bubble-body">${escHtml(c.ai_suggestion || '')}</div>
+              </div>
+            </div>`
+          )
+          .join('')}
+      </div>`;
+    const threadEl = document.getElementById('custChatThread');
+    if (threadEl) threadEl.scrollTop = threadEl.scrollHeight;
   } else {
     chatBox.style.display = 'none';
   }

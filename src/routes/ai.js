@@ -434,7 +434,7 @@ export async function handleZaloCopilot(request, env) {
   if (action === 'load_customer') {
     if (!detectedCustomer) return jsonResponse({ error: 'Không tìm thấy khách hàng.' }, 404);
     const { results: chats } = await env.DB.prepare(
-      'SELECT channel, raw_input, ai_suggestion, created_at FROM customer_interactions WHERE customer_id = ? AND owner_member_id = ? ORDER BY id DESC LIMIT 10'
+      'SELECT channel, raw_input, ai_suggestion, created_at FROM customer_interactions WHERE customer_id = ? AND owner_member_id = ? ORDER BY id DESC LIMIT 50'
     )
       .bind(detectedCustomer.id, user.id)
       .all();
@@ -517,7 +517,7 @@ export async function handleZaloCopilot(request, env) {
   let recentChats = [];
   if (customerId > 0 && detectedCustomer) {
     const { results: chats } = await env.DB.prepare(
-      'SELECT channel, raw_input, ai_suggestion, created_at FROM customer_interactions WHERE customer_id = ? AND owner_member_id = ? ORDER BY id DESC LIMIT 10'
+      'SELECT channel, raw_input, ai_suggestion, created_at FROM customer_interactions WHERE customer_id = ? AND owner_member_id = ? ORDER BY id DESC LIMIT 50'
     )
       .bind(customerId, user.id)
       .all();
@@ -743,11 +743,21 @@ function buildSmartFallbackWow({ rawInput, action, thermometer, tone, customer, 
   const finalFlags = [...allFlags];
 
   if (customerId > 0 && detectedCustomer) {
+    const storedInput = rawInput || '[Media Zalo]';
     await env.DB.prepare(
       'INSERT INTO customer_interactions (customer_id, owner_member_id, channel, raw_input, ai_suggestion, compliance_flags) VALUES (?, ?, ?, ?, ?, ?)'
     )
-      .bind(customerId, user.id, 'zalo', rawInput || '[Media Zalo]', finalSuggestion, JSON.stringify(finalFlags))
+      .bind(customerId, user.id, 'zalo', storedInput, finalSuggestion, JSON.stringify(finalFlags))
       .run();
+    recentChats = [
+      {
+        channel: 'zalo',
+        raw_input: storedInput,
+        ai_suggestion: finalSuggestion,
+        created_at: new Date().toISOString().slice(0, 19).replace('T', ' '),
+      },
+      ...recentChats,
+    ].slice(0, 50);
   }
 
   return jsonResponse({
