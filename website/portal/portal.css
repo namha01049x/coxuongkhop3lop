@@ -49,8 +49,8 @@ body {
   font-family: var(--font-sans);
   background-color: var(--bg);
   color: var(--text);
-  line-height: 1.58;
-  font-size: 14.5px;
+  line-height: 1.62;
+  font-size: 16px;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -203,7 +203,7 @@ body[data-mode='simple'] .simple-grid {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 42px;
+  min-height: 44px;
   padding: 9px 12px;
   border-radius: 10px;
   background: transparent;
@@ -211,7 +211,7 @@ body[data-mode='simple'] .simple-grid {
   color: var(--muted);
   text-decoration: none;
   font-weight: 600;
-  font-size: 13.5px;
+  font-size: 14.5px;
   white-space: nowrap;
   transition: all 0.16s ease;
 }
@@ -348,7 +348,7 @@ body[data-mode='simple'] .simple-grid {
 
 .user-meta {
   font-family: var(--font-sans);
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--muted);
   font-weight: 500;
 }
@@ -417,7 +417,7 @@ body[data-mode='simple'] .simple-grid {
 
 .kpi-label {
   font-family: var(--font-sans);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--muted);
   margin-bottom: 4px;
@@ -425,7 +425,7 @@ body[data-mode='simple'] .simple-grid {
 
 .kpi-val {
   font-family: var(--font-sans);
-  font-size: clamp(1.3rem, 2.1vw, 1.6rem);
+  font-size: clamp(1.35rem, 2.2vw, 1.7rem);
   font-weight: 800;
   font-variant-numeric: lining-nums tabular-nums;
   letter-spacing: -0.02em;
@@ -434,7 +434,7 @@ body[data-mode='simple'] .simple-grid {
 }
 
 .kpi-sub {
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: var(--emerald);
   font-weight: 600;
   margin-top: 3px;
@@ -494,14 +494,14 @@ body[data-mode='simple'] .simple-grid {
 .card-title {
   margin: 0 0 4px;
   color: var(--navy);
-  font-size: 1.05rem;
+  font-size: 1.15rem;
   font-weight: 700;
 }
 
 .card-desc {
   margin: 0 0 14px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .input-copy-row {
@@ -513,14 +513,14 @@ body[data-mode='simple'] .simple-grid {
 .input-copy-row .form-control {
   flex: 1;
   min-width: 0;
-  font-size: 13.5px;
+  font-size: 14.5px;
 }
 
 .input-copy-row .btn {
   flex-shrink: 0;
   min-width: 108px;
   padding: 8px 14px;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .mode-switch {
@@ -565,7 +565,7 @@ body[data-mode='simple'] .simple-grid {
   font-weight: 600;
   cursor: pointer;
   text-decoration: none;
-  font-size: 13.5px;
+  font-size: 14.5px;
   transition: all 0.16s ease;
 }
 
@@ -631,7 +631,7 @@ body[data-mode='simple'] .simple-grid {
 
 .form-label {
   display: block;
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--navy);
   margin-bottom: 6px;
@@ -643,7 +643,7 @@ body[data-mode='simple'] .simple-grid {
   border: 1px solid var(--border);
   border-radius: 10px;
   font-family: inherit;
-  font-size: 14.5px;
+  font-size: 15.5px;
   background: var(--surface);
   color: var(--navy);
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
@@ -725,13 +725,13 @@ body[data-mode='simple'] .simple-grid {
 }
 
 .pill {
-  padding: 7px 13px;
+  padding: 7px 14px;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--muted);
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 13.5px;
   cursor: pointer;
   font-weight: 600;
   transition: all 0.16s ease;
@@ -759,7 +759,7 @@ body[data-mode='simple'] .simple-grid {
   padding: 4px 10px;
   border-radius: 999px;
   font-family: var(--font-sans);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
 }
 
@@ -828,13 +828,13 @@ body[data-mode='simple'] .simple-grid {
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13.5px;
+  font-size: 14.5px;
 }
 
 th,
 td {
   text-align: left;
-  padding: 11px 12px;
+  padding: 12px;
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -842,7 +842,7 @@ th {
   color: var(--muted);
   background: var(--deep);
   font-family: var(--font-sans);
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -869,7 +869,7 @@ tr:hover td {
 
 .metric-label {
   font-family: var(--font-sans);
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: var(--muted);
   font-weight: 700;
   text-transform: uppercase;
@@ -1121,7 +1121,7 @@ tr:hover td {
   border-radius: 10px;
   padding: 11px 14px;
   margin-top: 12px;
-  font-size: 13.5px;
+  font-size: 14.5px;
   color: var(--navy);
   font-weight: 600;
 }
@@ -1133,8 +1133,8 @@ tr:hover td {
   padding: 16px 18px;
   margin-top: 10px;
   color: var(--text);
-  font-size: 14px;
-  line-height: 1.7;
+  font-size: 15px;
+  line-height: 1.72;
 }
 
 .ai-answer-doc h3,
@@ -1235,11 +1235,11 @@ tr:hover td {
   background: var(--surface);
   border: 1px solid var(--border-subtle);
   border-radius: 10px;
-  padding: 8px 10px;
+  padding: 9px 11px;
   color: var(--navy);
   font-family: inherit;
-  font-size: 13px;
-  line-height: 1.4;
+  font-size: 14px;
+  line-height: 1.45;
   cursor: pointer;
   transition: background 0.15s ease, border-color 0.15s ease;
 }
@@ -1257,7 +1257,7 @@ tr:hover td {
 }
 
 .brain-vault-meta {
-  font-size: 11px;
+  font-size: 12px;
   opacity: 0.78;
   margin-top: 2px;
 }
