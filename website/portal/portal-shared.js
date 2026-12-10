@@ -57,7 +57,7 @@ export function startCrossDeviceSync(syncFn, intervalMs = 20000) {
 }
 
 export function applyUiMode(mode) {
-  const m = mode === 'pro' ? 'pro' : 'simple';
+  const m = mode === 'simple' ? 'simple' : 'pro';
   document.body.setAttribute('data-mode', m);
   const simpleBtn = document.getElementById('modeSimpleBtn');
   const proBtn = document.getElementById('modeProBtn');

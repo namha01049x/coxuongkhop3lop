@@ -25,10 +25,10 @@ async function clearDeviceCaches() {
 }
 
 function applyUiMode(mode) {
-  const m = mode === 'pro' ? 'pro' : 'simple';
+  const m = mode === 'simple' ? 'simple' : 'pro';
   document.body.setAttribute('data-mode', m);
-  document.getElementById('modeSimpleBtn').classList.toggle('active', m === 'simple');
-  document.getElementById('modeProBtn').classList.toggle('active', m === 'pro');
+  document.getElementById('modeSimpleBtn')?.classList.toggle('active', m === 'simple');
+  document.getElementById('modeProBtn')?.classList.toggle('active', m === 'pro');
 }
 
 async function initPortal() {
@@ -268,11 +268,11 @@ function escapeHtml(str) {
 }
 
 // Event Listeners
-document.getElementById('modeSimpleBtn').addEventListener('click', async () => {
+document.getElementById('modeSimpleBtn')?.addEventListener('click', async () => {
   applyUiMode('simple');
   await fetch('/api/auth/ui-mode', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ui_mode: 'simple' }) });
 });
-document.getElementById('modeProBtn').addEventListener('click', async () => {
+document.getElementById('modeProBtn')?.addEventListener('click', async () => {
   applyUiMode('pro');
   await fetch('/api/auth/ui-mode', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ui_mode: 'pro' }) });
 });
