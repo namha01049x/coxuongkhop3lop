@@ -396,9 +396,11 @@ function setCustomerMode(mode) {
 async function createNewCustomerFromInputs() {
   const nameEl = document.getElementById('newCustomerName');
   const phoneEl = document.getElementById('newCustomerPhone');
+  const marketEl = document.getElementById('newCustomerMarket');
   const statusEl = document.getElementById('newCustomerStatus');
   const name = nameEl?.value.trim() || '';
   const phone = phoneEl?.value.trim() || '';
+  const market_source = marketEl?.value || 'warm';
   if (!name || !phone) {
     if (statusEl) {
       statusEl.className = 'status-box err';
@@ -410,7 +412,7 @@ async function createNewCustomerFromInputs() {
 
   const { ok, data } = await apiJson('/api/customers', {
     method: 'POST',
-    body: JSON.stringify({ name, phone }),
+    body: JSON.stringify({ name, phone, market_source }),
   });
   if (!ok) {
     if (statusEl) {

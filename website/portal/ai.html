@@ -100,8 +100,17 @@
                 <label class="form-label" for="newCustomerPhone">Số điện thoại</label>
                 <input id="newCustomerPhone" class="form-control" type="tel" placeholder="VD: 0981234567" autocomplete="off">
               </div>
+              <div>
+                <label class="form-label" for="newCustomerMarket">Thị trường</label>
+                <select id="newCustomerMarket" class="form-control">
+                  <option value="warm" selected>Ấm</option>
+                  <option value="hot">Nóng</option>
+                  <option value="cold_offline">Lạnh trực tiếp</option>
+                  <option value="online_affiliate">Lạnh Online</option>
+                </select>
+              </div>
               <div class="cust-new-save-wrap">
-                <button id="saveNewCustomerBtn" class="btn btn-navy" type="button">Lưu khách</button>
+                <button id="saveNewCustomerBtn" class="btn btn-navy btn-full" type="button">Lưu khách</button>
               </div>
             </div>
             <div id="newCustomerHint" class="cust-hint">Tình trạng khớp &amp; rào cản sẽ được AI tự đọc từ tin nhắn bên dưới.</div>
