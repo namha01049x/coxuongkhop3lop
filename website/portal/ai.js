@@ -341,7 +341,75 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (ok && data.customer) renderLivingProfile(data.customer, data.recent_chats || []);
   });
 
+  const toneInput = document.getElementById('copilotTone');
+  document.querySelectorAll('.tone-pill').forEach((pill) => {
+    pill.addEventListener('click', () => {
+      document.querySelectorAll('.tone-pill').forEach((p) => {
+        p.classList.remove('active');
+        p.setAttribute('aria-pressed', 'false');
+      });
+      pill.classList.add('active');
+      pill.setAttribute('aria-pressed', 'true');
+      if (toneInput) toneInput.value = pill.dataset.tone || 'women_35_55';
+    });
+  });
+
+  const mediaInput = document.getElementById('copilotMediaInput');
+  const mediaDropzone = document.getElementById('mediaDropzone');
+  const mediaTitle = document.getElementById('mediaDropTitle');
+  const mediaSub = document.getElementById('mediaDropSub');
+  const mediaClearBtn = document.getElementById('mediaClearBtn');
+  const mediaPreviewWrap = document.getElementById('mediaPreviewWrap');
+  const mediaPreviewImg = document.getElementById('mediaPreviewImg');
+
+  const resetMediaPreview = () => {
+    if (mediaInput) mediaInput.value = '';
+    if (mediaDropzone) mediaDropzone.classList.remove('has-file');
+    if (mediaTitle) mediaTitle.textContent = 'Chạm để chọn Ảnh hoặc Ghi âm Zalo';
+    if (mediaSub) mediaSub.textContent = 'Hỗ trợ ảnh chụp lọ sản phẩm, đơn thuốc hoặc file thoại';
+    if (mediaClearBtn) mediaClearBtn.style.display = 'none';
+    if (mediaPreviewWrap) mediaPreviewWrap.style.display = 'none';
+    if (mediaPreviewImg) mediaPreviewImg.removeAttribute('src');
+  };
+
+  mediaInput?.addEventListener('change', () => {
+    const file = mediaInput.files?.[0];
+    if (!file) {
+      resetMediaPreview();
+      return;
+    }
+    const sizeKb = Math.max(1, Math.round(file.size / 1024));
+    if (mediaDropzone) mediaDropzone.classList.add('has-file');
+    if (mediaTitle) mediaTitle.textContent = file.name;
+    if (mediaSub) mediaSub.textContent = `${file.type.startsWith('audio/') ? 'File ghi âm' : 'Ảnh đính kèm'} • ${sizeKb} KB`;
+    if (mediaClearBtn) mediaClearBtn.style.display = 'inline-block';
+    if (file.type.startsWith('image/') && mediaPreviewWrap && mediaPreviewImg) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        mediaPreviewImg.src = String(reader.result || '');
+        mediaPreviewWrap.style.display = 'block';
+      };
+      reader.readAsDataURL(file);
+    } else if (mediaPreviewWrap) {
+      mediaPreviewWrap.style.display = 'none';
+    }
+  });
+
+  mediaClearBtn?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    resetMediaPreview();
+  });
+
   const runCopilot = async (overrideAction = '') => {
+    const runBtn = document.getElementById('copilotRunBtn');
+    const wakeBtn = document.getElementById('wakeBtn');
+    const activeBtn = overrideAction === 'wake_sleeping' ? wakeBtn : runBtn;
+    const origText = activeBtn?.textContent || '';
+    if (runBtn) runBtn.disabled = true;
+    if (wakeBtn) wakeBtn.disabled = true;
+    if (activeBtn) activeBtn.textContent = overrideAction === 'wake_sleeping' ? 'Đang tạo tin nhắc...' : 'Đang soạn gợi ý...';
+
     const file = document.getElementById('copilotMediaInput')?.files?.[0];
     let media_base64 = '';
     let media_mime_type = '';
@@ -365,10 +433,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         media_mime_type: media_mime_type || undefined,
       }),
     });
+    if (runBtn) runBtn.disabled = false;
+    if (wakeBtn) wakeBtn.disabled = false;
+    if (activeBtn) activeBtn.textContent = origText;
+
     const out = document.getElementById('copilotOutput');
     if (!ok) {
       out.className = 'status-box err';
-      out.textContent = data.error || 'Lỗi Copilot.';
+      out.style.display = 'block';
+      out.textContent = data.error || 'Lỗi Trợ lý Zalo.';
       return;
     }
     out.className = 'status-box';

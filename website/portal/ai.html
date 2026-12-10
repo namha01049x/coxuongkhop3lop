@@ -7,80 +7,137 @@
   <link rel="stylesheet" href="/portal/portal.css?v=20261202d">
 </head>
 <body data-mode="simple">
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div>
-        <div class="brand-title">Portal Xương Khớp</div>
-        <div id="userMeta" style="font-size:13px;color:#cbd5e1;"></div>
-      </div>
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-        <div class="mode-switch" role="group" aria-label="Chế độ giao diện">
-          <button id="modeSimpleBtn" class="mode-btn active" type="button">Nhanh (Gọn nhẹ)</button>
-          <button id="modeProBtn" class="mode-btn" type="button">Đầy đủ</button>
+  <div class="portal-shell">
+    <aside class="portal-sidebar" id="portalSidebar" aria-label="Điều hướng chính">
+      <div class="sidebar-brand">
+        <div class="sidebar-logo">3L</div>
+        <div>
+          <div class="sidebar-title">Leader 5.0</div>
+          <div class="sidebar-sub">Cơ Xương Khớp 3 Lớp</div>
         </div>
-        <button id="logoutBtn" class="btn btn-outline" type="button" style="min-height:38px;padding:6px 12px;">
-          Đăng xuất
-        </button>
       </div>
-    </div>
-  </header>
+      <nav class="portal-nav">
+        <a class="nav-tab" href="/portal/">🏠 Tổng quan</a>
+        <a class="nav-tab active" href="/portal/ai.html">🤖 Zalo Copilot &amp; AI</a>
+        <a class="nav-tab" href="/portal/brain.html">🧠 Bộ Não AI</a>
+        <a class="nav-tab" href="/portal/goals.html">🎯 Mục tiêu &amp; Lãi</a>
+        <a class="nav-tab" href="/portal/leaderboard.html">🏆 Bảng vàng</a>
+        <a class="nav-tab" href="/portal/scripts.html">💬 Kịch bản</a>
+        <a class="nav-tab" href="/portal/academy.html">🎓 Học viện SEO</a>
+      </nav>
+      <div class="sidebar-footer">
+        <a class="sidebar-home-link" href="/">← Về coxuongkhop3lop.com</a>
+      </div>
+    </aside>
+    <div class="portal-backdrop" id="portalBackdrop"></div>
 
-  <main class="portal-wrap">
-    <nav class="portal-nav" aria-label="Điều hướng chính">
-      <a class="nav-tab" href="/portal/">🏠 Tổng quan</a>
-      <a class="nav-tab active" href="/portal/ai.html">🤖 Zalo Copilot &amp; AI</a>
-      <a class="nav-tab" href="/portal/brain.html">🧠 Bộ Não AI</a>
-      <a class="nav-tab" href="/portal/goals.html">🎯 Mục tiêu &amp; Lãi</a>
-      <a class="nav-tab" href="/portal/leaderboard.html">🏆 Bảng vàng</a>
-      <a class="nav-tab" href="/portal/scripts.html">💬 Kịch bản</a>
-      <a class="nav-tab" href="/portal/academy.html">🎓 Học viện SEO</a>
-    </nav>
+    <div class="portal-main">
+      <header class="topbar">
+        <div class="topbar-inner">
+          <div class="topbar-left">
+            <button id="menuToggleBtn" class="menu-toggle-btn" type="button" aria-label="Mở menu điều hướng">☰</button>
+            <div>
+              <div class="brand-title">Zalo Copilot &amp; Trợ Lý AI</div>
+              <div id="userMeta" class="user-meta"></div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div class="mode-switch" role="group" aria-label="Chế độ giao diện">
+              <button id="modeSimpleBtn" class="mode-btn active" type="button">Nhanh (Gọn nhẹ)</button>
+              <button id="modeProBtn" class="mode-btn" type="button">Đầy đủ</button>
+            </div>
+            <button id="logoutBtn" class="btn btn-outline" type="button" style="min-height:38px;padding:6px 12px;">
+              Đăng xuất
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="portal-wrap">
 
     <div class="ai-page-grid">
-      <section class="card">
-        <!-- Zalo Copilot -->
-      <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem;">1. Zalo Copilot</h2>
-      <div class="form-group">
-        <label class="form-label" for="copilotCustomerSelect">Chọn nhanh khách hàng 1 chạm (hoặc dán SĐT/Tên bên dưới)</label>
-        <select id="copilotCustomerSelect" class="form-control">
-          <option value="">-- Tự nhận diện theo SĐT / Tên trong tin nhắn --</option>
-        </select>
-      </div>
+      <section class="card ai-panel-card">
+        <div class="ai-panel-head">
+          <div>
+            <h2 class="ai-panel-title">1. Trợ Lý Trả Lời Tin Nhắn Zalo</h2>
+            <p class="ai-panel-sub">Dán tin nhắn, ảnh vỏ lọ hoặc ghi âm của khách để AI gợi ý câu trả lời đúng tâm lý &amp; chuẩn y tế.</p>
+          </div>
+          <span class="badge badge-green">1 chạm</span>
+        </div>
 
-      <div id="livingProfileCard" class="metric-box" style="display:none;margin-bottom:12px;">
-        <div id="sleepingBadge" style="display:none;margin-bottom:6px;padding:8px 12px;border-radius:10px;background:rgba(255,177,98,0.16);color:#FFB162;border:1px solid rgba(255,177,98,0.4);font-size:12px;font-weight:500;"></div>
-        <div id="reminder5sText" style="font-weight:700;color:var(--navy);margin-bottom:6px;"></div>
-        <div id="livingProfileGrid" style="font-size:13px;line-height:1.5;"></div>
-        <div id="recentChatsBox" style="margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1;font-size:12px;display:none;"></div>
-      </div>
+        <div class="form-group">
+          <label class="form-label" for="copilotCustomerSelect">Khách hàng (tùy chọn — tự nhận diện nếu có SĐT/Tên)</label>
+          <select id="copilotCustomerSelect" class="form-control">
+            <option value="">-- Tự nhận diện theo SĐT / Tên trong tin nhắn --</option>
+          </select>
+        </div>
 
-      <div class="form-group">
-        <label class="form-label" for="copilotTone">Giọng văn 3 tệp khách</label>
-        <select id="copilotTone" class="form-control">
-          <option value="women_35_55">Chị em 35–55 tuổi (Nhẹ nhàng, đồng cảm)</option>
-          <option value="elder">Cô/Chú lớn tuổi (Lễ phép, chậm rãi)</option>
-          <option value="for_parents">Mua cho Bố Mẹ (Khoa học, hiếu thảo)</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label class="form-label" for="copilotInput">Dán tin nhắn Zalo hoặc lịch sử chat cũ (tự nhận diện SĐT/Tên)</label>
-        <textarea id="copilotInput" class="form-control" rows="4" placeholder="VD: Cô Lan 0981234567 nhắn: Sao bộ này giá cao thế cháu, để cô hỏi con đã..."></textarea>
-      </div>
-      <div class="form-group">
-        <label class="form-label" for="copilotMediaInput">Tải Ảnh vỏ lọ/toa thuốc hoặc File ghi âm Zalo (Gemini Multimodal)</label>
-        <input id="copilotMediaInput" class="form-control" type="file" accept="image/*,audio/*">
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button id="copilotRunBtn" class="btn btn-primary" type="button" style="flex:1;">Phân Tích</button>
-        <button id="wakeBtn" class="btn btn-outline" type="button">Hỏi Thăm Ngủ Đông</button>
-      </div>
-      <div id="wowOutputBox" style="margin-top:10px;"></div>
-      <div id="copilotOutput" class="status-box" style="white-space:pre-line;"></div>
-    </section>
+        <div id="livingProfileCard" class="metric-box" style="display:none;margin-bottom:14px;">
+          <div id="sleepingBadge" class="sleeping-alert"></div>
+          <div id="reminder5sText" style="font-weight:700;color:var(--navy);margin-bottom:6px;"></div>
+          <div id="livingProfileGrid" style="font-size:13px;line-height:1.5;"></div>
+          <div id="recentChatsBox" style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);font-size:12px;display:none;"></div>
+        </div>
 
-    <!-- Trợ Lý AI: Lịch sử bên trái (Gemini) + Nội dung chính bên phải (NotebookLM) -->
-    <section class="card">
-      <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem;">2. Trợ Lý AI</h2>
+        <div class="form-group">
+          <span class="form-label">Chọn nhanh giọng văn theo đối tượng khách</span>
+          <input type="hidden" id="copilotTone" value="women_35_55">
+          <div class="tone-pill-grid" role="radiogroup" aria-label="Giọng văn 3 tệp khách">
+            <button type="button" class="tone-pill active" data-tone="women_35_55" aria-pressed="true">
+              <span class="tone-pill-name">Chị em 35–55</span>
+              <span class="tone-pill-desc">Nhẹ nhàng, đồng cảm</span>
+            </button>
+            <button type="button" class="tone-pill" data-tone="elder" aria-pressed="false">
+              <span class="tone-pill-name">Cô/Chú lớn tuổi</span>
+              <span class="tone-pill-desc">Lễ phép, chậm rãi</span>
+            </button>
+            <button type="button" class="tone-pill" data-tone="for_parents" aria-pressed="false">
+              <span class="tone-pill-name">Mua cho Bố Mẹ</span>
+              <span class="tone-pill-desc">Khoa học, hiếu thảo</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="copilotInput">Tin nhắn Zalo hoặc nội dung khách đang băn khoăn</label>
+          <textarea id="copilotInput" class="form-control ai-textarea" rows="4" placeholder="VD: Cô Lan 0981234567 nhắn: Sao bộ này giá cao thế cháu, để cô hỏi con đã..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <span class="form-label">Ảnh vỏ lọ, toa thuốc hoặc file ghi âm Zalo (nếu có)</span>
+          <label class="media-dropzone" for="copilotMediaInput" id="mediaDropzone">
+            <input id="copilotMediaInput" class="media-input-hidden" type="file" accept="image/*,audio/*">
+            <div class="media-dropzone-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+            </div>
+            <div class="media-dropzone-text">
+              <strong id="mediaDropTitle">Chạm để chọn Ảnh hoặc Ghi âm Zalo</strong>
+              <span id="mediaDropSub">Hỗ trợ ảnh chụp lọ sản phẩm, đơn thuốc hoặc file thoại</span>
+            </div>
+            <button id="mediaClearBtn" class="media-clear-btn" type="button" style="display:none;" aria-label="Xóa tệp đã chọn">✕</button>
+          </label>
+          <div id="mediaPreviewWrap" class="media-preview-wrap" style="display:none;">
+            <img id="mediaPreviewImg" alt="Xem trước ảnh đã chọn">
+          </div>
+        </div>
+
+        <div class="ai-action-row">
+          <button id="copilotRunBtn" class="btn btn-primary ai-primary-cta" type="button">Gợi Ý Câu Trả Lời Ngay</button>
+          <button id="wakeBtn" class="btn btn-outline ai-secondary-cta" type="button">Nhắc Hỏi Thăm Khách Cũ</button>
+        </div>
+        <div id="wowOutputBox" style="margin-top:12px;"></div>
+        <div id="copilotOutput" class="status-box" style="white-space:pre-line;"></div>
+      </section>
+
+      <!-- Trợ Lý AI: Lịch sử bên trái + Nội dung chính bên phải -->
+      <section class="card ai-panel-card">
+        <div class="ai-panel-head">
+          <div>
+            <h2 class="ai-panel-title">2. Hỏi Đáp Kiến Thức &amp; Kịch Bản Tư Vấn</h2>
+            <p class="ai-panel-sub">Tra cứu nhanh kiến thức dinh dưỡng 3 lớp, sách chuyên sâu &amp; cách xử lý tình huống thực tế.</p>
+          </div>
+          <span class="badge badge-gold">Second Brain</span>
+        </div>
       <div class="ai-workspace">
         <aside class="ai-sidebar" aria-label="Lịch sử cuộc trò chuyện AI">
           <button id="newAiChatBtn" class="btn btn-primary btn-full" type="button" style="min-height:40px;">+ Cuộc trò chuyện mới</button>
@@ -106,6 +163,8 @@
     </div>
 
   </main>
+    </div>
+  </div>
 
   <script type="module" src="/portal/ai.js?v=20261202d"></script>
 </body>
