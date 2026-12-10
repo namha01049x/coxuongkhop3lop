@@ -6,10 +6,10 @@ if ('serviceWorker' in navigator) {
 }
 
 const MARKET_LABELS = {
-  hot: '🔥 Nóng',
-  warm: '🌤️ Ấm',
-  cold_offline: '❄️ Lạnh',
-  online_affiliate: '🌐 Online',
+  hot: '<span class="badge badge-red">Nóng</span>',
+  warm: '<span class="badge badge-yellow">Ấm</span>',
+  cold_offline: '<span class="badge badge-blue">Lạnh Offline</span>',
+  online_affiliate: '<span class="badge badge-green">Online</span>',
 };
 
 let currentUser = null;
@@ -388,6 +388,33 @@ document.getElementById('menuToggleBtn')?.addEventListener('click', () => {
 });
 document.getElementById('portalBackdrop')?.addEventListener('click', () => {
   document.body.classList.remove('sidebar-open');
+});
+
+document.querySelectorAll('.kpi-card[data-kpi-action]').forEach((card) => {
+  const runAction = async () => {
+    const act = card.getAttribute('data-kpi-action');
+    if (act === 'all' || act === 'hot') {
+      const targetMarket = act === 'hot' ? 'hot' : '';
+      currentMarketFilter = targetMarket;
+      document.querySelectorAll('#marketFilterRow .pill').forEach((p) => {
+        p.classList.toggle('active', (p.getAttribute('data-market') || '') === targetMarket);
+      });
+      await loadCustomers();
+      document.getElementById('customersSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else if (act === 'approvals') {
+      document.getElementById('approvalsSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else if (act === 'subtree') {
+      const el = document.getElementById('subtreeStatsBox') || document.getElementById('approvalsSection');
+      el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+  card.addEventListener('click', runAction);
+  card.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      runAction();
+    }
+  });
 });
 
 initPortal();

@@ -94,29 +94,29 @@
 
     <!-- Dải KPI 4 Thẻ Tổng Quan -->
     <section class="kpi-strip" aria-label="Chỉ số nhanh">
-      <div class="kpi-card">
+      <div class="kpi-card" data-kpi-action="all" role="button" tabindex="0">
         <div>
           <div class="kpi-label">Khách đang giữ (90 ngày)</div>
           <div id="kpiTotalCustomers" class="kpi-val">0</div>
-          <div class="kpi-sub">Hồ sơ trong danh sách</div>
+          <div class="kpi-sub">Bấm xem danh sách</div>
         </div>
         <div class="kpi-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         </div>
       </div>
 
-      <div class="kpi-card">
+      <div class="kpi-card" data-kpi-action="hot" role="button" tabindex="0">
         <div>
           <div class="kpi-label">Thị trường Nóng</div>
           <div id="kpiHotCustomers" class="kpi-val">0</div>
-          <div class="kpi-sub">Ưu tiên chăm sóc sớm</div>
+          <div class="kpi-sub">Bấm lọc khách Nóng</div>
         </div>
         <div class="kpi-icon warm" aria-hidden="true">
           <svg viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
         </div>
       </div>
 
-      <div class="kpi-card">
+      <div class="kpi-card" data-kpi-action="approvals" role="button" tabindex="0">
         <div>
           <div class="kpi-label">Hồ sơ chờ duyệt</div>
           <div id="kpiPendingApprovals" class="kpi-val">0</div>
@@ -127,11 +127,11 @@
         </div>
       </div>
 
-      <div class="kpi-card">
+      <div class="kpi-card" data-kpi-action="subtree" role="button" tabindex="0">
         <div>
           <div class="kpi-label">Tổng PV nhánh</div>
           <div id="kpiSubtreePv" class="kpi-val">0</div>
-          <div class="kpi-sub">Tích lũy tuyến dưới</div>
+          <div class="kpi-sub">Xem chỉ số nhánh</div>
         </div>
         <div class="kpi-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M18 9l-5 5-4-4-3 3"/></svg>
@@ -176,7 +176,7 @@
     </section>
 
     <!-- Danh sách Khách hàng 4 Thị trường -->
-    <section class="card">
+    <section class="card" id="customersSection">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
         <div>
           <h2 class="card-title">Khách hàng tiềm năng</h2>
@@ -253,7 +253,8 @@
 
     <!-- Duyệt Thành viên 2 Lớp & Chỉ số Nhánh (tree_path 1 chiều) -->
     <section class="card" id="approvalsSection">
-      <h2 style="margin-top:0;color:var(--navy);font-size:1.2rem;">4. Duyệt Thành viên &amp; Nhánh Tuyến dưới</h2>
+      <h2 class="card-title">Duyệt Thành viên &amp; Nhánh Tuyến dưới</h2>
+      <p class="card-desc">Xác nhận thành viên mới theo quy trình 2 lớp và theo dõi tổng hợp nhánh.</p>
       <div id="approvalsList"><p style="color:var(--muted);">Đang kiểm tra hồ sơ chờ duyệt...</p></div>
 
       <div class="pro-only" id="subtreeStatsBox" style="margin-top:18px;border-top:1px solid var(--border);padding-top:14px;">
@@ -283,7 +284,8 @@
     <!-- Bàn giao chăm sóc & Cấp mã đặt lại mật khẩu (2 cột gọn) -->
     <section id="leaderQuickTools" class="grid-2" style="display:none;">
       <div id="handoverCard" class="card" style="margin-bottom:0;">
-        <h2 style="margin-top:0;color:var(--navy);font-size:1.1rem;">5. Bàn Giao Lịch Chăm Sóc (&gt; 60 Ngày)</h2>
+        <h2 class="card-title">Bàn Giao Lịch Chăm Sóc (&gt; 60 Ngày)</h2>
+        <p class="card-desc">Chuyển hồ sơ khách và lịch chăm sóc khi thành viên tạm nghỉ.</p>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
           <div class="form-group" style="margin-bottom:10px;">
             <label class="form-label" for="handoverFrom">ID TV nghỉ / khóa</label>
@@ -299,7 +301,8 @@
       </div>
 
       <div id="resetIssuerCard" class="card" style="margin-bottom:0;">
-        <h2 style="margin-top:0;color:var(--navy);font-size:1.1rem;">6. Cấp Mã Đặt Lại Mật Khẩu 1 Lần (15 phút)</h2>
+        <h2 class="card-title">Cấp Mã Đặt Lại Mật Khẩu 1 Lần (15 phút)</h2>
+        <p class="card-desc">Tạo mã 6 số hỗ trợ tuyến dưới khôi phục mật khẩu nhanh.</p>
         <div class="form-group" style="margin-bottom:10px;">
           <label class="form-label" for="resetTargetCode">Mã thành viên cần cấp lại mật khẩu</label>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">

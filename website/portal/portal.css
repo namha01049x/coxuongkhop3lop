@@ -412,6 +412,10 @@ body[data-mode='simple'] .simple-grid {
   transform: translateY(-1px);
 }
 
+.kpi-card[data-kpi-action] {
+  cursor: pointer;
+}
+
 .kpi-label {
   font-family: var(--font-mono);
   font-size: 12px;
