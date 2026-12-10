@@ -4,6 +4,7 @@ let lastDetectedCustomerId = 0;
 let lastCopilotInteractionId = 0;
 let lastCopilotCustomerObj = null;
 let myCustomers = [];
+const revealedPhones = new Map();
 let customerMode = 'new';
 let aiThreads = [];
 let activeThreadId = null;
@@ -276,14 +277,24 @@ function renderWowOutput(wow) {
   });
 }
 
+const EYE_OPEN_SVG =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF_SVG =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>';
+
 function renderOldCustomerChips(keyword = '') {
   const grid = document.getElementById('oldCustomerChipGrid');
   if (!grid) return;
   const q = keyword.trim().toLowerCase();
   const list = q
-    ? myCustomers.filter(
-        (c) => (c.name || '').toLowerCase().includes(q) || (c.phone_masked || '').toLowerCase().includes(q)
-      )
+    ? myCustomers.filter((c) => {
+        const revealed = (revealedPhones.get(Number(c.id)) || '').toLowerCase();
+        return (
+          (c.name || '').toLowerCase().includes(q) ||
+          (c.phone_masked || '').toLowerCase().includes(q) ||
+          (revealed && revealed.includes(q))
+        );
+      })
     : myCustomers.slice(0, 12);
 
   if (!myCustomers.length) {
@@ -297,17 +308,46 @@ function renderOldCustomerChips(keyword = '') {
   }
 
   grid.innerHTML = list
-    .map(
-      (c) => `
-      <button type="button" class="cust-chip${Number(c.id) === lastDetectedCustomerId ? ' active' : ''}" data-cid="${c.id}">
-        <span class="cust-chip-name">${escHtml(c.name)}</span>
-        <span class="cust-chip-phone">${escHtml(c.phone_masked || '')}</span>
-      </button>`
-    )
+    .map((c) => {
+      const cid = Number(c.id);
+      const fullPhone = revealedPhones.get(cid);
+      const displayPhone = fullPhone || c.phone_masked || '';
+      const isShown = Boolean(fullPhone);
+      return `
+      <div class="cust-chip${cid === lastDetectedCustomerId ? ' active' : ''}" data-cid="${c.id}">
+        <button type="button" class="cust-chip-select" data-cid="${c.id}">
+          <span class="cust-chip-name">${escHtml(c.name)}</span>
+          <span class="cust-chip-phone">${escHtml(displayPhone)}</span>
+        </button>
+        <button type="button" class="cust-chip-eye" data-cid="${c.id}" aria-label="${isShown ? 'Ẩn SĐT' : 'Hiện SĐT'}" title="${isShown ? 'Ẩn SĐT' : 'Hiện SĐT'}">
+          ${isShown ? EYE_OFF_SVG : EYE_OPEN_SVG}
+        </button>
+      </div>`;
+    })
     .join('');
 
-  grid.querySelectorAll('.cust-chip').forEach((btn) => {
+  grid.querySelectorAll('.cust-chip-select').forEach((btn) => {
     btn.addEventListener('click', () => selectOldCustomer(Number(btn.dataset.cid || 0)));
+  });
+
+  grid.querySelectorAll('.cust-chip-eye').forEach((btn) => {
+    btn.addEventListener('click', async (ev) => {
+      ev.stopPropagation();
+      const cid = Number(btn.dataset.cid || 0);
+      if (!cid) return;
+      if (revealedPhones.has(cid)) {
+        revealedPhones.delete(cid);
+        renderOldCustomerChips(document.getElementById('oldCustomerSearch')?.value || '');
+        return;
+      }
+      btn.disabled = true;
+      const { ok, data } = await apiJson(`/api/customers/${cid}/reveal-phone`);
+      btn.disabled = false;
+      if (ok && data?.phone) {
+        revealedPhones.set(cid, data.phone);
+        renderOldCustomerChips(document.getElementById('oldCustomerSearch')?.value || '');
+      }
+    });
   });
 }
 

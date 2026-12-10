@@ -1000,15 +1000,12 @@ tr:hover td {
 .cust-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 11px;
+  gap: 2px;
+  padding: 2px 4px 2px 11px;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--navy);
-  font-family: inherit;
-  font-size: 13px;
-  cursor: pointer;
   transition: border-color 0.15s ease, background 0.15s ease;
 }
 
@@ -1020,6 +1017,48 @@ tr:hover td {
 .cust-chip.active {
   border-color: var(--emerald);
   background: var(--emerald);
+  color: #ffffff;
+}
+
+.cust-chip-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 4px 5px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.cust-chip-eye {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.cust-chip-eye:hover {
+  background: rgba(15, 41, 66, 0.08);
+  color: var(--navy);
+}
+
+.cust-chip.active .cust-chip-eye {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.cust-chip.active .cust-chip-eye:hover {
+  background: rgba(255, 255, 255, 0.18);
   color: #ffffff;
 }
 
