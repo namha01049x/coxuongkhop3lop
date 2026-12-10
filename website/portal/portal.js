@@ -114,21 +114,60 @@ function renderCustomersTable() {
   tbody.innerHTML = rows
     .map((c) => {
       let badge = '<span class="badge badge-blue">Chưa khóa</span>';
-      if (c.lock_status === 'converted') {
-        badge = '<span class="badge badge-green">Đã mua</span>';
+      const tier = c.lock_tier || (c.market_source === 'hot' ? 'hot_active' : 'standard_90d');
+      if (tier === 'herbalife_member' || Number(c.is_herbalife_member || 0) === 1) {
+        const codeTag = c.herbalife_member_code ? ` (${escapeHtml(c.herbalife_member_code)})` : '';
+        badge = `<span class="badge badge-blue">Thẻ TV Herbalife${codeTag}</span>`;
+      } else if (tier === 'hot_active') {
+        badge = '<span class="badge badge-green">Bảo vệ Nóng (Dài hạn)</span>';
+      } else if (c.lock_status === 'expired') {
+        badge = '<span class="badge badge-red">Đã mở khóa</span>';
+      } else if (tier === 'converted_90d' || c.lock_status === 'converted') {
+        badge = `<span class="badge badge-green">Đã mua • Còn ${c.days_left ?? 90} ngày</span>`;
       } else if (c.days_left !== null) {
-        const cls = c.days_left <= 3 ? 'badge-red' : c.days_left <= 14 ? 'badge-yellow' : 'badge-green';
-        badge = `<span class="badge ${cls}">Còn ${c.days_left} ngày</span>`;
+        const cls = c.days_left <= 3 ? 'badge-red' : c.days_left <= 15 ? 'badge-yellow' : 'badge-green';
+        const extNote = Number(c.extension_count || 0) >= 1 ? ' (Gia hạn cuối)' : '';
+        badge = `<span class="badge ${cls}">Còn ${c.days_left} ngày${extNote}</span>`;
       }
+
+      const actions = [];
+      if (c.can_extend_30d) {
+        actions.push(`<button class="btn btn-outline" type="button" style="min-height:30px;padding:2px 8px;font-size:12px;" onclick="extendCustomer30d(${c.id})">+30 ngày</button>`);
+      }
+      if (tier !== 'herbalife_member' && Number(c.is_herbalife_member || 0) === 0) {
+        actions.push(`<button class="btn btn-outline" type="button" style="min-height:30px;padding:2px 8px;font-size:12px;" onclick="markHerbalifeMember(${c.id})">Gắn thẻ TV</button>`);
+      }
+      const actionHtml = actions.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">${actions.join('')}</div>` : '';
+
       return `<tr>
         <td><strong>${escapeHtml(c.name)}</strong><div style="font-size:12px;color:var(--muted);">${escapeHtml(c.joint_issue || '')}</div></td>
         <td><span id="phone-${c.id}">${escapeHtml(c.phone_masked)}</span></td>
         <td>${MARKET_LABELS[c.market_source] || c.market_source}</td>
-        <td>${badge}</td>
+        <td>${badge}${actionHtml}</td>
       </tr>`;
     })
     .join('');
 }
+
+window.extendCustomer30d = async (custId) => {
+  const res = await fetch(`/api/customers/${custId}/extend-30d`, { method: 'POST' });
+  const data = await res.json();
+  alert(data.message || data.error);
+  if (res.ok) await loadCustomers();
+};
+
+window.markHerbalifeMember = async (custId) => {
+  const code = prompt('Nhập Mã số Thành viên Herbalife của khách (VD: VNY012345):');
+  if (!code) return;
+  const res = await fetch(`/api/customers/${custId}/mark-herbalife-member`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ herbalife_member_code: code }),
+  });
+  const data = await res.json();
+  alert(data.message || data.error);
+  if (res.ok) await loadCustomers();
+};
 
 async function loadCustomers() {
   const q = currentMarketFilter ? `?market_source=${encodeURIComponent(currentMarketFilter)}` : '';
@@ -335,11 +374,19 @@ document.getElementById('addCustForm').addEventListener('submit', async (e) => {
       market_source: document.getElementById('cMarket').value,
       joint_issue: document.getElementById('cIssue').value,
       health_notes: document.getElementById('cNotes').value,
+      herbalife_member_code: document.getElementById('cHerbalifeCode')?.value || '',
     }),
   });
   const data = await res.json();
   const box = document.getElementById('addCustStatus');
-  box.textContent = res.ok ? 'Đã lưu khách hàng & khóa 90 ngày!' : data.error;
+  const mVal = document.getElementById('cMarket').value;
+  const hCode = (document.getElementById('cHerbalifeCode')?.value || '').trim();
+  const okMsg = hCode
+    ? 'Đã lưu Thành viên Herbalife & bảo vệ theo Cây Bảo Trợ!'
+    : mVal === 'hot'
+    ? 'Đã lưu khách Thị trường Nóng & bảo vệ dài hạn!'
+    : 'Đã lưu khách hàng & khóa 90 ngày!';
+  box.textContent = res.ok ? okMsg : data.error;
   box.className = 'status-box ' + (res.ok ? 'ok' : 'err');
   if (res.ok) {
     e.target.reset();
@@ -349,12 +396,6 @@ document.getElementById('addCustForm').addEventListener('submit', async (e) => {
 
 document.getElementById('logoutBtn').addEventListener('click', async () => {
   await fetch('/api/auth/logout', { method: 'POST' });
-  await clearDeviceCaches();
-  window.location.href = '/portal/login.html';
-});
-
-document.getElementById('logoutAllBtn').addEventListener('click', async () => {
-  await fetch('/api/auth/logout-all', { method: 'POST' });
   await clearDeviceCaches();
   window.location.href = '/portal/login.html';
 });

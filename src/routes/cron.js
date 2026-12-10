@@ -7,10 +7,12 @@ import { generateWeeklyInsights } from './insights.js';
  */
 export async function runDailyCron(env, nowMs = Date.now()) {
   const { results } = await env.DB.prepare(
-    `SELECT a.id, a.owner_member_id, a.phone_masked, a.locked_until, a.notified_d83, a.notified_d87, m.email AS owner_email
+    `SELECT a.id, a.owner_member_id, a.phone_masked, a.locked_until, a.notified_d83, a.notified_d87, a.status, a.lock_tier,
+            m.email AS owner_email, m.status AS owner_status
      FROM affiliate_attributions a
      JOIN members m ON m.id = a.owner_member_id
-     WHERE a.status = 'locked'`
+     WHERE a.status IN ('locked', 'converted')
+       AND a.lock_tier IN ('standard_90d', 'converted_90d')`
   ).all();
 
   let warned83 = 0;

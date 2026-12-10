@@ -1,5 +1,6 @@
 import { hashPhoneVN } from '../lib/crypto.js';
 import { isInSubtree, isLeaderOrAdmin, jsonResponse, requireAuth } from '../lib/http.js';
+import { PERPETUAL_LOCK_UNTIL, STANDARD_LOCK_DAYS } from '../lib/phone-lock.js';
 import { computeMoxaGifts } from '../lib/pricing.js';
 
 function currentMonthKey() {
@@ -87,18 +88,25 @@ export async function handleApproveOrder(request, env) {
 
   await env.DB.prepare('UPDATE orders_and_care SET status = ? WHERE id = ?').bind(action, order.id).run();
 
-  // Nguồn 1 Affiliate: Nếu đơn được duyệt và có customer_id -> nâng cấp khách thành converted (bảo vệ 180 ngày)
+  // Tầng 3 & Tầng 4: Duyệt đơn -> Nếu chưa có thẻ TV Herbalife: cuốn chiếu 90 ngày; Nếu đã có thẻ TV: giữ theo Cây Bảo Trợ
   if (action === 'approved' && order.customer_id) {
-    const convertedUntil = new Date(Date.now() + 180 * 24 * 60 * 60 * 1000).toISOString();
-    const cust = await env.DB.prepare('SELECT phone_hash FROM customers WHERE id = ?').bind(order.customer_id).first();
+    const cust = await env.DB.prepare('SELECT phone_hash, is_herbalife_member FROM customers WHERE id = ?')
+      .bind(order.customer_id)
+      .first();
+    const isMember = Number(cust?.is_herbalife_member || 0) === 1;
+    const nextTier = isMember ? 'herbalife_member' : 'converted_90d';
+    const convertedUntil = isMember
+      ? PERPETUAL_LOCK_UNTIL
+      : new Date(Date.now() + STANDARD_LOCK_DAYS * 24 * 60 * 60 * 1000).toISOString();
+
     await env.DB.prepare("UPDATE customers SET stage = 'converted', converted_until = ?, updated_at = datetime('now') WHERE id = ?")
       .bind(convertedUntil, order.customer_id)
       .run();
     if (cust?.phone_hash) {
       await env.DB.prepare(
-        "UPDATE affiliate_attributions SET status = 'converted', locked_until = ?, last_care_at = datetime('now') WHERE phone_hash = ? AND owner_member_id = ?"
+        "UPDATE affiliate_attributions SET status = 'converted', lock_tier = ?, locked_until = ?, last_care_at = datetime('now') WHERE phone_hash = ? AND owner_member_id = ?"
       )
-        .bind(convertedUntil, cust.phone_hash, order.owner_member_id)
+        .bind(nextTier, convertedUntil, cust.phone_hash, order.owner_member_id)
         .run();
     }
   }

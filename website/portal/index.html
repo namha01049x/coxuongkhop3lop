@@ -215,10 +215,10 @@
           <div class="form-group">
             <label class="form-label" for="cMarket">Thị trường *</label>
             <select id="cMarket" class="form-control">
-              <option value="hot">🔥 Thị trường Nóng (Gia đình/Bạn thân)</option>
-              <option value="warm">🌤️ Thị trường Ấm (Đồng nghiệp/Quen)</option>
-              <option value="cold_offline">❄️ Thị trường Lạnh Offline</option>
-              <option value="online_affiliate">🌐 Thị trường Online</option>
+              <option value="hot">Thị trường Nóng (Gia đình/Bạn thân · tối đa 30)</option>
+              <option value="warm">Thị trường Ấm (Đồng nghiệp/Quen)</option>
+              <option value="cold_offline">Thị trường Lạnh Offline</option>
+              <option value="online_affiliate">Thị trường Online</option>
             </select>
           </div>
           <div class="form-group">
@@ -226,9 +226,15 @@
             <input id="cIssue" class="form-control" type="text" placeholder="VD: Đau lưng, khô khớp gối...">
           </div>
         </div>
-        <div class="form-group">
-          <label class="form-label" for="cNotes">Ghi chú sức khỏe / bệnh nền</label>
-          <input id="cNotes" class="form-control" type="text" placeholder="VD: Dạ dày nhạy cảm, đang uống thuốc huyết áp...">
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="cNotes">Ghi chú sức khỏe / bệnh nền</label>
+            <input id="cNotes" class="form-control" type="text" placeholder="VD: Dạ dày nhạy cảm, đang uống thuốc huyết áp...">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="cHerbalifeCode">Mã thẻ TV Herbalife (nếu khách đã mở thẻ)</label>
+            <input id="cHerbalifeCode" class="form-control" type="text" placeholder="Để trống nếu là khách lẻ (VD: VNY...)">
+          </div>
         </div>
         <button class="btn btn-primary" type="submit">Lưu khách hàng &amp; Khóa 90 ngày</button>
         <div id="addCustStatus" class="status-box" aria-live="polite"></div>
@@ -274,10 +280,6 @@
             <tbody id="subtreeBody"></tbody>
           </table>
         </div>
-      </div>
-
-      <div class="pro-only" style="margin-top:16px;display:flex;justify-content:flex-end;">
-        <button id="logoutAllBtn" class="btn btn-danger" type="button">Đăng xuất khỏi tất cả thiết bị</button>
       </div>
     </section>
 

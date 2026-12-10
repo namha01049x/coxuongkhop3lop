@@ -18,6 +18,7 @@ function createD1Mock() {
     "migrations/0004_consult_upsell_playbook.sql",
     "migrations/0005_online_care_remarketing.sql",
     "migrations/0006_stage1_extensions.sql",
+    "migrations/0012_phone_lock_4_tiers.sql",
   ]) {
     let sql = fs.readFileSync(fn, "utf8");
     sql = sql.replace(/CREATE VIRTUAL TABLE[\s\S]*?;\s*/gi, "");

@@ -1,5 +1,6 @@
 import { encryptFieldAES, hashPhoneVN, maskPhone, sha256Hex } from '../lib/crypto.js';
 import { isInSubtree, isLeaderOrAdmin, jsonResponse, parseCookies, requireAuth, verifyTurnstile } from '../lib/http.js';
+import { computeDaysLeft, formatLockConflictMessage, isLockEffective } from '../lib/phone-lock.js';
 
 const VISITOR_COOKIE = 'cxk_ref_vid';
 const LOCK_DAYS = 90;
@@ -141,16 +142,16 @@ export async function handlePublicLeadCapture(request, env) {
 
   // Kiểm tra phone_hash đã bị khóa bởi ai chưa (trong 90 ngày hoặc đã converted 180 ngày)
   const existingPhone = await env.DB.prepare(
-    `SELECT a.*, m.member_code, m.full_name AS owner_name, m.zalo_url
+    `SELECT a.*, m.member_code, m.full_name AS owner_name, m.zalo_url, m.status AS owner_status
      FROM affiliate_attributions a
      JOIN members m ON m.id = a.owner_member_id
      WHERE a.phone_hash = ? AND a.status IN ('locked', 'converted')
-     ORDER BY a.created_at DESC LIMIT 1`
+     ORDER BY a.id DESC LIMIT 1`
   )
     .bind(phoneHash)
     .first();
 
-  if (existingPhone && new Date(existingPhone.locked_until).getTime() > Date.now()) {
+  if (existingPhone && isLockEffective(existingPhone, existingPhone.owner_status)) {
     return jsonResponse({
       ok: true,
       owner_code: existingPhone.member_code,
@@ -264,32 +265,32 @@ export async function handleCheckPhoneAttribution(request, env) {
   if (!phoneHash) return jsonResponse({ error: 'Vui lòng nhập số điện thoại hợp lệ.' }, 400);
 
   const row = await env.DB.prepare(
-    `SELECT a.status, a.locked_until, m.id AS owner_id, m.full_name AS owner_name, m.member_code AS owner_code
+    `SELECT a.status, a.locked_until, a.lock_tier,
+            m.id AS owner_id, m.full_name AS owner_name, m.member_code AS owner_code, m.status AS owner_status
      FROM affiliate_attributions a
      JOIN members m ON m.id = a.owner_member_id
      WHERE a.phone_hash = ? AND a.status IN ('locked', 'converted')
-     ORDER BY a.created_at DESC LIMIT 1`
+     ORDER BY a.id DESC LIMIT 1`
   )
     .bind(phoneHash)
     .first();
 
-  if (!row || new Date(row.locked_until).getTime() <= Date.now()) {
+  if (!row || !isLockEffective(row, row.owner_status)) {
     return jsonResponse({ ok: true, available: true, message: 'SĐT này hiện chưa bị ai khóa — bạn có thể nhận chăm sóc!' });
   }
 
-  const daysLeft = Math.max(0, Math.ceil((new Date(row.locked_until).getTime() - Date.now()) / (1000 * 60 * 60 * 24)));
+  const daysLeft = computeDaysLeft(row);
+  const isMine = row.owner_id === user.id;
   return jsonResponse({
     ok: true,
-    available: row.owner_id === user.id,
-    is_mine: row.owner_id === user.id,
+    available: isMine,
+    is_mine: isMine,
     status: row.status,
+    lock_tier: row.lock_tier || 'standard_90d',
     days_left: daysLeft,
     owner_name: row.owner_name,
     owner_code: row.owner_code,
-    message:
-      row.owner_id === user.id
-        ? `Khách này đang thuộc quyền chăm sóc của bạn (còn ${daysLeft} ngày).`
-        : `SĐT này đang được thành viên ${row.owner_name} (${row.owner_code}) giữ quyền chăm sóc (còn ${daysLeft} ngày).`,
+    message: formatLockConflictMessage(row, isMine),
   });
 }
 

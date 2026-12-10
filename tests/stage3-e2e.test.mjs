@@ -16,6 +16,7 @@ function createD1Mock() {
     "migrations/0007_stage3_onboarding_and_brain_seed.sql",
     "migrations/0009_ai_threads.sql",
     "migrations/0010_ai_thread_title.sql",
+    "migrations/0012_phone_lock_4_tiers.sql",
   ]) {
     let sql = fs.readFileSync(fn, "utf8");
     sql = sql.replace(/CREATE VIRTUAL TABLE[\s\S]*?;\s*/gi, "");

@@ -23,8 +23,10 @@ import {
 import { runDailyCron } from './routes/cron.js';
 import {
   handleCreateCustomer,
+  handleExtendCustomer30d,
   handleListCustomers,
   handleListNotifications,
+  handleMarkHerbalifeMember,
   handleMarkNotificationsRead,
   handleRevealCustomerPhone,
 } from './routes/customers.js';
@@ -131,6 +133,10 @@ export default {
     if (pathname === '/api/customers' && request.method === 'POST') return handleCreateCustomer(request, env);
     const revealMatch = pathname.match(/^\/api\/customers\/(\d+)\/reveal-phone$/);
     if (revealMatch && request.method === 'GET') return handleRevealCustomerPhone(request, env, Number(revealMatch[1]));
+    const extend30Match = pathname.match(/^\/api\/customers\/(\d+)\/extend-30d$/);
+    if (extend30Match && request.method === 'POST') return handleExtendCustomer30d(request, env, Number(extend30Match[1]));
+    const markMemberMatch = pathname.match(/^\/api\/customers\/(\d+)\/mark-herbalife-member$/);
+    if (markMemberMatch && request.method === 'POST') return handleMarkHerbalifeMember(request, env, Number(markMemberMatch[1]));
 
     if (pathname === '/api/notifications' && request.method === 'GET') return handleListNotifications(request, env);
     if (pathname === '/api/notifications/read' && request.method === 'POST') return handleMarkNotificationsRead(request, env);
