@@ -9,10 +9,10 @@ const PILLAR_LABELS = {
 };
 
 const PILLAR_COLORS = {
-  nutrition: '#10b981',
+  nutrition: '#9ae0c6',
   consultation: '#38bdf8',
   care_process: '#a78bfa',
-  sales_objection: '#FFB162',
+  sales_objection: '#f8ebc9',
   personal_note: '#f472b6',
 };
 
@@ -83,7 +83,7 @@ function render3dGraph(docs) {
     nodes.push({
       id: `hub-${p}`,
       name: PILLAR_LABELS[p] || p,
-      color: PILLAR_COLORS[p] || '#FFB162',
+      color: PILLAR_COLORS[p] || '#9ae0c6',
       val: 7,
       isHub: true,
     });
@@ -93,7 +93,7 @@ function render3dGraph(docs) {
       id: `doc-${d.id}`,
       docId: d.id,
       name: d.title,
-      color: PILLAR_COLORS[d.pillar] || '#FFB162',
+      color: PILLAR_COLORS[d.pillar] || '#9ae0c6',
       val: 3,
       doc: d,
     });
@@ -114,11 +114,11 @@ function render3dGraph(docs) {
   if (!graphInstance) {
     graphInstance = window
       .ForceGraph3D()(container)
-      .backgroundColor('#070a11')
+      .backgroundColor('#0f2942')
       .nodeLabel('name')
       .nodeColor('color')
       .nodeVal('val')
-      .linkColor(() => 'rgba(255, 177, 98, 0.25)')
+      .linkColor(() => 'rgba(154, 224, 198, 0.35)')
       .linkWidth(1)
       .onNodeClick((node) => {
         if (node?.doc) {

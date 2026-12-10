@@ -1,4 +1,5 @@
 // Portal Client Script (Giai đoạn 1): Auth, Dual-Mode, Notifications, 4-Market Customers, 90-Day Lock & 2-Tier Approvals
+import { initDevicePreview } from './portal-shared.js';
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/portal/sw.js').catch(() => {});
@@ -47,6 +48,7 @@ async function initPortal() {
   document.getElementById('userName').textContent = `${currentUser.full_name} (${currentUser.member_code})`;
   document.getElementById('userMeta').textContent = `Chiết khấu ${currentUser.discount_tier}% · Vai trò: ${currentUser.role}`;
   applyUiMode(currentUser.ui_mode);
+  initDevicePreview(currentUser);
 
   const origin = window.location.origin;
   document.getElementById('affLink').value = origin + data.affiliate_link;
@@ -93,24 +95,23 @@ async function loadNotifications() {
 }
 
 let currentCustomers = [];
+let currentSearchQuery = '';
 let phonesVisible = false;
 
-async function loadCustomers() {
-  const q = currentMarketFilter ? `?market_source=${encodeURIComponent(currentMarketFilter)}` : '';
-  const res = await fetch('/api/customers' + q);
-  if (!res.ok) return;
-  const data = await res.json();
-  currentCustomers = data.customers || [];
-  phonesVisible = false;
-  const toggleBtn = document.getElementById('toggleAllPhonesBtn');
-  if (toggleBtn) toggleBtn.textContent = '👁️ Hiện SĐT';
-
+function renderCustomersTable() {
   const tbody = document.getElementById('custTableBody');
-  if (!currentCustomers.length) {
-    tbody.innerHTML = '<tr><td colspan="4">Chưa có khách hàng nào trong mục này.</td></tr>';
+  const q = currentSearchQuery.trim().toLowerCase();
+  const rows = q
+    ? currentCustomers.filter((c) =>
+        `${c.name || ''} ${c.phone_masked || ''} ${c.joint_issue || ''}`.toLowerCase().includes(q)
+      )
+    : currentCustomers;
+
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="4">Chưa có khách hàng nào khớp bộ lọc.</td></tr>';
     return;
   }
-  tbody.innerHTML = currentCustomers
+  tbody.innerHTML = rows
     .map((c) => {
       let badge = '<span class="badge badge-blue">Chưa khóa</span>';
       if (c.lock_status === 'converted') {
@@ -128,6 +129,31 @@ async function loadCustomers() {
     })
     .join('');
 }
+
+async function loadCustomers() {
+  const q = currentMarketFilter ? `?market_source=${encodeURIComponent(currentMarketFilter)}` : '';
+  const res = await fetch('/api/customers' + q);
+  if (!res.ok) return;
+  const data = await res.json();
+  currentCustomers = data.customers || [];
+  phonesVisible = false;
+  const toggleBtn = document.getElementById('toggleAllPhonesBtn');
+  if (toggleBtn) toggleBtn.textContent = 'Hiện SĐT';
+
+  const kpiTotal = document.getElementById('kpiTotalCustomers');
+  const kpiHot = document.getElementById('kpiHotCustomers');
+  if (kpiTotal && !currentMarketFilter) kpiTotal.textContent = String(currentCustomers.length);
+  if (kpiHot && !currentMarketFilter) {
+    kpiHot.textContent = String(currentCustomers.filter((c) => c.market_source === 'hot').length);
+  }
+
+  renderCustomersTable();
+}
+
+document.getElementById('custSearchInput')?.addEventListener('input', (e) => {
+  currentSearchQuery = e.target.value || '';
+  renderCustomersTable();
+});
 
 document.getElementById('toggleAllPhonesBtn')?.addEventListener('click', async () => {
   const btn = document.getElementById('toggleAllPhonesBtn');
@@ -161,6 +187,8 @@ async function loadApprovals() {
   if (!res.ok) return;
   const data = await res.json();
   const all = [...(data.tier1_pending || []), ...(data.tier2_pending || [])];
+  const kpiPending = document.getElementById('kpiPendingApprovals');
+  if (kpiPending) kpiPending.textContent = String(all.length);
   const box = document.getElementById('approvalsList');
   if (!all.length) {
     box.innerHTML = '<p style="color:var(--muted);">Không có hồ sơ tuyến dưới nào đang chờ bạn duyệt.</p>';
@@ -210,8 +238,14 @@ async function loadSubtreeStats() {
   const res = await fetch('/api/subtree/stats');
   if (!res.ok) return;
   const data = await res.json();
+  const kpiPv = document.getElementById('kpiSubtreePv');
+  const downlines = data.downlines || [];
+  if (kpiPv) {
+    const sumPv = downlines.reduce((acc, d) => acc + Number(d.total_pv || 0), 0);
+    kpiPv.textContent = sumPv.toLocaleString('vi-VN', { maximumFractionDigits: 2 });
+  }
   const tbody = document.getElementById('subtreeBody');
-  if (!data.downlines.length) {
+  if (!downlines.length) {
     tbody.innerHTML = '<tr><td colspan="6">Chưa có thành viên tuyến dưới active trong nhánh.</td></tr>';
     return;
   }
@@ -347,6 +381,13 @@ document.getElementById('issueResetBtn')?.addEventListener('click', async () => 
   const box = document.getElementById('issueResetResult');
   box.className = `status-box ${res.ok ? 'ok' : 'err'}`;
   box.textContent = res.ok ? data.zalo_text : (data.error || 'Lỗi cấp mã.');
+});
+
+document.getElementById('menuToggleBtn')?.addEventListener('click', () => {
+  document.body.classList.toggle('sidebar-open');
+});
+document.getElementById('portalBackdrop')?.addEventListener('click', () => {
+  document.body.classList.remove('sidebar-open');
 });
 
 initPortal();

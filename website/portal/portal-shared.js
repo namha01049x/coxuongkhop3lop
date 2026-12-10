@@ -106,5 +106,98 @@ export async function initPortalHeader() {
       location.href = '/portal/login.html';
     });
   }
+
+  initSidebarDrawer();
+  initDevicePreview(user);
   return user;
+}
+
+/**
+ * Thêm bộ chuyển xem thử giao diện Máy tính / Tablet / Điện thoại ở góc dưới trái Sidebar cho Leader/Super Admin.
+ */
+export function initDevicePreview(user) {
+  if (!user || (user.role !== 'leader' && user.role !== 'super_admin')) return;
+  if (window.self !== window.top) return;
+
+  const footer = document.querySelector('.sidebar-footer');
+  if (!footer || document.getElementById('devicePreviewBox')) return;
+
+  const box = document.createElement('div');
+  box.id = 'devicePreviewBox';
+  box.className = 'device-preview-box';
+  box.innerHTML = `
+    <div class="device-preview-label">Xem giao diện</div>
+    <div class="device-switch" role="group" aria-label="Chọn thiết bị xem thử">
+      <button class="device-btn active" type="button" data-device="desktop">🖥️ PC</button>
+      <button class="device-btn" type="button" data-device="tablet">📲 Tablet</button>
+      <button class="device-btn" type="button" data-device="mobile">📱 ĐT</button>
+    </div>
+  `;
+  footer.prepend(box);
+
+  const openDeviceOverlay = (device) => {
+    const existing = document.getElementById('devicePreviewOverlay');
+    if (existing) existing.remove();
+    if (device === 'desktop') return;
+
+    const width = device === 'tablet' ? '768px' : '390px';
+    const label = device === 'tablet' ? '📲 Chế độ Tablet (768px)' : '📱 Chế độ Điện thoại (390px)';
+
+    const overlay = document.createElement('div');
+    overlay.id = 'devicePreviewOverlay';
+    overlay.className = 'device-preview-overlay';
+    overlay.innerHTML = `
+      <div class="device-preview-bar">
+        <strong style="color:var(--navy);font-size:14px;">${label}</strong>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-outline" type="button" data-switch="tablet" style="min-height:36px;padding:4px 12px;">📲 Tablet</button>
+          <button class="btn btn-outline" type="button" data-switch="mobile" style="min-height:36px;padding:4px 12px;">📱 Điện thoại</button>
+          <button class="btn btn-primary" type="button" data-switch="desktop" style="min-height:36px;padding:4px 14px;">🖥️ Về Máy tính</button>
+        </div>
+      </div>
+      <div class="device-preview-stage">
+        <iframe class="device-preview-frame" src="${escHtml(window.location.href)}" style="width:${width};" title="Xem thử giao diện ${device}"></iframe>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+
+    overlay.querySelectorAll('[data-switch]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const next = btn.getAttribute('data-switch');
+        if (next === 'desktop') {
+          overlay.remove();
+          box.querySelectorAll('.device-btn').forEach((b) => b.classList.toggle('active', b.dataset.device === 'desktop'));
+        } else {
+          openDeviceOverlay(next);
+          box.querySelectorAll('.device-btn').forEach((b) => b.classList.toggle('active', b.dataset.device === next));
+        }
+      });
+    });
+  };
+
+  box.querySelectorAll('.device-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const dev = btn.dataset.device;
+      box.querySelectorAll('.device-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      openDeviceOverlay(dev);
+    });
+  });
+}
+
+export function initSidebarDrawer() {
+  const toggleBtn = document.getElementById('menuToggleBtn');
+  const backdrop = document.getElementById('portalBackdrop');
+  if (!toggleBtn && !backdrop) return;
+  const close = () => document.body.classList.remove('sidebar-open');
+  if (toggleBtn) {
+    toggleBtn.addEventListener('click', () => {
+      document.body.classList.toggle('sidebar-open');
+    });
+  }
+  if (backdrop) {
+    backdrop.addEventListener('click', close);
+  }
+  document.querySelectorAll('.portal-sidebar .nav-tab').forEach((link) => {
+    link.addEventListener('click', close);
+  });
 }

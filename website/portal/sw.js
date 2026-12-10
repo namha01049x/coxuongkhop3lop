@@ -1,5 +1,5 @@
 // Service Worker PWA: không cache API nội bộ để đảm bảo đồng bộ đa thiết bị & bảo mật (S8)
-const CACHE_NAME = 'cxk-portal-shell-v2';
+const CACHE_NAME = 'cxk-portal-shell-v3';
 
 self.addEventListener('install', () => {
   self.skipWaiting();
