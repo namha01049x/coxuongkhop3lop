@@ -1,6 +1,8 @@
 import { apiJson, escHtml, initPortalHeader, startCrossDeviceSync } from './portal-shared.js';
 
 let lastDetectedCustomerId = 0;
+let lastCopilotInteractionId = 0;
+let lastCopilotCustomerObj = null;
 let myCustomers = [];
 let customerMode = 'new';
 let aiThreads = [];
@@ -224,12 +226,36 @@ function renderWowOutput(wow) {
 
   box.querySelectorAll('.copy-wow-btn').forEach((btn) => {
     btn.addEventListener('click', async () => {
-      const txt = wow.mau_tin_nhan?.[Number(btn.dataset.idx)] || '';
+      const idx = Number(btn.dataset.idx);
+      const txt = wow.mau_tin_nhan?.[idx] || '';
       await navigator.clipboard.writeText(txt).catch(() => {});
-      btn.textContent = 'Đã Copy!';
+      if (lastDetectedCustomerId > 0 && txt) {
+        const raw = document.getElementById('copilotInput')?.value.trim() || '';
+        const { ok, data } = await apiJson('/api/ai/copilot', {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'select_reply',
+            customer_id: lastDetectedCustomerId,
+            interaction_id: lastCopilotInteractionId || undefined,
+            selected_reply: txt,
+            raw_input: raw,
+          }),
+        });
+        if (ok) {
+          if (data.interaction_id) lastCopilotInteractionId = Number(data.interaction_id);
+          if (lastCopilotCustomerObj && Array.isArray(data.recent_chats)) {
+            renderLivingProfile(lastCopilotCustomerObj, data.recent_chats);
+          }
+          btn.textContent = '✓ Đã copy & lưu!';
+        } else {
+          btn.textContent = 'Đã Copy!';
+        }
+      } else {
+        btn.textContent = 'Đã Copy!';
+      }
       setTimeout(() => {
-        btn.textContent = `Copy mẫu ${Number(btn.dataset.idx) + 1}`;
-      }, 1200);
+        btn.textContent = `Copy mẫu ${idx + 1}`;
+      }, 1400);
     });
   });
 
@@ -296,7 +322,11 @@ async function selectOldCustomer(customerId) {
     method: 'POST',
     body: JSON.stringify({ action: 'load_customer', customer_id: customerId }),
   });
-  if (ok && data.customer) renderLivingProfile(data.customer, data.recent_chats || []);
+  if (ok && data.customer) {
+    lastCopilotCustomerObj = data.customer;
+    lastCopilotInteractionId = 0;
+    renderLivingProfile(data.customer, data.recent_chats || []);
+  }
 }
 
 function setCustomerMode(mode) {
@@ -590,8 +620,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     out.style.display = 'none';
     if (data.customer?.id) {
       lastDetectedCustomerId = data.customer.id;
+      lastCopilotCustomerObj = data.customer;
+      lastCopilotInteractionId = Number(data.interaction_id || 0);
       setCustomerMode('old');
       renderOldCustomerChips(document.getElementById('oldCustomerSearch')?.value || '');
+    } else {
+      lastCopilotCustomerObj = null;
+      lastCopilotInteractionId = 0;
     }
     if (data.customer) renderLivingProfile(data.customer, data.recent_chats || []);
     renderWowOutput(data.wow_output);

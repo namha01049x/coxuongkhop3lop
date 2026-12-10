@@ -456,6 +456,41 @@ export async function handleZaloCopilot(request, env) {
     });
   }
 
+  // Lưu đúng 1 mẫu tin nhắn thành viên đã bấm Copy vào lịch sử khách hàng
+  if (action === 'select_reply') {
+    if (!customerId || !detectedCustomer) {
+      return jsonResponse({ error: 'Chưa xác định được khách hàng.' }, 400);
+    }
+    const selectedReply = String(body.selected_reply || '').trim();
+    if (!selectedReply) {
+      return jsonResponse({ error: 'Thiếu nội dung mẫu tin nhắn đã chọn.' }, 400);
+    }
+    let interactionId = Number(body.interaction_id || 0);
+    if (interactionId > 0) {
+      const upd = await env.DB.prepare(
+        'UPDATE customer_interactions SET ai_suggestion = ? WHERE id = ? AND customer_id = ? AND owner_member_id = ?'
+      )
+        .bind(selectedReply, interactionId, customerId, user.id)
+        .run();
+      if (!upd.meta?.changes) interactionId = 0;
+    }
+    if (!interactionId) {
+      const storedInput = rawInput || '[Media Zalo]';
+      const ins = await env.DB.prepare(
+        'INSERT INTO customer_interactions (customer_id, owner_member_id, channel, raw_input, ai_suggestion, compliance_flags) VALUES (?, ?, ?, ?, ?, ?)'
+      )
+        .bind(customerId, user.id, 'zalo', storedInput, selectedReply, '[]')
+        .run();
+      interactionId = Number(ins.meta?.last_row_id || 0);
+    }
+    const { results: chats } = await env.DB.prepare(
+      'SELECT id, channel, raw_input, ai_suggestion, created_at FROM customer_interactions WHERE customer_id = ? AND owner_member_id = ? ORDER BY id DESC LIMIT 50'
+    )
+      .bind(customerId, user.id)
+      .all();
+    return jsonResponse({ ok: true, interaction_id: interactionId, recent_chats: chats || [] });
+  }
+
   // Lưu Ca Đỉnh vào Sổ tay riêng của chính thành viên
   if (action === 'save_winning_case') {
     if (!rawInput) return jsonResponse({ error: 'Thiếu nội dung ca chốt đỉnh.' }, 400);
@@ -742,15 +777,18 @@ function buildSmartFallbackWow({ rawInput, action, thermometer, tone, customer, 
   const finalSuggestion = wow.mau_tin_nhan[0] || '';
   const finalFlags = [...allFlags];
 
+  let lastInteractionId = 0;
   if (customerId > 0 && detectedCustomer) {
     const storedInput = rawInput || '[Media Zalo]';
-    await env.DB.prepare(
+    const ins = await env.DB.prepare(
       'INSERT INTO customer_interactions (customer_id, owner_member_id, channel, raw_input, ai_suggestion, compliance_flags) VALUES (?, ?, ?, ?, ?, ?)'
     )
       .bind(customerId, user.id, 'zalo', storedInput, finalSuggestion, JSON.stringify(finalFlags))
       .run();
+    lastInteractionId = Number(ins.meta?.last_row_id || 0);
     recentChats = [
       {
+        id: lastInteractionId,
         channel: 'zalo',
         raw_input: storedInput,
         ai_suggestion: finalSuggestion,
@@ -778,6 +816,7 @@ function buildSmartFallbackWow({ rawInput, action, thermometer, tone, customer, 
         }
       : { living_profile: profile },
     recent_chats: recentChats,
+    interaction_id: lastInteractionId,
     thermometer,
     daily_cost_hint: '~50.000đ/ngày',
     wow_output: wow,
