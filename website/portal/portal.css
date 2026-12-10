@@ -673,6 +673,38 @@ body[data-mode='simple'] .simple-grid {
   margin-bottom: 16px;
 }
 
+.inline-form-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  color: var(--navy);
+  font-size: 14.5px;
+}
+
+.inline-form-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.inline-form-close:hover {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: var(--danger);
+}
+
 .table-toolbar {
   display: flex;
   flex-wrap: wrap;

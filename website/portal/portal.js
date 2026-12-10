@@ -315,7 +315,13 @@ document.getElementById('marketFilterRow').addEventListener('click', async (e) =
 
 document.getElementById('toggleAddCustBtn').addEventListener('click', () => {
   const f = document.getElementById('addCustForm');
-  f.style.display = f.style.display === 'none' ? 'block' : 'none';
+  const isHidden = window.getComputedStyle(f).display === 'none';
+  f.style.display = isHidden ? 'block' : 'none';
+});
+
+document.getElementById('closeAddCustBtn')?.addEventListener('click', () => {
+  const f = document.getElementById('addCustForm');
+  if (f) f.style.display = 'none';
 });
 
 document.getElementById('addCustForm').addEventListener('submit', async (e) => {
