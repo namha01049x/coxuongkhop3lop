@@ -139,6 +139,10 @@ function renderCustomersTable() {
       if (tier !== 'herbalife_member' && Number(c.is_herbalife_member || 0) === 0) {
         actions.push(`<button class="btn btn-outline" type="button" style="min-height:32px;padding:4px 10px;font-size:13px;" onclick="markHerbalifeMember(${c.id})">Gắn thẻ TV</button>`);
       }
+      actions.push(`<button class="btn btn-outline" type="button" style="min-height:32px;padding:4px 10px;font-size:13px;" onclick="openEditCustomer(${c.id})">Sửa</button>`);
+      if (c.can_delete_24h) {
+        actions.push(`<button class="btn btn-danger" type="button" style="min-height:32px;padding:4px 10px;font-size:13px;" onclick="deleteCustomer24h(${c.id})">Xóa</button>`);
+      }
       const actionHtml = `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">${actions.join('')}</div>`;
 
       return `<tr>
@@ -169,6 +173,44 @@ window.markHerbalifeMember = async (custId) => {
   const data = await res.json();
   alert(data.message || data.error);
   if (res.ok) await loadCustomers();
+};
+
+window.openEditCustomer = async (custId) => {
+  const cust = currentCustomers.find((c) => Number(c.id) === Number(custId));
+  if (!cust) return;
+  const form = document.getElementById('editCustForm');
+  const statusBox = document.getElementById('editCustStatus');
+  if (statusBox) {
+    statusBox.className = 'status-box';
+    statusBox.style.display = 'none';
+  }
+  document.getElementById('editCustId').value = String(cust.id);
+  document.getElementById('editCustName').value = cust.name || '';
+  document.getElementById('editCustIssue').value = cust.joint_issue || '';
+  document.getElementById('editCustNotes').value = '';
+  document.getElementById('editCustLockedHint').textContent =
+    `SĐT: ${cust.phone_masked} • Thị trường: ${MARKET_LABELS[cust.market_source] || cust.market_source} (giữ nguyên để bảo toàn khóa 90 ngày)`;
+  form.style.display = 'block';
+  form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+  const res = await fetch(`/api/customers/${custId}/reveal-phone`);
+  const data = await res.json().catch(() => ({}));
+  if (res.ok && data.health_notes) {
+    document.getElementById('editCustNotes').value = data.health_notes;
+  }
+};
+
+window.deleteCustomer24h = async (custId) => {
+  const cust = currentCustomers.find((c) => Number(c.id) === Number(custId));
+  const label = cust ? `"${cust.name}" (${cust.phone_masked})` : 'khách hàng này';
+  if (!confirm(`Xác nhận xóa ${label}? SĐT sẽ được mở khóa lại ngay (chỉ áp dụng trong 24 giờ đầu).`)) return;
+  const res = await fetch(`/api/customers/${custId}`, { method: 'DELETE' });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    alert(data.error || 'Không thể xóa khách hàng.');
+    return;
+  }
+  await loadCustomers();
 };
 
 async function loadCustomers() {
@@ -363,6 +405,37 @@ document.getElementById('toggleAddCustBtn').addEventListener('click', () => {
 document.getElementById('closeAddCustBtn')?.addEventListener('click', () => {
   const f = document.getElementById('addCustForm');
   if (f) f.style.display = 'none';
+});
+
+document.getElementById('closeEditCustBtn')?.addEventListener('click', () => {
+  const f = document.getElementById('editCustForm');
+  if (f) f.style.display = 'none';
+});
+
+document.getElementById('editCustForm')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const id = Number(document.getElementById('editCustId').value || 0);
+  if (!id) return;
+  const res = await fetch(`/api/customers/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name: document.getElementById('editCustName').value,
+      joint_issue: document.getElementById('editCustIssue').value,
+      health_notes: document.getElementById('editCustNotes').value,
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  const box = document.getElementById('editCustStatus');
+  box.textContent = res.ok ? data.message || 'Đã cập nhật thông tin!' : data.error || 'Lỗi cập nhật.';
+  box.className = 'status-box ' + (res.ok ? 'ok' : 'err');
+  box.style.display = 'block';
+  if (res.ok) {
+    await loadCustomers();
+    setTimeout(() => {
+      document.getElementById('editCustForm').style.display = 'none';
+    }, 600);
+  }
 });
 
 document.getElementById('addCustForm').addEventListener('submit', async (e) => {

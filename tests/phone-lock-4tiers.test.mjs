@@ -305,4 +305,88 @@ test("Bộ Luật 4 Tầng: Nóng tối đa 30 người, Ấm/Lạnh gia hạn 1
   const chkMemberData = await chkMember.json();
   assert.equal(chkMemberData.available, false);
   assert.equal(chkMemberData.lock_tier, "herbalife_member");
+
+  // 5) Sửa an toàn (không ảnh hưởng khóa 90 ngày) & Xóa chỉ trong 24 giờ từ khi tạo
+  const editTestCustRes = await req(
+    env,
+    "/api/customers",
+    "POST",
+    {
+      name: "Khách Test Sửa",
+      phone: "0966111222",
+      market_source: "warm",
+      joint_issue: "Đau vai",
+    },
+    bCookie,
+  );
+  assert.equal(editTestCustRes.status, 201);
+  const { id: editCustId } = await editTestCustRes.json();
+
+  const patchRes = await req(
+    env,
+    `/api/customers/${editCustId}`,
+    "PATCH",
+    {
+      name: "Chị Test Đã Sửa",
+      joint_issue: "Đau vai gáy",
+      health_notes: "Dạ dày nhạy cảm",
+      market_source: "hot",
+      phone: "0999888777",
+    },
+    bCookie,
+  );
+  assert.equal(patchRes.status, 200);
+
+  const listAfterPatch = await (
+    await req(env, "/api/customers", "GET", null, bCookie)
+  ).json();
+  const patched = listAfterPatch.customers.find((c) => c.id === editCustId);
+  assert.equal(patched.name, "Chị Test Đã Sửa");
+  assert.equal(patched.joint_issue, "Đau vai gáy");
+  assert.equal(patched.market_source, "warm");
+  assert.equal(patched.lock_tier, "standard_90d");
+  assert.equal(patched.can_delete_24h, true);
+
+  // Giả lập khách đã tạo quá 24 giờ -> không được phép xóa (403)
+  DB._raw
+    .prepare(
+      "UPDATE customers SET created_at = datetime('now', '-25 hours') WHERE id = ?",
+    )
+    .run(editCustId);
+  const delExpiredRes = await req(
+    env,
+    `/api/customers/${editCustId}`,
+    "DELETE",
+    null,
+    bCookie,
+  );
+  assert.equal(delExpiredRes.status, 403);
+
+  // Khách mới tạo (< 24h) -> được xóa và mở khóa SĐT ngay
+  const delFreshRes = await req(
+    env,
+    "/api/customers",
+    "POST",
+    { name: "Khách Nhập Nhầm", phone: "0966333444", market_source: "warm" },
+    bCookie,
+  );
+  const { id: freshId } = await delFreshRes.json();
+  const delOkRes = await req(
+    env,
+    `/api/customers/${freshId}`,
+    "DELETE",
+    null,
+    bCookie,
+  );
+  assert.equal(delOkRes.status, 200);
+  const chkAfterDel = await (
+    await req(
+      env,
+      "/api/affiliate/check-phone?phone=0966333444",
+      "GET",
+      null,
+      leaderCookie,
+    )
+  ).json();
+  assert.equal(chkAfterDel.available, true);
 });

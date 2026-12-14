@@ -240,6 +240,31 @@
         <div id="addCustStatus" class="status-box" aria-live="polite"></div>
       </form>
 
+      <form id="editCustForm" class="inline-form-box">
+        <div class="inline-form-head">
+          <strong>Sửa Thông Tin Khách Hàng</strong>
+          <button id="closeEditCustBtn" class="inline-form-close" type="button" aria-label="Đóng form sửa khách hàng" title="Đóng">✕</button>
+        </div>
+        <input id="editCustId" type="hidden">
+        <div id="editCustLockedHint" style="font-size:12.5px;color:var(--muted);margin-bottom:10px;"></div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="editCustName">Tên khách hàng *</label>
+            <input id="editCustName" class="form-control" type="text" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="editCustIssue">Vấn đề khớp quan tâm</label>
+            <input id="editCustIssue" class="form-control" type="text" placeholder="VD: Đau lưng, khô khớp gối...">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="editCustNotes">Ghi chú sức khỏe / bệnh nền</label>
+          <input id="editCustNotes" class="form-control" type="text" placeholder="VD: Dạ dày nhạy cảm, đang uống thuốc huyết áp...">
+        </div>
+        <button class="btn btn-primary" type="submit">Lưu thay đổi</button>
+        <div id="editCustStatus" class="status-box" aria-live="polite"></div>
+      </form>
+
       <div class="table-scroll">
         <table>
           <thead>

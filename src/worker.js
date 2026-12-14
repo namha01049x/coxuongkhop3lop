@@ -23,12 +23,14 @@ import {
 import { runDailyCron } from './routes/cron.js';
 import {
   handleCreateCustomer,
+  handleDeleteCustomer,
   handleExtendCustomer30d,
   handleListCustomers,
   handleListNotifications,
   handleMarkHerbalifeMember,
   handleMarkNotificationsRead,
   handleRevealCustomerPhone,
+  handleUpdateCustomer,
 } from './routes/customers.js';
 import {
   handleCommitGoal,
@@ -131,6 +133,9 @@ export default {
     // Customers & Notifications
     if (pathname === '/api/customers' && request.method === 'GET') return handleListCustomers(request, env);
     if (pathname === '/api/customers' && request.method === 'POST') return handleCreateCustomer(request, env);
+    const custItemMatch = pathname.match(/^\/api\/customers\/(\d+)$/);
+    if (custItemMatch && request.method === 'PATCH') return handleUpdateCustomer(request, env, Number(custItemMatch[1]));
+    if (custItemMatch && request.method === 'DELETE') return handleDeleteCustomer(request, env, Number(custItemMatch[1]));
     const revealMatch = pathname.match(/^\/api\/customers\/(\d+)\/reveal-phone$/);
     if (revealMatch && request.method === 'GET') return handleRevealCustomerPhone(request, env, Number(revealMatch[1]));
     const extend30Match = pathname.match(/^\/api\/customers\/(\d+)\/extend-30d$/);

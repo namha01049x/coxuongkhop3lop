@@ -14,6 +14,15 @@ import {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+const DELETE_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+function parseSqliteUtcMs(ts) {
+  if (!ts) return 0;
+  const iso = String(ts).includes('T') ? String(ts) : `${String(ts).replace(' ', 'T')}Z`;
+  const ms = new Date(iso).getTime();
+  return Number.isFinite(ms) ? ms : 0;
+}
+
 /**
  * Danh sách khách hàng của chính user đang đăng nhập (S1: Cô lập tuyệt đối theo owner_member_id).
  */
@@ -58,7 +67,9 @@ export async function handleListCustomers(request, env) {
       days_left !== null &&
       days_left > 0 &&
       days_left <= EXTENSION_WINDOW_DAYS;
-    return { ...c, lock_tier: lockTier, days_left, can_extend_30d };
+    const createdMs = parseSqliteUtcMs(c.created_at);
+    const can_delete_24h = createdMs > 0 && now - createdMs <= DELETE_WINDOW_MS && c.stage !== 'converted';
+    return { ...c, lock_tier: lockTier, days_left, can_extend_30d, can_delete_24h };
   });
 
   const { results: counts } = await env.DB.prepare(
@@ -320,6 +331,80 @@ export async function handleRevealCustomerPhone(request, env, customerId) {
     .run();
 
   return jsonResponse({ ok: true, phone, health_notes });
+}
+
+/**
+ * Sửa thông tin mềm của khách hàng (Tên, Vấn đề khớp, Ghi chú sức khỏe).
+ * Khóa cứng SĐT và Thị trường để không làm sai lệch luật bảo vệ 90 ngày / 4 tầng.
+ */
+export async function handleUpdateCustomer(request, env, customerId) {
+  const { user, errorResponse } = await requireAuth(request, env);
+  if (errorResponse) return errorResponse;
+
+  const cust = await env.DB.prepare('SELECT id FROM customers WHERE id = ? AND owner_member_id = ?')
+    .bind(customerId, user.id)
+    .first();
+  if (!cust) return jsonResponse({ error: 'Không tìm thấy hồ sơ khách hàng.' }, 404);
+
+  const body = await request.json().catch(() => ({}));
+  const name = String(body.name || '').trim();
+  const jointIssue = String(body.joint_issue || '').trim();
+  const healthNotes = String(body.health_notes || '').trim();
+  if (!name) return jsonResponse({ error: 'Vui lòng nhập tên khách hàng.' }, 400);
+
+  const encKey = env.DATA_ENCRYPTION_KEY || env.SESSION_SECRET || 'dev-local-aes-key-2026';
+  const notesEncrypted = healthNotes ? await encryptFieldAES(healthNotes, encKey) : '';
+
+  await env.DB.prepare(
+    "UPDATE customers SET name = ?, joint_issue = ?, health_notes = ?, updated_at = datetime('now') WHERE id = ? AND owner_member_id = ?"
+  )
+    .bind(name, jointIssue, notesEncrypted, cust.id, user.id)
+    .run();
+
+  await env.DB.prepare('INSERT INTO audit_logs (actor_member_id, action, target_type, target_id) VALUES (?, ?, ?, ?)')
+    .bind(user.id, 'update_customer_info', 'customer', String(cust.id))
+    .run();
+
+  return jsonResponse({ ok: true, message: 'Đã cập nhật thông tin khách hàng.' });
+}
+
+/**
+ * Xóa khách hàng trong vòng 24 giờ kể từ khi tạo (chỉ khi nhập nhầm, chưa chuyển đổi đơn) và nhả khóa SĐT.
+ */
+export async function handleDeleteCustomer(request, env, customerId) {
+  const { user, errorResponse } = await requireAuth(request, env);
+  if (errorResponse) return errorResponse;
+
+  const cust = await env.DB.prepare(
+    'SELECT id, phone_hash, created_at, stage FROM customers WHERE id = ? AND owner_member_id = ?'
+  )
+    .bind(customerId, user.id)
+    .first();
+  if (!cust) return jsonResponse({ error: 'Không tìm thấy hồ sơ khách hàng.' }, 404);
+
+  if (cust.stage === 'converted') {
+    return jsonResponse({ error: 'Khách hàng đã chuyển đổi mua hàng, không thể xóa.' }, 403);
+  }
+
+  const createdMs = parseSqliteUtcMs(cust.created_at);
+  if (!createdMs || Date.now() - createdMs > DELETE_WINDOW_MS) {
+    return jsonResponse({ error: 'Chỉ được phép xóa khách hàng trong vòng 24 giờ kể từ khi tạo.' }, 403);
+  }
+
+  await env.DB.prepare('DELETE FROM customer_interactions WHERE customer_id = ? AND owner_member_id = ?')
+    .bind(cust.id, user.id)
+    .run();
+  await env.DB.prepare("DELETE FROM affiliate_attributions WHERE phone_hash = ? AND owner_member_id = ? AND status = 'locked'")
+    .bind(cust.phone_hash, user.id)
+    .run();
+  await env.DB.prepare('DELETE FROM customers WHERE id = ? AND owner_member_id = ?')
+    .bind(cust.id, user.id)
+    .run();
+  await env.DB.prepare('INSERT INTO audit_logs (actor_member_id, action, target_type, target_id) VALUES (?, ?, ?, ?)')
+    .bind(user.id, 'delete_customer_24h', 'customer', String(cust.id))
+    .run();
+
+  return jsonResponse({ ok: true, message: 'Đã xóa khách hàng và mở khóa SĐT.' });
 }
 
 export async function handleListNotifications(request, env) {
