@@ -130,14 +130,16 @@ function renderCustomersTable() {
         badge = `<span class="badge ${cls}">Còn ${c.days_left} ngày${extNote}</span>`;
       }
 
-      const actions = [];
+      const actions = [
+        `<a class="btn btn-primary" href="/portal/ai.html?customer_id=${c.id}" style="min-height:32px;padding:4px 10px;font-size:13px;">Trợ lý Zalo</a>`,
+      ];
       if (c.can_extend_30d) {
-        actions.push(`<button class="btn btn-outline" type="button" style="min-height:30px;padding:2px 8px;font-size:12px;" onclick="extendCustomer30d(${c.id})">+30 ngày</button>`);
+        actions.push(`<button class="btn btn-outline" type="button" style="min-height:32px;padding:4px 10px;font-size:13px;" onclick="extendCustomer30d(${c.id})">+30 ngày</button>`);
       }
       if (tier !== 'herbalife_member' && Number(c.is_herbalife_member || 0) === 0) {
-        actions.push(`<button class="btn btn-outline" type="button" style="min-height:30px;padding:2px 8px;font-size:12px;" onclick="markHerbalifeMember(${c.id})">Gắn thẻ TV</button>`);
+        actions.push(`<button class="btn btn-outline" type="button" style="min-height:32px;padding:4px 10px;font-size:13px;" onclick="markHerbalifeMember(${c.id})">Gắn thẻ TV</button>`);
       }
-      const actionHtml = actions.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">${actions.join('')}</div>` : '';
+      const actionHtml = `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">${actions.join('')}</div>`;
 
       return `<tr>
         <td><strong>${escapeHtml(c.name)}</strong><div style="font-size:12px;color:var(--muted);">${escapeHtml(c.joint_issue || '')}</div></td>

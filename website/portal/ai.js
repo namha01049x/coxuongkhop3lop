@@ -528,7 +528,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   const user = await initPortalHeader();
   if (!user) return;
   await loadCustomerPicker();
-  setCustomerMode('new');
+  const preselectId = Number(new URLSearchParams(window.location.search).get('customer_id') || 0);
+  if (preselectId > 0) {
+    setCustomerMode('old');
+    await selectOldCustomer(preselectId);
+  } else {
+    setCustomerMode('new');
+  }
 
   document.getElementById('modeNewCustomerBtn')?.addEventListener('click', () => setCustomerMode('new'));
   document.getElementById('modeOldCustomerBtn')?.addEventListener('click', () => setCustomerMode('old'));
