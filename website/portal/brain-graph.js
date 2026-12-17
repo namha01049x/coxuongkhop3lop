@@ -5,6 +5,36 @@
 
 const BASE_FOV = 520;
 
+// Lưới cầu tam giác 3D (triangulated geodesic wireframe) cho quả cầu hạt nhân
+const SPHERE_MESH = (() => {
+  const latSteps = 8;
+  const lonSteps = 14;
+  const verts = [];
+  const edges = [];
+  for (let i = 0; i <= latSteps; i++) {
+    const phi = (i / latSteps) * Math.PI;
+    const y = Math.cos(phi);
+    const r = Math.sin(phi);
+    for (let j = 0; j < lonSteps; j++) {
+      const theta = (j / lonSteps) * Math.PI * 2;
+      verts.push([r * Math.cos(theta), y, r * Math.sin(theta)]);
+    }
+  }
+  const idx = (i, j) => i * lonSteps + (j % lonSteps);
+  for (let i = 0; i < latSteps; i++) {
+    for (let j = 0; j < lonSteps; j++) {
+      const a = idx(i, j);
+      const b = idx(i, j + 1);
+      const c = idx(i + 1, j);
+      const d = idx(i + 1, j + 1);
+      if (i > 0) edges.push([a, b]);
+      edges.push([a, c]);
+      if (i > 0 && i < latSteps - 1) edges.push([a, d]);
+    }
+  }
+  return { verts, edges };
+})();
+
 function hexToRgb(hex) {
   const clean = String(hex || '#22c58b').replace('#', '');
   const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
@@ -232,38 +262,69 @@ export function createBrainGraph(container, { onSelectDoc, onSelectPillar } = {}
   }
 
   function drawWireframeSphere(sx, sy, radius, rgb, time) {
-    // Hào quang lõi phát sáng
-    const glow = ctx.createRadialGradient(sx, sy, 0, sx, sy, radius * 2.1);
-    glow.addColorStop(0, rgba(rgb, 0.55));
-    glow.addColorStop(0.45, rgba(rgb, 0.18));
-    glow.addColorStop(1, rgba(rgb, 0));
-    ctx.fillStyle = glow;
+    // Hào quang phát sáng xung quanh và lõi hạt nhân bên trong
+    const outerGlow = ctx.createRadialGradient(sx, sy, radius * 0.1, sx, sy, radius * 2.2);
+    outerGlow.addColorStop(0, rgba(rgb, 0.55));
+    outerGlow.addColorStop(0.35, rgba(rgb, 0.24));
+    outerGlow.addColorStop(0.7, rgba(rgb, 0.06));
+    outerGlow.addColorStop(1, rgba(rgb, 0));
+    ctx.fillStyle = outerGlow;
     ctx.beginPath();
-    ctx.arc(sx, sy, radius * 2.1, 0, Math.PI * 2);
+    ctx.arc(sx, sy, radius * 2.2, 0, Math.PI * 2);
     ctx.fill();
 
-    // Lưới kinh tuyến / vĩ tuyến 3D
-    ctx.save();
-    ctx.strokeStyle = rgba(rgb, 0.72);
-    ctx.lineWidth = 0.9;
+    // Lõi năng lượng sáng rực ở tâm quả cầu
+    const core = ctx.createRadialGradient(sx, sy, 0, sx, sy, radius * 0.65);
+    core.addColorStop(0, 'rgba(255, 255, 255, 0.72)');
+    core.addColorStop(0.35, rgba(rgb, 0.55));
+    core.addColorStop(1, rgba(rgb, 0));
+    ctx.fillStyle = core;
     ctx.beginPath();
-    ctx.arc(sx, sy, radius, 0, Math.PI * 2);
+    ctx.arc(sx, sy, radius * 0.65, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Chiếu lưới tam giác 3D xoay mượt theo thời gian + góc nhìn camera
+    const spinY = rotY + time * 0.00055;
+    const spinX = rotX + 0.25;
+    const cosY = Math.cos(spinY);
+    const sinY = Math.sin(spinY);
+    const cosX = Math.cos(spinX);
+    const sinX = Math.sin(spinX);
+
+    const projectedVerts = SPHERE_MESH.verts.map(([vx, vy, vz]) => {
+      const x1 = vx * cosY - vz * sinY;
+      const z1 = vx * sinY + vz * cosY;
+      const y2 = vy * cosX - z1 * sinX;
+      const z2 = vy * sinX + z1 * cosX;
+      return { x: sx + x1 * radius, y: sy + y2 * radius, z: z2 };
+    });
+
+    // Vẽ mặt sau (mờ) trước, mặt trước (sáng nét) sau để tạo chiều sâu 3D rõ nét
+    ctx.lineWidth = 0.75;
+    ctx.strokeStyle = rgba(rgb, 0.22);
+    ctx.beginPath();
+    for (const [ia, ib] of SPHERE_MESH.edges) {
+      const a = projectedVerts[ia];
+      const b = projectedVerts[ib];
+      if ((a.z + b.z) * 0.5 < 0) {
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+      }
+    }
     ctx.stroke();
 
-    const spin = time * 0.0008;
-    for (let i = 0; i < 3; i++) {
-      const rx = Math.max(1.5, Math.abs(Math.cos(spin + (i * Math.PI) / 3)) * radius);
-      ctx.beginPath();
-      ctx.ellipse(sx, sy, rx, radius, 0, 0, Math.PI * 2);
-      ctx.stroke();
+    ctx.lineWidth = 0.9;
+    ctx.strokeStyle = rgba(rgb, 0.85);
+    ctx.beginPath();
+    for (const [ia, ib] of SPHERE_MESH.edges) {
+      const a = projectedVerts[ia];
+      const b = projectedVerts[ib];
+      if ((a.z + b.z) * 0.5 >= 0) {
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+      }
     }
-    for (const lat of [-0.45, 0, 0.45]) {
-      const ry = Math.sqrt(Math.max(0, 1 - lat * lat)) * radius;
-      ctx.beginPath();
-      ctx.ellipse(sx, sy + lat * radius * 0.85, ry, Math.max(1.5, ry * 0.28), 0, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-    ctx.restore();
+    ctx.stroke();
   }
 
   function draw(time) {
@@ -342,7 +403,7 @@ export function createBrainGraph(container, { onSelectDoc, onSelectPillar } = {}
     for (const { node, proj } of sorted) {
       const isHovered = node.id === hoveredNodeId;
       const isActive = activeDocId && Number(node.docId) === Number(activeDocId);
-      const baseR = node.isHub ? 14 : 6.2;
+      const baseR = node.isHub ? 18.5 : 6.4;
       const r = Math.max(3, baseR * proj.scale * (isHovered ? 1.28 : 1));
 
       if (node.isHub) {

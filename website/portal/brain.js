@@ -1,4 +1,4 @@
-import { createBrainGraph } from './brain-graph.js?v=20261218a';
+import { createBrainGraph } from './brain-graph.js?v=20261218f';
 import { apiJson, escHtml, initPortalHeader, startCrossDeviceSync } from './portal-shared.js';
 
 const PILLAR_LABELS = {
@@ -163,8 +163,6 @@ function render3dGraph(docs) {
     links.push({ source: `hub-${pillars[i]}`, target: `hub-${pillars[i + 1]}` });
   }
 
-  document.getElementById('brainStatsPill').textContent = `${nodes.length} nơ-ron · ${links.length} liên kết`;
-
   if (!graphInstance) {
     graphInstance = createBrainGraph(container, {
       onSelectDoc: (doc) => selectDoc(doc),
@@ -233,17 +231,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const canUpload = currentUserRole === 'leader' || currentUserRole === 'super_admin';
   if (!canUpload) {
-    document.getElementById('openAddDocBtn').style.display = 'none';
     document.getElementById('tabAddDocBtn').style.display = 'none';
     document.getElementById('brainSaveForm').style.display = 'none';
   }
 
   document.getElementById('tabViewDocBtn').addEventListener('click', () => setRightMode('view'));
   document.getElementById('tabAddDocBtn').addEventListener('click', () => setRightMode('add'));
-  document.getElementById('openAddDocBtn').addEventListener('click', () => {
-    setRightMode('add');
-    if (window.innerWidth <= 1040) setMobilePane('detail');
-  });
 
   document.querySelectorAll('.brain-mobile-tabs .pill').forEach((btn) => {
     btn.addEventListener('click', () => setMobilePane(btn.dataset.pane));
@@ -332,16 +325,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       document.getElementById('docContent').value = '';
       await loadDocs();
     }
-  });
-
-  document.getElementById('exportBrainBtn').addEventListener('click', async () => {
-    const { ok, data } = await apiJson('/api/brain/export');
-    if (!ok) return;
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `bo-nao-ai-backup-${user.member_code}.json`;
-    a.click();
   });
 
   await loadDocs();
