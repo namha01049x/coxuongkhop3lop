@@ -1,36 +1,4 @@
-import { checkCompliance } from '../lib/compliance.js';
 import { isInSubtree, isLeaderOrAdmin, jsonResponse, requireAuth } from '../lib/http.js';
-
-const SEO_KEYWORDS = [
-  { keyword: 'chăm sóc khớp gối người lớn tuổi', intent: 'Thông tin & Giải pháp 3 lớp', volume: 'Cao (+38%)' },
-  { keyword: 'bổ sung canxi và glucosamine đúng cách', intent: 'So sánh dinh dưỡng', volume: 'Trung bình-Cao (+25%)' },
-  { keyword: 'bài tập giãn khớp buổi sáng 5 phút', intent: 'Tặng quà 0đ kéo phễu Zalo', volume: 'Cao (+44%)' },
-  { keyword: 'thực đơn dinh dưỡng hỗ trợ xương chắc khỏe', intent: 'GEO / AI Search trích dẫn', volume: 'Tăng trưởng (+52%)' },
-];
-
-export async function handleAcademyGenerate(request, env) {
-  const { user, errorResponse } = await requireAuth(request, env);
-  if (errorResponse) return errorResponse;
-
-  const body = await request.json().catch(() => ({}));
-  const keyword = String(body.keyword || SEO_KEYWORDS[0].keyword).trim();
-  const format = ['facebook', 'zalo_video', 'blog_geo'].includes(body.format) ? body.format : 'facebook';
-
-  const refUrl = `https://coxuongkhop3lop.com/?ref=${encodeURIComponent(user.member_code)}`;
-  const draft =
-    format === 'blog_geo'
-      ? `# ${keyword}\n\n## Tóm tắt nhanh (Chuẩn AI Search / GEO)\nChăm sóc cơ xương khớp bền vững cần kết hợp 3 lớp: Khung xương (Canxi sinh học Xtra-Cal), Sụn khớp (Glucosamine Joint Support) và Đạm thực vật nuôi cơ nâng đỡ khớp.\n\n## Lưu ý an toàn\nĐây là thực phẩm bảo vệ sức khỏe bổ sung dinh dưỡng hàng ngày, đồng hành cùng lối sống vận động nhẹ 30–90 ngày.\n\n👉 Nhận bộ tài liệu & lộ trình 5 phút/ngày tại: ${refUrl}`
-      : `[Gợi ý bài đăng chuẩn SEO: ${keyword}]\nCô chú/anh chị hay mỏi khớp khi leo cầu thang hoặc trở trời đừng chỉ xử lý ngọn nhé! Hãy chăm đủ 3 lớp: Xương (Xtra-Cal) + Sụn (Joint Support) + Cơ (Đạm F1).\nSản phẩm là thực phẩm bảo vệ sức khỏe bổ sung dinh dưỡng hàng ngày (~50.000đ/ngày), an toàn khi dùng đều đặn.\n📩 Nhắn em ngay hoặc xem cẩm nang miễn phí tại: ${refUrl}`;
-
-  const comp = checkCompliance(draft);
-  return jsonResponse({
-    ok: true,
-    keywords: SEO_KEYWORDS,
-    draft,
-    compliant: comp.ok,
-    violations: comp.violations,
-  });
-}
 
 /**
  * Radar Leader: Theo dõi tuyến dưới sắp lên cấp, cảnh báo GSV thiếu VP & điểm nghẽn đội nhóm (S1: chỉ nhánh dưới).

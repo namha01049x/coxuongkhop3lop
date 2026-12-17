@@ -75,7 +75,6 @@ import {
   handleRunWeeklyInsights,
 } from './routes/insights.js';
 import {
-  handleAcademyGenerate,
   handleHandoverCare,
   handleImportBizworks,
   handleLeaderRadar,
@@ -181,13 +180,12 @@ export default {
     if (pathname === '/api/escalations' && request.method === 'GET') return handleListEscalations(request, env);
     if (pathname === '/api/escalations/action' && request.method === 'POST') return handleEscalationAction(request, env);
 
-    // Stage 4: Live Call Copilot, AI Roleplay, Weekly Insights, Academy SEO/GEO & Radar Leader
+    // Stage 4: Live Call Copilot, AI Roleplay, Weekly Insights & Radar Leader
     if (pathname === '/api/ai/live-call' && request.method === 'POST') return handleLiveCallCopilot(request, env);
     if (pathname === '/api/ai/roleplay' && request.method === 'POST') return handleAiRoleplay(request, env);
     if (pathname === '/api/insights/weekly' && request.method === 'GET') return handleGetWeeklyInsights(request, env);
     if (pathname === '/api/insights/weekly' && request.method === 'POST') return handleRunWeeklyInsights(request, env);
 
-    if (pathname === '/api/academy/generate' && request.method === 'POST') return handleAcademyGenerate(request, env);
     if (pathname === '/api/admin/radar' && request.method === 'GET') return handleLeaderRadar(request, env);
     if (pathname === '/api/admin/import-bizworks' && request.method === 'POST') return handleImportBizworks(request, env);
     if (pathname === '/api/admin/revoke-leader' && request.method === 'POST') return handleRevokeLeader(request, env);

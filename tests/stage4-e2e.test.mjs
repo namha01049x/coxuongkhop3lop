@@ -151,7 +151,7 @@ async function bootstrapTree(env) {
   return { adminCookie, f1Cookie: f1Login.cookie, f1Id: f1Row.id };
 }
 
-test("Stage 4 E2E: Live Call Copilot, AI Roleplay & Academy SEO/GEO", async () => {
+test("Stage 4 E2E: Live Call Copilot & AI Roleplay", async () => {
   const DB = createD1Mock();
   const env = makeEnv(DB);
   const { f1Cookie } = await bootstrapTree(env);
@@ -205,18 +205,6 @@ test("Stage 4 E2E: Live Call Copilot, AI Roleplay & Academy SEO/GEO", async () =
   assert.equal(goodRoleplay.status, 200);
   assert.equal(goodRoleplay.data.passed, true);
   assert.ok(goodRoleplay.data.score >= 70);
-
-  const seoRes = await api(
-    env,
-    "/api/academy/generate",
-    "POST",
-    { keyword: "chăm sóc khớp gối người lớn tuổi", format: "blog_geo" },
-    f1Cookie,
-  );
-  assert.equal(seoRes.status, 200);
-  assert.equal(seoRes.data.compliant, true);
-  assert.ok(seoRes.data.draft.includes("?ref=VA01083806"));
-  assert.equal(seoRes.data.keywords.length, 4);
 });
 
 test("Stage 4 E2E: Weekly Insights (Sunday Cron), Leader Radar, BizWorks CSV Import & S10 Revoke Leader", async () => {
