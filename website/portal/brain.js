@@ -1,3 +1,4 @@
+import { createBrainGraph } from './brain-graph.js?v=20261218a';
 import { apiJson, escHtml, initPortalHeader, startCrossDeviceSync } from './portal-shared.js';
 
 const PILLAR_LABELS = {
@@ -9,18 +10,17 @@ const PILLAR_LABELS = {
 };
 
 const PILLAR_COLORS = {
-  nutrition: '#9ae0c6',
-  consultation: '#38bdf8',
-  care_process: '#a78bfa',
-  sales_objection: '#f8ebc9',
-  personal_note: '#f472b6',
+  nutrition: '#22c58b',
+  consultation: '#00bbf9',
+  care_process: '#9b5de5',
+  sales_objection: '#f59e0b',
+  personal_note: '#ef4444',
 };
 
 let allDocs = [];
 let activeDocId = null;
 let graphInstance = null;
 let autoRotate = true;
-let rotateTimer = null;
 
 function showBox(id, ok, msg) {
   const el = document.getElementById(id);
@@ -47,12 +47,11 @@ function setMobilePane(pane) {
     b.classList.toggle('active', b.dataset.pane === pane);
   });
   if (pane === 'graph' && graphInstance) {
-    const box = document.getElementById('brain3dCanvas');
-    graphInstance.width(box.clientWidth || 320).height(box.clientHeight || 420);
+    graphInstance.resize();
   }
 }
 
-function selectDoc(doc) {
+function selectDoc(doc, { switchMobile = true } = {}) {
   if (!doc) return;
   activeDocId = doc.id;
   setRightMode('view');
@@ -68,9 +67,22 @@ function selectDoc(doc) {
     btn.classList.toggle('active', Number(btn.dataset.id) === Number(doc.id));
   });
 
-  if (window.innerWidth <= 1040) {
+  if (graphInstance) {
+    graphInstance.setActiveDoc(doc.id);
+  }
+
+  if (switchMobile && window.innerWidth <= 1040) {
     setMobilePane('detail');
   }
+}
+
+function setPillarFilter(pillar) {
+  const value = pillar || '';
+  document.getElementById('brainPillarSelect').value = value;
+  document.querySelectorAll('#brainGraphFilters .brain-graph-btn').forEach((b) => {
+    b.classList.toggle('active', (b.dataset.pillar || '') === value);
+  });
+  loadDocs();
 }
 
 function render3dGraph(docs) {
@@ -82,8 +94,9 @@ function render3dGraph(docs) {
   for (const p of pillars) {
     nodes.push({
       id: `hub-${p}`,
+      pillar: p,
       name: PILLAR_LABELS[p] || p,
-      color: PILLAR_COLORS[p] || '#9ae0c6',
+      color: PILLAR_COLORS[p] || '#22c58b',
       val: 7,
       isHub: true,
     });
@@ -92,8 +105,9 @@ function render3dGraph(docs) {
     nodes.push({
       id: `doc-${d.id}`,
       docId: d.id,
+      pillar: d.pillar,
       name: d.title,
-      color: PILLAR_COLORS[d.pillar] || '#9ae0c6',
+      color: PILLAR_COLORS[d.pillar] || '#22c58b',
       val: 3,
       doc: d,
     });
@@ -105,44 +119,19 @@ function render3dGraph(docs) {
 
   document.getElementById('brainStatsPill').textContent = `${nodes.length} nơ-ron · ${links.length} liên kết`;
 
-  if (typeof window.ForceGraph3D !== 'function') {
-    container.innerHTML =
-      '<div style="padding:20px;color:var(--muted);font-size:13px;">Đang hiển thị kho tri thức dạng danh sách (trình duyệt chưa tải đồ thị 3D).</div>';
-    return;
-  }
-
   if (!graphInstance) {
-    graphInstance = window
-      .ForceGraph3D()(container)
-      .backgroundColor('#0f2942')
-      .nodeLabel('name')
-      .nodeColor('color')
-      .nodeVal('val')
-      .linkColor(() => 'rgba(154, 224, 198, 0.35)')
-      .linkWidth(1)
-      .onNodeClick((node) => {
-        if (node?.doc) {
-          selectDoc(node.doc);
-        } else if (node?.isHub) {
-          const p = node.id.replace('hub-', '');
-          document.getElementById('brainPillarSelect').value = p;
-          loadDocs();
-        }
-      });
-
-    let angle = 0;
-    rotateTimer = setInterval(() => {
-      if (!autoRotate || !graphInstance) return;
-      angle += 0.006;
-      const dist = 260;
-      graphInstance.cameraPosition({ x: dist * Math.sin(angle), z: dist * Math.cos(angle) });
-    }, 50);
+    graphInstance = createBrainGraph(container, {
+      onSelectDoc: (doc) => selectDoc(doc),
+      onSelectPillar: (pillar) => {
+        const current = document.getElementById('brainPillarSelect').value;
+        setPillarFilter(current === pillar ? '' : pillar);
+      },
+    });
+    graphInstance.setAutoRotate(autoRotate);
   }
 
-  graphInstance
-    .width(container.clientWidth || 460)
-    .height(container.clientHeight || 540)
-    .graphData({ nodes, links });
+  graphInstance.setActiveDoc(activeDocId);
+  graphInstance.setData(nodes, links);
 }
 
 async function loadDocs() {
@@ -180,18 +169,11 @@ async function loadDocs() {
     });
   });
 
-  if (activeDocId) {
-    const current = allDocs.find((x) => Number(x.id) === Number(activeDocId));
-    if (current) selectDoc(current);
+  const current = activeDocId ? allDocs.find((x) => Number(x.id) === Number(activeDocId)) : null;
+  if (current) {
+    selectDoc(current, { switchMobile: false });
   } else if (allDocs[0]) {
-    activeDocId = allDocs[0].id;
-    document.getElementById('brainDetailPane').innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
-        <span class="badge badge-blue">${PILLAR_LABELS[allDocs[0].pillar] || allDocs[0].pillar}</span>
-        <span style="font-size:12px;color:var(--muted);">v${allDocs[0].version}${allDocs[0].is_locked_source ? ' • 🔒 Tầng 1' : ''}</span>
-      </div>
-      <h3 style="margin:0 0 10px;font-size:1.05rem;color:var(--gold);">${escHtml(allDocs[0].title)}</h3>
-      <div style="font-size:14px;line-height:1.65;white-space:pre-line;">${escHtml(allDocs[0].content_md)}</div>`;
+    selectDoc(allDocs[0], { switchMobile: false });
   }
 
   render3dGraph(allDocs);
@@ -213,36 +195,29 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   document.querySelectorAll('#brainGraphFilters .brain-graph-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('#brainGraphFilters .brain-graph-btn').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      document.getElementById('brainPillarSelect').value = btn.dataset.pillar || '';
-      loadDocs();
-    });
+    btn.addEventListener('click', () => setPillarFilter(btn.dataset.pillar || ''));
   });
 
   document.getElementById('btnAutoRotate').addEventListener('click', (e) => {
     autoRotate = !autoRotate;
     e.currentTarget.classList.toggle('active', autoRotate);
     e.currentTarget.textContent = `Tự Xoay: ${autoRotate ? 'BẬT' : 'TẮT'}`;
+    if (graphInstance) graphInstance.setAutoRotate(autoRotate);
   });
   document.getElementById('btnZoomIn').addEventListener('click', () => {
-    if (!graphInstance) return;
-    const pos = graphInstance.cameraPosition();
-    graphInstance.cameraPosition({ x: pos.x * 0.8, y: pos.y * 0.8, z: pos.z * 0.8 }, undefined, 300);
+    if (graphInstance) graphInstance.zoomIn();
   });
   document.getElementById('btnZoomOut').addEventListener('click', () => {
-    if (!graphInstance) return;
-    const pos = graphInstance.cameraPosition();
-    graphInstance.cameraPosition({ x: pos.x * 1.25, y: pos.y * 1.25, z: pos.z * 1.25 }, undefined, 300);
+    if (graphInstance) graphInstance.zoomOut();
   });
   document.getElementById('btnResetView').addEventListener('click', () => {
-    if (!graphInstance) return;
-    graphInstance.cameraPosition({ x: 0, y: 0, z: 260 }, { x: 0, y: 0, z: 0 }, 500);
+    if (graphInstance) graphInstance.resetView();
   });
 
   document.getElementById('brainSearchInput').addEventListener('input', loadDocs);
-  document.getElementById('brainPillarSelect').addEventListener('change', loadDocs);
+  document.getElementById('brainPillarSelect').addEventListener('change', (e) => {
+    setPillarFilter(e.target.value);
+  });
 
   document.getElementById('docFileInput').addEventListener('change', async (e) => {
     const file = e.target.files?.[0];
@@ -266,8 +241,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         content_md: document.getElementById('docContent').value.trim(),
       }),
     });
-    showBox('brainSaveMsg', ok, ok ? `Đã lưu vào Bộ Não AI (v${data.version})!` : (data.error || 'Lỗi lưu tài liệu.'));
+    showBox('brainSaveMsg', ok, ok ? `Đã lưu vào Bộ Não AI (v${data.version})!` : data.error || 'Lỗi lưu tài liệu.');
     if (ok) {
+      if (data?.id) activeDocId = data.id;
       document.getElementById('docTitle').value = '';
       document.getElementById('docContent').value = '';
       await loadDocs();

@@ -1749,11 +1749,29 @@ tr:hover td {
 
 .brain-graph-col {
   position: relative;
-  background: #0f2942;
+  background: #050811;
   border: 1px solid var(--border);
   border-radius: 14px;
   min-height: 540px;
   overflow: hidden;
+}
+
+.brain-graph-tooltip {
+  position: absolute;
+  z-index: 6;
+  pointer-events: none;
+  background: rgba(8, 13, 26, 0.92);
+  color: #f8ebc9;
+  border: 1px solid rgba(154, 224, 198, 0.35);
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  max-width: 210px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
 }
 
 #brain3dCanvas {
