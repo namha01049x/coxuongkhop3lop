@@ -20,6 +20,7 @@ let activeDocId = null;
 let graphInstance = null;
 let autoRotate = true;
 let currentUserRole = 'member';
+let rightMode = 'view';
 
 function showBox(id, ok, msg) {
   const el = document.getElementById(id);
@@ -33,6 +34,7 @@ function setRightMode(mode) {
   const tabView = document.getElementById('tabViewDocBtn');
   const tabAdd = document.getElementById('tabAddDocBtn');
   const isAdd = mode === 'add';
+  rightMode = isAdd ? 'add' : 'view';
   detailPane.style.display = isAdd ? 'none' : 'block';
   saveForm.style.display = isAdd ? 'block' : 'none';
   tabView.classList.toggle('active', !isAdd);
@@ -50,10 +52,12 @@ function setMobilePane(pane) {
   }
 }
 
-function selectDoc(doc, { switchMobile = true } = {}) {
+function selectDoc(doc, { switchMobile = true, preserveAddMode = false } = {}) {
   if (!doc) return;
   activeDocId = doc.id;
-  setRightMode('view');
+  if (!preserveAddMode) {
+    setRightMode('view');
+  }
   const canDelete = currentUserRole === 'super_admin' && !doc.is_locked_source;
   const detailPane = document.getElementById('brainDetailPane');
   detailPane.innerHTML = `
@@ -189,10 +193,11 @@ async function loadDocs() {
   });
 
   const current = activeDocId ? allDocs.find((x) => Number(x.id) === Number(activeDocId)) : null;
+  const preserveAddMode = rightMode === 'add';
   if (current) {
-    selectDoc(current, { switchMobile: false });
+    selectDoc(current, { switchMobile: false, preserveAddMode });
   } else if (allDocs[0]) {
-    selectDoc(allDocs[0], { switchMobile: false });
+    selectDoc(allDocs[0], { switchMobile: false, preserveAddMode });
   }
 
   render3dGraph(allDocs);
