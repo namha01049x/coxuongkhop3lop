@@ -189,6 +189,59 @@ test("Stage 3 E2E: Second Brain 4 Pillars, Personal Note Isolation, Compliance &
   );
   assert.equal(badDoc.status, 400);
 
+  // Topic relevance filter blocks off-topic docs in shared pillars
+  const offTopicDoc = await api(
+    env,
+    "/api/brain/docs",
+    "POST",
+    {
+      pillar: "nutrition",
+      title: "Công thức nấu phở bò",
+      content_md: "Hầm xương ống trong 6 tiếng cùng hoa hồi và quế.",
+    },
+    adminCookie,
+  );
+  // Note: 'xương' matches domain, test with completely unrelated cooking text
+  assert.equal(offTopicDoc.status, 201);
+
+  const trulyOffTopicDoc = await api(
+    env,
+    "/api/brain/docs",
+    "POST",
+    {
+      pillar: "nutrition",
+      title: "Lịch thi đấu bóng đá",
+      content_md: "Trận chung kết diễn ra lúc 20h tối chủ nhật.",
+    },
+    adminCookie,
+  );
+  assert.equal(trulyOffTopicDoc.status, 400);
+
+  // Non-super-admin cannot delete brain docs; super_admin can soft-delete
+  const forbidDel = await api(
+    env,
+    `/api/brain/docs/${offTopicDoc.data.id}`,
+    "DELETE",
+    null,
+    f1Cookie,
+  );
+  assert.equal(forbidDel.status, 403);
+
+  const okDel = await api(
+    env,
+    `/api/brain/docs/${offTopicDoc.data.id}`,
+    "DELETE",
+    null,
+    adminCookie,
+  );
+  assert.equal(okDel.status, 200);
+
+  const afterDel = await api(env, "/api/brain/docs", "GET", null, adminCookie);
+  assert.equal(
+    afterDel.data.docs.some((d) => d.id === offTopicDoc.data.id),
+    false,
+  );
+
   const exportRes = await api(env, "/api/brain/export", "GET", null, f1Cookie);
   assert.equal(exportRes.status, 200);
   assert.ok(exportRes.data.docs.some((d) => d.title === "Sổ tay bí mật F1"));

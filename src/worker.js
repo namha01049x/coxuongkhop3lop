@@ -47,6 +47,7 @@ import {
 } from './routes/leaderboard.js';
 import { handleComplianceCheck, handleListScripts } from './routes/scripts.js';
 import {
+  handleDeleteBrainDoc,
   handleExportBrain,
   handleListBrainDocs,
   handleListKnowledgeGaps,
@@ -163,6 +164,10 @@ export default {
     // Stage 3: Second Brain, AI 3 Tầng, Zalo Copilot, Care 1-3-7-15-25 & Onboarding 72h
     if (pathname === '/api/brain/docs' && request.method === 'GET') return handleListBrainDocs(request, env);
     if (pathname === '/api/brain/docs' && request.method === 'POST') return handleSaveBrainDoc(request, env);
+    const brainDocMatch = pathname.match(/^\/api\/brain\/docs\/(\d+)$/);
+    if (brainDocMatch && request.method === 'DELETE') {
+      return handleDeleteBrainDoc(request, env, Number(brainDocMatch[1]));
+    }
     if (pathname === '/api/brain/export' && request.method === 'GET') return handleExportBrain(request, env);
     if (pathname === '/api/brain/gaps' && request.method === 'GET') return handleListKnowledgeGaps(request, env);
     if (pathname === '/api/brain/gaps/resolve' && request.method === 'POST') return handleResolveKnowledgeGap(request, env);

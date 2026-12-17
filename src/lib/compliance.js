@@ -53,3 +53,57 @@ export function checkCompliance(text) {
     violations,
   };
 }
+
+const DOMAIN_KEYWORDS = [
+  'xương',
+  'khớp',
+  'sụn',
+  'cơ',
+  'canxi',
+  'calcium',
+  'xtra-cal',
+  'joint',
+  'glucosamine',
+  'herbalife',
+  'đạm',
+  'protein',
+  'f1',
+  'cứu ngải',
+  'dinh dưỡng',
+  'bảo vệ sức khỏe',
+  'pv',
+  'gsv',
+  '31.60',
+  '3 lớp',
+  'bộ đôi',
+  'bộ ba',
+  'khách hàng',
+  'tư vấn',
+  'chăm sóc',
+  'từ chối',
+  'chốt',
+  'zalo',
+  'cẩm nang',
+  'lộ trình',
+  'thoái hóa',
+  'cột sống',
+  'gối',
+  'vận động',
+  'người lớn tuổi',
+  'thành viên',
+  'đơn hàng',
+];
+
+/**
+ * Kiểm tra tài liệu nạp vào Kho chung có thuộc chủ đề Cơ Xương Khớp / Dinh dưỡng / Tư vấn CSKH không.
+ * @param {string} text
+ * @returns {{ ok: boolean, matchedKeywords: string[] }}
+ */
+export function checkTopicRelevance(text) {
+  const normalized = String(text || '').toLowerCase();
+  const matchedKeywords = DOMAIN_KEYWORDS.filter((kw) => normalized.includes(kw));
+  return {
+    ok: matchedKeywords.length >= 1,
+    matchedKeywords,
+  };
+}

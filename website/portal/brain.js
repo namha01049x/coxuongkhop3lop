@@ -19,6 +19,7 @@ let allDocs = [];
 let activeDocId = null;
 let graphInstance = null;
 let autoRotate = true;
+let currentUserRole = 'member';
 
 function showBox(id, ok, msg) {
   const el = document.getElementById(id);
@@ -53,13 +54,33 @@ function selectDoc(doc, { switchMobile = true } = {}) {
   if (!doc) return;
   activeDocId = doc.id;
   setRightMode('view');
-  document.getElementById('brainDetailPane').innerHTML = `
+  const canDelete = currentUserRole === 'super_admin' && !doc.is_locked_source;
+  const detailPane = document.getElementById('brainDetailPane');
+  detailPane.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
       <span class="badge badge-blue">${PILLAR_LABELS[doc.pillar] || doc.pillar}</span>
       <span style="font-size:12px;color:var(--muted);">v${doc.version}${doc.is_locked_source ? ' • 🔒 Tầng 1' : ''}</span>
     </div>
     <h3 style="margin:0 0 10px;font-size:1.05rem;color:var(--gold);">${escHtml(doc.title)}</h3>
-    <div style="font-size:14px;line-height:1.65;white-space:pre-line;">${escHtml(doc.content_md)}</div>`;
+    <div style="font-size:14px;line-height:1.65;white-space:pre-line;">${escHtml(doc.content_md)}</div>
+    ${
+      canDelete
+        ? '<div style="margin-top:14px;padding-top:10px;border-top:1px solid var(--border);"><button id="deleteBrainDocBtn" class="btn btn-outline" type="button" style="color:#dc2626;border-color:#fecaca;min-height:36px;font-size:13px;">🗑️ Ẩn khỏi Bộ Não AI</button></div>'
+        : ''
+    }`;
+
+  if (canDelete) {
+    document.getElementById('deleteBrainDocBtn')?.addEventListener('click', async () => {
+      if (!window.confirm(`Ẩn tài liệu "${doc.title}" khỏi Bộ Não AI?`)) return;
+      const { ok, data } = await apiJson(`/api/brain/docs/${doc.id}`, { method: 'DELETE' });
+      if (!ok) {
+        window.alert(data?.error || 'Không thể ẩn tài liệu.');
+        return;
+      }
+      activeDocId = null;
+      await loadDocs();
+    });
+  }
 
   document.querySelectorAll('#brainDocsList .brain-vault-item').forEach((btn) => {
     btn.classList.toggle('active', Number(btn.dataset.id) === Number(doc.id));
@@ -180,6 +201,14 @@ async function loadDocs() {
 document.addEventListener('DOMContentLoaded', async () => {
   const user = await initPortalHeader();
   if (!user) return;
+  currentUserRole = user.role || 'member';
+
+  const canUpload = currentUserRole === 'leader' || currentUserRole === 'super_admin';
+  if (!canUpload) {
+    document.getElementById('openAddDocBtn').style.display = 'none';
+    document.getElementById('tabAddDocBtn').style.display = 'none';
+    document.getElementById('brainSaveForm').style.display = 'none';
+  }
 
   document.getElementById('tabViewDocBtn').addEventListener('click', () => setRightMode('view'));
   document.getElementById('tabAddDocBtn').addEventListener('click', () => setRightMode('add'));

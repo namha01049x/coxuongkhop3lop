@@ -1,4 +1,4 @@
-import { checkCompliance } from '../lib/compliance.js';
+import { checkCompliance, checkTopicRelevance } from '../lib/compliance.js';
 import { isLeaderOrAdmin, jsonResponse, requireAuth } from '../lib/http.js';
 
 const VALID_PILLARS = ['nutrition', 'consultation', 'care_process', 'sales_objection', 'personal_note'];
@@ -119,6 +119,19 @@ export async function handleSaveBrainDoc(request, env) {
     );
   }
 
+  if (!isPersonal) {
+    const topic = checkTopicRelevance(`${title}\n${contentMd}`);
+    if (!topic.ok) {
+      return jsonResponse(
+        {
+          error:
+            'Nội dung chưa liên quan tới chủ đề Cơ Xương Khớp 3 Lớp, dinh dưỡng Herbalife hoặc quy trình tư vấn/chăm sóc khách hàng. Vui lòng bổ sung thông tin chuyên môn phù hợp.',
+        },
+        400
+      );
+    }
+  }
+
   if (docId > 0) {
     const existing = await env.DB.prepare('SELECT * FROM second_brain_docs WHERE id = ?').bind(docId).first();
     if (!existing) return jsonResponse({ error: 'Không tìm thấy tài liệu.' }, 404);
@@ -149,6 +162,30 @@ export async function handleSaveBrainDoc(request, env) {
     .run();
 
   return jsonResponse({ ok: true, id: res.meta.last_row_id, version: 1 }, 201);
+}
+
+export async function handleDeleteBrainDoc(request, env, docId) {
+  const { user, errorResponse } = await requireAuth(request, env);
+  if (errorResponse) return errorResponse;
+  if (user.role !== 'super_admin') {
+    return jsonResponse({ error: 'Chỉ Super Admin mới được ẩn/xoá tài liệu khỏi Bộ Não AI.' }, 403);
+  }
+
+  const existing = await env.DB.prepare('SELECT id, is_locked_source FROM second_brain_docs WHERE id = ? AND is_active = 1')
+    .bind(docId)
+    .first();
+  if (!existing) {
+    return jsonResponse({ error: 'Không tìm thấy tài liệu trong Bộ Não AI.' }, 404);
+  }
+  if (existing.is_locked_source) {
+    return jsonResponse({ error: 'Tài liệu gốc Tầng 1 đã khóa, không thể xoá.' }, 403);
+  }
+
+  await env.DB.prepare("UPDATE second_brain_docs SET is_active = 0, updated_by = ?, updated_at = datetime('now') WHERE id = ?")
+    .bind(user.id, docId)
+    .run();
+
+  return jsonResponse({ ok: true, id: docId });
 }
 
 export async function handleExportBrain(request, env) {
