@@ -22,6 +22,29 @@ let autoRotate = true;
 let currentUserRole = 'member';
 let rightMode = 'view';
 
+let pdfJsPromise = null;
+
+async function extractPdfText(file) {
+  if (!pdfJsPromise) {
+    pdfJsPromise = import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs').then((lib) => {
+      lib.GlobalWorkerOptions.workerSrc =
+        'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
+      return lib;
+    });
+  }
+  const pdfjsLib = await pdfJsPromise;
+  const buffer = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+  const pages = [];
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const page = await pdf.getPage(i);
+    const content = await page.getTextContent();
+    const line = content.items.map((item) => item.str || '').join(' ').replace(/\s+/g, ' ').trim();
+    if (line) pages.push(line);
+  }
+  return pages.join('\n\n').trim();
+}
+
 function showBox(id, ok, msg) {
   const el = document.getElementById(id);
   el.className = `status-box ${ok ? 'ok' : 'err'}`;
@@ -254,6 +277,35 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('docFileInput').addEventListener('change', async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const isPdf = file.name.toLowerCase().endsWith('.pdf') || file.type === 'application/pdf';
+    if (isPdf) {
+      showBox('brainSaveMsg', true, 'Đang đọc nội dung từ file PDF...');
+      try {
+        const text = await extractPdfText(file);
+        if (!text) {
+          showBox(
+            'brainSaveMsg',
+            false,
+            'File PDF này dạng ảnh scan (không có chữ để trích xuất). Vui lòng copy nội dung chữ dán vào ô bên dưới.'
+          );
+          return;
+        }
+        if (!document.getElementById('docTitle').value) {
+          document.getElementById('docTitle').value = file.name.replace(/\.pdf$/i, '');
+        }
+        document.getElementById('docContent').value = text;
+        document.getElementById('docSourceType').value = 'pdf';
+        showBox('brainSaveMsg', true, 'Đã trích xuất nội dung PDF! Vui lòng kiểm tra lại rồi bấm Lưu.');
+      } catch {
+        showBox(
+          'brainSaveMsg',
+          false,
+          'Không thể đọc tự động file PDF này. Vui lòng copy chữ từ PDF dán vào ô bên dưới hoặc dùng file .txt/.md.'
+        );
+      }
+      return;
+    }
+
     const text = await file.text();
     if (!document.getElementById('docTitle').value) {
       document.getElementById('docTitle').value = file.name.replace(/\.(txt|md)$/i, '');

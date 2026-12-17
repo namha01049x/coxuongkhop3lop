@@ -152,8 +152,7 @@
               <label class="form-label" for="docSourceType">Nguồn tài liệu</label>
               <select id="docSourceType" class="form-control">
                 <option value="text">Nhập văn bản / Dán nội dung</option>
-                <option value="pdf">Upload file .txt / .md</option>
-                <option value="voice">Ghi chú giọng nói (Voice-to-Brain)</option>
+                <option value="pdf">Tải lên file (.pdf, .txt, .md)</option>
               </select>
             </div>
             <div class="form-group">
@@ -161,8 +160,8 @@
               <input id="docTitle" class="form-control" type="text" placeholder="VD: Kinh nghiệm hỏi thăm khách lớn tuổi..." required>
             </div>
             <div class="form-group">
-              <label class="form-label" for="docFileInput">Hoặc chọn file (.txt, .md)</label>
-              <input id="docFileInput" class="form-control" type="file" accept=".txt,.md">
+              <label class="form-label" for="docFileInput">Hoặc chọn file (.pdf, .txt, .md)</label>
+              <input id="docFileInput" class="form-control" type="file" accept=".pdf,.txt,.md,application/pdf">
             </div>
             <div class="form-group">
               <label class="form-label" for="docContent">Nội dung chi tiết (Markdown)</label>
@@ -179,6 +178,6 @@
     </div>
   </div>
 
-  <script type="module" src="/portal/brain.js?v=20261218d"></script>
+  <script type="module" src="/portal/brain.js?v=20261218e"></script>
 </body>
 </html>
