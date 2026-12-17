@@ -6,7 +6,6 @@ const PILLAR_LABELS = {
   consultation: 'Tư vấn 1-1',
   care_process: 'Chăm sóc 1-3-7-15-25',
   sales_objection: 'Xử lý Từ chối',
-  personal_note: '📓 Sổ tay riêng',
 };
 
 const PILLAR_COLORS = {
@@ -14,7 +13,6 @@ const PILLAR_COLORS = {
   consultation: '#00bbf9',
   care_process: '#9b5de5',
   sales_objection: '#f59e0b',
-  personal_note: '#ef4444',
 };
 
 let allDocs = [];
@@ -144,7 +142,7 @@ async function loadDocs() {
   const { ok, data } = await apiJson(`/api/brain/docs?${params.toString()}`);
   if (!ok) return;
 
-  allDocs = data.docs || [];
+  allDocs = (data.docs || []).filter((d) => d.pillar !== 'personal_note');
   const list = document.getElementById('brainDocsList');
   if (!allDocs.length) {
     list.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:6px;">Chưa có tài liệu nào khớp bộ lọc.</div>';
