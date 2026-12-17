@@ -58,6 +58,8 @@ export function createBrainGraph(container, { onSelectDoc, onSelectPillar } = {}
   let isDragging = false;
   let dragMoved = false;
   let lastPointer = { x: 0, y: 0 };
+  const activePointers = new Map();
+  let lastPinchDist = null;
   let animId = null;
 
   function initStars() {
@@ -219,7 +221,8 @@ export function createBrainGraph(container, { onSelectDoc, onSelectPillar } = {}
     const camDist = 420 / zoom;
     const depth = camDist + z2;
     if (depth < 40) return null;
-    const scale = BASE_FOV / depth;
+    const responsiveScale = Math.min(1, Math.min(width, height) / 460);
+    const scale = (BASE_FOV * responsiveScale) / depth;
     return {
       sx: width / 2 + x1 * scale,
       sy: height / 2 + y2 * scale,
@@ -384,15 +387,16 @@ export function createBrainGraph(container, { onSelectDoc, onSelectPillar } = {}
     }
   }
 
-  function findHitNode(mx, my) {
+  function findHitNode(mx, my, isTouch = false) {
     let best = null;
     let bestDist = Infinity;
+    const minHit = isTouch ? 24 : 12;
     for (const n of nodes) {
       const p = project(n.x, n.y, n.z);
       if (!p) continue;
       const hitR = (n.isHub ? 18 : 12) * p.scale;
       const d = Math.hypot(mx - p.sx, my - p.sy);
-      if (d <= Math.max(12, hitR) && d < bestDist) {
+      if (d <= Math.max(minHit, hitR) && d < bestDist) {
         bestDist = d;
         best = { node: n, proj: p };
       }
@@ -413,14 +417,37 @@ export function createBrainGraph(container, { onSelectDoc, onSelectPillar } = {}
   }
 
   canvas.addEventListener('pointerdown', (e) => {
-    isDragging = true;
-    dragMoved = false;
-    lastPointer = { x: e.clientX, y: e.clientY };
-    canvas.style.cursor = 'grabbing';
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activePointers.size === 2) {
+      const pts = [...activePointers.values()];
+      lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      isDragging = false;
+      dragMoved = true;
+    } else if (activePointers.size === 1) {
+      isDragging = true;
+      dragMoved = false;
+      lastPointer = { x: e.clientX, y: e.clientY };
+      canvas.style.cursor = 'grabbing';
+    }
     canvas.setPointerCapture(e.pointerId);
   });
 
   canvas.addEventListener('pointermove', (e) => {
+    if (activePointers.has(e.pointerId)) {
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+    if (activePointers.size === 2) {
+      const pts = [...activePointers.values()];
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      if (lastPinchDist && dist > 0) {
+        const ratio = dist / lastPinchDist;
+        targetZoom = Math.max(0.45, Math.min(2.6, targetZoom * ratio));
+      }
+      lastPinchDist = dist;
+      tooltip.style.display = 'none';
+      return;
+    }
+
     const rect = canvas.getBoundingClientRect();
     const mx = e.clientX - rect.left;
     const my = e.clientY - rect.top;
@@ -436,7 +463,9 @@ export function createBrainGraph(container, { onSelectDoc, onSelectPillar } = {}
       return;
     }
 
-    const hit = findHitNode(mx, my);
+    if (e.pointerType === 'touch') return;
+
+    const hit = findHitNode(mx, my, false);
     hoveredNodeId = hit ? hit.node.id : null;
     canvas.style.cursor = hit ? 'pointer' : 'grab';
     if (hit) {
@@ -451,22 +480,31 @@ export function createBrainGraph(container, { onSelectDoc, onSelectPillar } = {}
     }
   });
 
-  canvas.addEventListener('pointerup', (e) => {
-    if (!dragMoved) {
+  function handlePointerEnd(e) {
+    activePointers.delete(e.pointerId);
+    if (activePointers.size < 2) {
+      lastPinchDist = null;
+    }
+    if (!dragMoved && activePointers.size === 0) {
       const rect = canvas.getBoundingClientRect();
-      const hit = findHitNode(e.clientX - rect.left, e.clientY - rect.top);
+      const hit = findHitNode(e.clientX - rect.left, e.clientY - rect.top, e.pointerType === 'touch');
       if (hit?.node?.doc && typeof onSelectDoc === 'function') {
         onSelectDoc(hit.node.doc);
       } else if (hit?.node?.isHub && typeof onSelectPillar === 'function') {
         onSelectPillar(hit.node.pillar);
       }
     }
-    isDragging = false;
-    canvas.style.cursor = hoveredNodeId ? 'pointer' : 'grab';
+    if (activePointers.size === 0) {
+      isDragging = false;
+      canvas.style.cursor = hoveredNodeId ? 'pointer' : 'grab';
+    }
     if (canvas.hasPointerCapture(e.pointerId)) {
       canvas.releasePointerCapture(e.pointerId);
     }
-  });
+  }
+
+  canvas.addEventListener('pointerup', handlePointerEnd);
+  canvas.addEventListener('pointercancel', handlePointerEnd);
 
   canvas.addEventListener(
     'wheel',
