@@ -63,8 +63,14 @@ function renderBreakdown(plan) {
     )
     .join('');
 
-  document.getElementById('moxaHint').textContent =
-    `Tổng mục tiêu: ${m.totalBundles} bộ (${fmtNum(m.totalPv, 1)} PV/tháng) • Cần thêm ${m.newCustomersNeeded} khách mới (đã trừ khách tái tiêu dùng).`;
+  const parts = [];
+  if (m.retailBundles > 0) parts.push(`<strong>${m.retailBundles} bộ</strong> Bán lẻ`);
+  if (m.wholesaleBundles > 0) parts.push(`<strong>${m.wholesaleBundles} bộ</strong> Chênh sỉ`);
+  if (m.systemBundles > 0) parts.push(`<strong>${m.systemBundles} bộ</strong> Hệ thống`);
+
+  document.getElementById('moxaHint').innerHTML =
+    `<div>🎯 Để đạt <strong>${fmtVnd(plan.targetIncome)}/tháng</strong>: cần tổng <strong>${m.totalBundles} bộ (${fmtNum(m.totalPv, 1)} PV)</strong>${parts.length ? ` = ${parts.join(' + ')}` : ''}.</div>` +
+    `<div style="margin-top:4px;color:var(--emerald);font-weight:600;">👉 Riêng phần Bán lẻ chỉ cần chốt thêm <strong>${m.newCustomersNeeded} khách mới</strong> (đã trừ khách tái tiêu dùng sẵn có).</div>`;
 }
 
 async function calculatePlan() {
@@ -220,6 +226,21 @@ document.addEventListener('DOMContentLoaded', async () => {
       });
     });
   };
+
+  const syncGoalUi = () => {
+    const val = Number(document.getElementById('targetIncome').value || 0);
+    const hint = document.getElementById('targetIncomeHint');
+    if (hint) hint.textContent = `= ${fmtVnd(val)}/tháng`;
+    const mode = document.getElementById('modeSelect').value;
+    const splitBox = document.getElementById('splitBox');
+    if (splitBox) splitBox.style.display = mode === 'combined_3_streams' ? 'block' : 'none';
+  };
+  document.getElementById('targetIncome').addEventListener('input', syncGoalUi);
+  document.getElementById('modeSelect').addEventListener('change', () => {
+    syncGoalUi();
+    calculatePlan();
+  });
+  syncGoalUi();
 
   await Promise.all([calculatePlan(), calculateMatrix(), loadMyGoalAndRollup(), loadOnboarding()]);
   startCrossDeviceSync(async () => {
