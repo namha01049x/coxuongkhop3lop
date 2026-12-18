@@ -6,6 +6,28 @@ const PRESET_RATES = {
   newbie_20: { invite_to_interest: 40, interest_to_phone: 40, phone_to_quality: 35, quality_to_consult: 50, consult_to_close: 20 },
 };
 
+let lastRetailProfit = 1179140;
+
+function updatePeaseSummary() {
+  const box = document.getElementById('peaseSummaryBox');
+  if (!box) return;
+  const rI = Number(document.getElementById('rateInvite').value || 50) / 100;
+  const rP = Number(document.getElementById('ratePhone').value || 50) / 100;
+  const rQ = Number(document.getElementById('rateQual').value || 40) / 100;
+  const rC = Number(document.getElementById('rateConsult').value || 60) / 100;
+  const rCl = Number(document.getElementById('rateClose').value || 25) / 100;
+
+  const overall = Math.max(0.001, rI * rP * rQ * rC * rCl);
+  const invitesPerSale = Math.ceil(1 / overall);
+  const phonesPerSale = Math.max(1, Math.round(invitesPerSale * rI * rP));
+  const qualsPerSale = Math.max(1, Math.round(phonesPerSale * rQ));
+  const valuePerInvite = Math.round(lastRetailProfit / Math.max(1, invitesPerSale));
+
+  box.innerHTML =
+    `<div><strong>Quy luật bình quân của bạn:</strong> Cứ mời <strong>${invitesPerSale} người</strong> → <strong>${phonesPerSale} người</strong> nghe máy → <strong>${qualsPerSale} cuộc</strong> tư vấn kỹ → <strong>chốt 1 khách mới</strong> (${fmtNum(overall * 100, 1)}%).</div>` +
+    `<div style="margin-top:4px;color:var(--emerald);font-weight:600;">💡 Mỗi lời mời (kể cả bị từ chối) đều giúp bạn tiến 1 bước tới đơn hàng — giá trị trung bình <strong>~${fmtVnd(valuePerInvite)} / lời mời</strong>!</div>`;
+}
+
 function showBox(id, ok, msg) {
   const el = document.getElementById(id);
   el.className = `status-box ${ok ? 'ok' : 'err'}`;
@@ -92,6 +114,7 @@ async function calculatePlan() {
     return;
   }
   renderBreakdown(data.plan);
+  updatePeaseSummary();
 }
 
 async function calculateMatrix() {
@@ -110,6 +133,11 @@ async function calculateMatrix() {
     [25, m.tier25],
   ];
   const activeTier = Number(document.getElementById('tierSelect')?.value || 50);
+  const activeTierKey = `tier${activeTier}`;
+  if (m[activeTierKey]?.retail_profit) {
+    lastRetailProfit = Number(m[activeTierKey].retail_profit);
+    updatePeaseSummary();
+  }
   document.getElementById('matrixBody').innerHTML = tiers
     .map(
       ([tier, t]) => `
