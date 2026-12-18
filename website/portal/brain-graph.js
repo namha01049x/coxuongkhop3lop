@@ -433,18 +433,6 @@ export function createBrainGraph(container, { onSelectDoc, onSelectPillar } = {}
           ctx.stroke();
         }
       }
-
-      // Nhãn cho Hub hoặc nút đang chọn/hover
-      if (node.isHub || isActive || isHovered) {
-        ctx.font = `${node.isHub ? '600 11.5px' : '500 11px'} "Be Vietnam Pro", sans-serif`;
-        ctx.textAlign = 'center';
-        const label = node.name.length > 28 ? `${node.name.slice(0, 26)}…` : node.name;
-        ctx.fillStyle = 'rgba(5, 8, 17, 0.72)';
-        const tw = ctx.measureText(label).width;
-        ctx.fillRect(proj.sx - tw / 2 - 5, proj.sy + r + 5, tw + 10, 17);
-        ctx.fillStyle = node.isHub ? '#e2e8f0' : '#f8ebc9';
-        ctx.fillText(label, proj.sx, proj.sy + r + 17);
-      }
     }
   }
 
