@@ -134,39 +134,41 @@
                 <input id="splitSystem" class="form-control" type="number" min="0" max="100" value="30">
               </div>
             </div>
-            <div class="table-scroll" style="margin-bottom:12px;border:1px solid var(--border);border-radius:10px;background:var(--deep);padding:8px 10px;">
-              <div style="font-size:12.5px;font-weight:700;color:var(--navy);margin-bottom:6px;">📌 Bảng tham khảo chia tỷ trọng theo giai đoạn (bấm Áp dụng để điền nhanh)</div>
-              <table style="font-size:12.5px;">
-                <thead>
-                  <tr>
-                    <th scope="col">Giai đoạn</th>
-                    <th scope="col">Lẻ / Sỉ / HT</th>
-                    <th scope="col">Phù hợp với</th>
-                    <th scope="col"></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td><strong>1. Khởi động (25–42%)</strong></td>
-                    <td>70% / 30% / 0%</td>
-                    <td>Thành viên mới, chưa có GSV tuyến dưới</td>
-                    <td><button type="button" class="btn btn-outline split-preset-btn" data-r="70" data-w="30" data-s="0" style="min-height:28px;padding:3px 9px;font-size:11.5px;">Áp dụng</button></td>
-                  </tr>
-                  <tr>
-                    <td><strong>2. Đang xây đội (GSV 50%)</strong></td>
-                    <td>40% / 30% / 30%</td>
-                    <td>Vừa bán lẻ/sỉ tạo tiền mặt, vừa xây nhánh</td>
-                    <td><button type="button" class="btn btn-outline split-preset-btn" data-r="40" data-w="30" data-s="30" style="min-height:28px;padding:3px 9px;font-size:11.5px;">Áp dụng</button></td>
-                  </tr>
-                  <tr>
-                    <td><strong>3. Top Leader Thế giới</strong></td>
-                    <td>15% / 15% / 70%</td>
-                    <td>Có nhiều nhánh GSV ổn định (GET / Mil / Pres)</td>
-                    <td><button type="button" class="btn btn-outline split-preset-btn" data-r="15" data-w="15" data-s="70" style="min-height:28px;padding:3px 9px;font-size:11.5px;">Áp dụng</button></td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+            <details style="margin-bottom:12px;background:var(--deep);border:1px solid var(--border);border-radius:10px;padding:10px 12px;">
+              <summary style="cursor:pointer;font-weight:600;font-size:13.5px;color:var(--navy);">📌 Bảng tham khảo chia tỷ trọng theo giai đoạn (nhấn để xem &amp; áp dụng)</summary>
+              <div class="table-scroll" style="margin-top:10px;">
+                <table style="font-size:12.5px;">
+                  <thead>
+                    <tr>
+                      <th scope="col">Giai đoạn</th>
+                      <th scope="col">Lẻ / Sỉ / HT</th>
+                      <th scope="col">Phù hợp với</th>
+                      <th scope="col"></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>1. Khởi động (25–42%)</strong></td>
+                      <td style="white-space:nowrap;">70% / 30% / 0%</td>
+                      <td>Thành viên mới, chưa có GSV tuyến dưới</td>
+                      <td><button type="button" class="btn btn-outline split-preset-btn" data-r="70" data-w="30" data-s="0" style="min-height:28px;padding:4px 10px;font-size:11.5px;white-space:nowrap;">Áp dụng</button></td>
+                    </tr>
+                    <tr>
+                      <td><strong>2. Đang xây đội (GSV 50%)</strong></td>
+                      <td style="white-space:nowrap;">40% / 30% / 30%</td>
+                      <td>Vừa bán lẻ/sỉ tạo tiền mặt, vừa xây nhánh</td>
+                      <td><button type="button" class="btn btn-outline split-preset-btn" data-r="40" data-w="30" data-s="30" style="min-height:28px;padding:4px 10px;font-size:11.5px;white-space:nowrap;">Áp dụng</button></td>
+                    </tr>
+                    <tr>
+                      <td><strong>3. Top Leader Thế giới</strong></td>
+                      <td style="white-space:nowrap;">15% / 15% / 70%</td>
+                      <td>Có nhiều nhánh GSV ổn định (GET / Mil / Pres)</td>
+                      <td><button type="button" class="btn btn-outline split-preset-btn" data-r="15" data-w="15" data-s="70" style="min-height:28px;padding:4px 10px;font-size:11.5px;white-space:nowrap;">Áp dụng</button></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </details>
           </div>
 
           <details class="pro-only" style="margin-bottom:14px;background:var(--deep);border:1px solid var(--border);border-radius:10px;padding:10px 12px;">
