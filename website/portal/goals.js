@@ -43,10 +43,11 @@ function renderBreakdown(plan) {
   const m = plan.monthly || {};
   const w = plan.weekly || {};
   const d = plan.daily || {};
+  const dCust = Number((m.newCustomersNeeded / 26).toFixed(1));
   const rows = [
     ['Cả Tháng (26 ngày)', m.totalBundles, m.totalPv, m.invites, m.phones, m.qualityCalls, m.newCustomersNeeded],
     ['Mỗi Tuần (4 tuần)', w.bundles, Number((m.totalPv / 4).toFixed(1)), w.invites, w.phones, w.qualityCalls, w.newCustomers],
-    ['Mỗi Ngày (1/26)', Number((m.totalBundles / 26).toFixed(1)), Number((m.totalPv / 26).toFixed(1)), d.invites, d.phones, d.qualityCalls, Number((m.newCustomersNeeded / 26).toFixed(1))],
+    ['Mỗi Ngày (1/26)', Number((m.totalBundles / 26).toFixed(1)), Number((m.totalPv / 26).toFixed(1)), d.invites, d.phones, d.qualityCalls, dCust],
   ];
   document.getElementById('planBreakdownBody').innerHTML = rows
     .map(
@@ -55,13 +56,21 @@ function renderBreakdown(plan) {
         <td><strong>${label}</strong></td>
         <td>${fmtNum(bundles, 1)} bộ</td>
         <td>${fmtNum(pv, 1)} PV</td>
-        <td>${inv}</td>
-        <td>${ph}</td>
-        <td>${qual}</td>
-        <td>${cust} khách mới</td>
+        <td>${inv} người</td>
+        <td>${ph} người</td>
+        <td>${qual} cuộc</td>
+        <td><strong>${cust} khách</strong></td>
       </tr>`
     )
     .join('');
+
+  // Đồng bộ mục tiêu ngày từ Mục 3 sang Mục 2 (Nhắc việc & Tick tiến độ)
+  const elInv = document.getElementById('targetDailyInvites');
+  const elPh = document.getElementById('targetDailyPhones');
+  const elQual = document.getElementById('targetDailyQuals');
+  if (elInv) elInv.textContent = `(/ ${d.invites || 0})`;
+  if (elPh) elPh.textContent = `(/ ${d.phones || 0})`;
+  if (elQual) elQual.textContent = `(/ ${d.qualityCalls || 0})`;
 
   const parts = [];
   if (m.retailBundles > 0) parts.push(`<strong>${m.retailBundles} bộ</strong> Bán lẻ`);
@@ -100,11 +109,12 @@ async function calculateMatrix() {
     [35, m.tier35],
     [25, m.tier25],
   ];
+  const activeTier = Number(document.getElementById('tierSelect')?.value || 50);
   document.getElementById('matrixBody').innerHTML = tiers
     .map(
       ([tier, t]) => `
-      <tr>
-        <td><strong>${tier}%</strong></td>
+      <tr style="${tier === activeTier ? 'background:var(--mint-light);' : ''}">
+        <td><strong>${tier}%${tier === activeTier ? ' (Cấp bạn)' : ''}</strong></td>
         <td>${fmtVnd(info.prices?.retail)}</td>
         <td>${fmtVnd(t?.cost)}</td>
         <td style="color:var(--emerald);font-weight:700;">${fmtVnd(t?.retail_profit)}</td>
@@ -115,13 +125,35 @@ async function calculateMatrix() {
     .join('');
 }
 
-async function loadMyGoalAndRollup() {
+async function loadMyGoalAndRollup({ restoreForm = false } = {}) {
   const { ok, data } = await apiJson('/api/goals/me');
   if (ok && data.goal) {
     document.getElementById('sumMonthBundles').textContent =
       `${data.actual?.bundles || 0} / ${data.goal.target_bundles} bộ`;
     document.getElementById('sumMonthPv').textContent =
       `${fmtNum(data.actual?.pv || 0, 1)} / ${fmtNum(data.goal.target_pv, 1)} PV`;
+
+    // Khôi phục số tick tiến độ hôm nay đã lưu
+    try {
+      const todayKey = new Date().toISOString().slice(0, 10);
+      const progress = JSON.parse(data.goal.daily_progress_json || '{}');
+      const todayData = progress[todayKey];
+      if (todayData) {
+        document.getElementById('tickInvites').value = Number(todayData.invites_done || 0);
+        document.getElementById('tickPhones').value = Number(todayData.phones_done || 0);
+        document.getElementById('tickQuals').value = Number(todayData.quality_calls_done || 0);
+      }
+      if (restoreForm) {
+        if (data.goal.target_income_hidden) {
+          document.getElementById('targetIncome').value = Number(data.goal.target_income_hidden);
+        }
+        const meta = JSON.parse(data.goal.funnel_preset_json || '{}');
+        if (meta.mode) document.getElementById('modeSelect').value = meta.mode;
+        if (meta.tier) document.getElementById('tierSelect').value = String(meta.tier);
+      }
+    } catch {
+      // Bỏ qua nếu JSON cũ không hợp lệ
+    }
   }
 
   const rollupRes = await apiJson('/api/goals/rollup');
@@ -227,6 +259,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   };
 
+  const syncComboToMatrix = () => {
+    const combo = document.getElementById('comboSelect').value;
+    const f1Check = document.querySelector('#addonChecks input[value="f1"]');
+    if (f1Check && (combo === 'duo' || combo === 'trio')) {
+      f1Check.checked = combo === 'trio';
+    }
+    calculateMatrix();
+  };
+
   const syncGoalUi = () => {
     const val = Number(document.getElementById('targetIncome').value || 0);
     const hint = document.getElementById('targetIncomeHint');
@@ -235,14 +276,32 @@ document.addEventListener('DOMContentLoaded', async () => {
     const splitBox = document.getElementById('splitBox');
     if (splitBox) splitBox.style.display = mode === 'combined_3_streams' ? 'block' : 'none';
   };
+
+  if ([25, 35, 42, 50].includes(Number(user.discount_tier))) {
+    document.getElementById('tierSelect').value = String(user.discount_tier);
+  }
+  await loadMyGoalAndRollup({ restoreForm: true });
+  syncGoalUi();
+
   document.getElementById('targetIncome').addEventListener('input', syncGoalUi);
   document.getElementById('modeSelect').addEventListener('change', () => {
     syncGoalUi();
     calculatePlan();
   });
-  syncGoalUi();
+  document.getElementById('tierSelect').addEventListener('change', () => {
+    calculatePlan();
+    calculateMatrix();
+  });
+  document.getElementById('comboSelect').addEventListener('change', () => {
+    syncComboToMatrix();
+    calculatePlan();
+  });
+  document.getElementById('recurringInput').addEventListener('change', calculatePlan);
+  ['splitRetail', 'splitWholesale', 'splitSystem', 'rateInvite', 'ratePhone', 'rateQual', 'rateConsult', 'rateClose'].forEach(
+    (id) => document.getElementById(id)?.addEventListener('change', calculatePlan)
+  );
 
-  await Promise.all([calculatePlan(), calculateMatrix(), loadMyGoalAndRollup(), loadOnboarding()]);
+  await Promise.all([calculatePlan(), syncComboToMatrix(), loadOnboarding()]);
   startCrossDeviceSync(async () => {
     await Promise.all([loadMyGoalAndRollup(), loadOnboarding()]);
   });

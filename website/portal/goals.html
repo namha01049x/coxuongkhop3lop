@@ -197,15 +197,15 @@
           <form id="tickForm">
             <div class="grid-3">
               <div class="form-group">
-                <label class="form-label" for="tickInvites">Đã mời hôm nay</label>
+                <label class="form-label" for="tickInvites">Đã mời hôm nay <span id="targetDailyInvites" style="color:var(--emerald);font-weight:700;"></span></label>
                 <input id="tickInvites" class="form-control" type="number" min="0" value="0">
               </div>
               <div class="form-group">
-                <label class="form-label" for="tickPhones">Nghe máy hôm nay</label>
+                <label class="form-label" for="tickPhones">Nghe máy hôm nay <span id="targetDailyPhones" style="color:var(--emerald);font-weight:700;"></span></label>
                 <input id="tickPhones" class="form-control" type="number" min="0" value="0">
               </div>
               <div class="form-group">
-                <label class="form-label" for="tickQuals">Cuộc gọi chất lượng</label>
+                <label class="form-label" for="tickQuals">Gọi tư vấn kỹ <span id="targetDailyQuals" style="color:var(--emerald);font-weight:700;"></span></label>
                 <input id="tickQuals" class="form-control" type="number" min="0" value="0">
               </div>
             </div>
@@ -235,9 +235,9 @@
               <th scope="col">Chu kỳ</th>
               <th scope="col">Tổng bộ mục tiêu</th>
               <th scope="col">Tổng PV</th>
-              <th scope="col">Số người cần mời</th>
-              <th scope="col">Nghe máy</th>
-              <th scope="col">Gọi tư vấn kỹ</th>
+              <th scope="col">Cần mời mới →</th>
+              <th scope="col">Nghe máy →</th>
+              <th scope="col">Gọi tư vấn kỹ →</th>
               <th scope="col">Khách lẻ mới cần chốt</th>
             </tr>
           </thead>
@@ -305,6 +305,6 @@
     </div>
   </div>
 
-  <script type="module" src="/portal/goals.js?v=20261218a"></script>
+  <script type="module" src="/portal/goals.js?v=20261218b"></script>
 </body>
 </html>
