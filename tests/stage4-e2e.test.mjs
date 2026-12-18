@@ -377,4 +377,19 @@ test("Stage 4 E2E: Weekly Insights (Sunday Cron), Leader Radar, BizWorks CSV Imp
   );
   assert.equal(handRes.status, 200);
   assert.ok(handRes.data.transferred_customers >= 1);
+
+  // Leader/Admin update member discount tier (25% -> 50%)
+  const tierRes = await api(
+    env,
+    "/api/admin/member-tier",
+    "POST",
+    { member_id: f1Id, discount_tier: 50 },
+    adminCookie,
+  );
+  assert.equal(tierRes.status, 200);
+  assert.equal(tierRes.data.discount_tier, 50);
+  const updatedMember = DB._raw
+    .prepare("SELECT discount_tier FROM members WHERE id = ?")
+    .get(f1Id);
+  assert.equal(updatedMember.discount_tier, 50);
 });

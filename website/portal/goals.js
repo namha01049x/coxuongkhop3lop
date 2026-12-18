@@ -60,6 +60,11 @@ function readGoalPayload() {
       phoneToQuality: Math.max(0.05, rQual),
       qualityToClose: Math.max(0.02, rConsult * rClose),
     },
+    wholesaleTeam: {
+      count25: Math.max(0, Number(document.getElementById('teamCount25')?.value || 0)),
+      count35: Math.max(0, Number(document.getElementById('teamCount35')?.value || 0)),
+      count42: Math.max(0, Number(document.getElementById('teamCount42')?.value || 0)),
+    },
   };
 }
 
@@ -444,6 +449,38 @@ document.addEventListener('DOMContentLoaded', async () => {
     const mode = document.getElementById('modeSelect').value;
     const splitBox = document.getElementById('splitBox');
     if (splitBox) splitBox.style.display = mode === 'combined_3_streams' ? 'block' : 'none';
+
+    const teamBox = document.getElementById('wholesaleTeamBox');
+    const hasWholesale = mode === 'retail_wholesale' || mode === 'combined_3_streams';
+    if (teamBox) teamBox.style.display = hasWholesale ? 'block' : 'none';
+
+    const tier = Number(document.getElementById('tierSelect').value || 50);
+    const el25 = document.getElementById('teamCount25');
+    const el35 = document.getElementById('teamCount35');
+    const el42 = document.getElementById('teamCount42');
+    if (el25) el25.disabled = tier < 35;
+    if (el35) el35.disabled = tier < 42;
+    if (el42) el42.disabled = tier < 50;
+
+    const teamHint = document.getElementById('wholesaleTeamHint');
+    if (teamHint) {
+      if (tier < 35) {
+        teamHint.textContent = 'Cấp 25% chưa có thu nhập Chênh sỉ (cần lên tối thiểu 35% để hưởng chênh sỉ).';
+      } else if (tier < 42) {
+        teamHint.textContent = 'Ở cấp 35%, bạn chỉ hưởng chênh sỉ từ tuyến dưới 25% (ô 35% và 42% tự khóa).';
+      } else if (tier < 50) {
+        teamHint.textContent = 'Ở cấp 42%, bạn hưởng chênh sỉ từ tuyến dưới 25% và 35% (ô 42% tự khóa).';
+      } else {
+        const c25 = Math.max(0, Number(el25?.value || 0));
+        const c35 = Math.max(0, Number(el35?.value || 0));
+        const c42 = Math.max(0, Number(el42?.value || 0));
+        const total = c25 + c35 + c42;
+        teamHint.textContent =
+          total > 0
+            ? `Đang tính bình quân trên ${total} người tuyến dưới (${c25} người 25% · ${c35} người 35% · ${c42} người 42%).`
+            : 'Để 0 / 0 / 0 = tạm tính theo tuyến dưới mới 25%.';
+      }
+    }
   };
 
   if ([25, 35, 42, 50].includes(Number(user.discount_tier))) {
@@ -461,9 +498,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     setPlanStale(true);
   });
   document.getElementById('tierSelect').addEventListener('change', () => {
+    syncGoalUi();
     calculateMatrix();
     setPlanStale(true);
   });
+  ['teamCount25', 'teamCount35', 'teamCount42'].forEach((id) =>
+    document.getElementById(id)?.addEventListener('input', () => {
+      syncGoalUi();
+      setPlanStale(true);
+    })
+  );
   document.getElementById('comboSelect').addEventListener('change', () => {
     syncComboToMatrix();
     setPlanStale(true);

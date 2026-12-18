@@ -157,6 +157,54 @@ export async function handleRevokeLeader(request, env) {
 }
 
 /**
+ * Leader / Super Admin: Cập nhật cấp chiết khấu (25% / 35% / 42% / 50%) cho thành viên tuyến dưới.
+ */
+export async function handleUpdateMemberTier(request, env) {
+  const { user, errorResponse } = await requireAuth(request, env);
+  if (errorResponse) return errorResponse;
+  if (!isLeaderOrAdmin(user)) {
+    return jsonResponse({ error: 'Chỉ Leader hoặc Super Admin mới có quyền cập nhật cấp chiết khấu.' }, 403);
+  }
+
+  const body = await request.json().catch(() => ({}));
+  const memberId = Number(body.member_id || 0);
+  const nextTier = Number(body.discount_tier || 0);
+  if (!memberId || ![25, 35, 42, 50].includes(nextTier)) {
+    return jsonResponse({ error: 'Thiếu member_id hoặc mức chiết khấu không hợp lệ (25/35/42/50).' }, 400);
+  }
+
+  const target = await env.DB.prepare(
+    'SELECT id, full_name, member_code, discount_tier, tree_path FROM members WHERE id = ?'
+  )
+    .bind(memberId)
+    .first();
+  if (!target) {
+    return jsonResponse({ error: 'Không tìm thấy thành viên.' }, 404);
+  }
+  if (user.role !== 'super_admin' && !isInSubtree(user.tree_path, target.tree_path)) {
+    return jsonResponse({ error: 'Bạn chỉ được cập nhật cấp bậc cho thành viên trong nhánh của mình.' }, 403);
+  }
+
+  await env.DB.prepare("UPDATE members SET discount_tier = ?, updated_at = datetime('now') WHERE id = ?")
+    .bind(nextTier, memberId)
+    .run();
+
+  if (target.member_code) {
+    await env.DB.prepare('UPDATE member_directory_seed SET discount_tier = ? WHERE member_code = ?')
+      .bind(nextTier, target.member_code)
+      .run();
+  }
+
+  await env.DB.prepare(
+    "INSERT INTO audit_logs (actor_member_id, action, target_type, target_id, meta_json) VALUES (?, 'update_discount_tier', 'member', ?, ?)"
+  )
+    .bind(user.id, String(memberId), JSON.stringify({ from: target.discount_tier, to: nextTier }))
+    .run();
+
+  return jsonResponse({ ok: true, member_id: memberId, discount_tier: nextTier });
+}
+
+/**
  * Bàn giao lịch chăm sóc & tệp khách khi thành viên nghỉ > 60 ngày hoặc bị khóa (S5).
  */
 export async function handleHandoverCare(request, env) {

@@ -79,7 +79,8 @@ export async function initPortalHeader() {
   const { user } = await res.json();
   const meta = document.getElementById('userMeta');
   if (meta) {
-    meta.textContent = `${user.full_name} • ${user.herbalife_id} • Cấp ${user.discount_tier}%`;
+    const codeText = user.member_code || user.herbalife_id || 'Chưa có mã';
+    meta.textContent = `${user.full_name} • ${codeText} • Cấp ${user.discount_tier}%`;
   }
   applyUiMode(user.ui_mode);
 

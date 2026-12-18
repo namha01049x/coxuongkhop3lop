@@ -332,18 +332,45 @@ async function loadSubtreeStats() {
     tbody.innerHTML = '<tr><td colspan="6">Chưa có thành viên tuyến dưới active trong nhánh.</td></tr>';
     return;
   }
+  const canEditTier = currentUser && (currentUser.role === 'leader' || currentUser.role === 'super_admin');
   tbody.innerHTML = data.downlines
-    .map(
-      (d) => `<tr>
+    .map((d) => {
+      const pv = Number(d.approved_pv || 0);
+      const suggestTier =
+        (d.discount_tier < 50 && pv >= 4000) || (d.discount_tier < 42 && pv >= 2500) || (d.discount_tier < 35 && pv >= 500);
+      const tierCell = canEditTier
+        ? `<select class="form-control downline-tier-sel" data-id="${d.id}" style="min-width:86px;padding:4px 6px;font-size:13px;display:inline-block;width:auto;">
+            ${[25, 35, 42, 50].map((t) => `<option value="${t}" ${Number(d.discount_tier) === t ? 'selected' : ''}>${t}%</option>`).join('')}
+           </select>${suggestTier ? ' <span style="font-size:11px;color:#059669;font-weight:700;">★ Đủ PV</span>' : ''}<span class="tier-save-msg" style="font-size:11px;color:#059669;margin-left:4px;"></span>`
+        : `${d.discount_tier}%`;
+      return `<tr>
       <td><strong>${escapeHtml(d.full_name)}</strong></td>
       <td>${escapeHtml(d.member_code)}</td>
-      <td>${d.discount_tier}%</td>
+      <td>${tierCell}</td>
       <td>${d.customer_count} khách</td>
       <td>${d.approved_bundles}</td>
       <td>${d.approved_pv} PV</td>
-    </tr>`
-    )
+    </tr>`;
+    })
     .join('');
+
+  if (canEditTier) {
+    tbody.querySelectorAll('.downline-tier-sel').forEach((sel) => {
+      sel.addEventListener('change', async () => {
+        const msgEl = sel.parentElement?.querySelector('.tier-save-msg');
+        if (msgEl) msgEl.textContent = '...';
+        const res = await fetch('/api/admin/member-tier', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ member_id: Number(sel.dataset.id), discount_tier: Number(sel.value) }),
+        });
+        if (msgEl) {
+          msgEl.textContent = res.ok ? '✓ Đã lưu' : '✕ Lỗi';
+          msgEl.style.color = res.ok ? '#059669' : '#dc2626';
+        }
+      });
+    });
+  }
 }
 
 function escapeHtml(str) {

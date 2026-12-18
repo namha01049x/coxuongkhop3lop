@@ -207,6 +207,42 @@ test("Stage 2 Unit: Pricing Matrix, 4 Income Modes (>50M) & Moxa Gift Thresholds
   assert.equal(computeMoxaGifts({ discountTier: 50, totalPv: 200 }), 1);
   assert.equal(computeMoxaGifts({ discountTier: 50, totalPv: 350 }), 2);
 
+  // Wholesale team weighted average (5x25% + 7x35% + 8x42% = 20 downlines) & tier rules
+  const duoMatrix = computeCrossTierMatrix([]).matrix;
+  const weightedPlan = computeGoalPlan({
+    targetIncome: 50000000,
+    tier: 50,
+    mode: "retail_wholesale",
+    comboType: "duo",
+    wholesaleTeam: { count25: 5, count35: 7, count42: 8 },
+  });
+  const expectedAvg = Math.round(
+    (5 * duoMatrix.tier50.via_25_net +
+      7 * duoMatrix.tier50.via_35_net +
+      8 * duoMatrix.tier50.via_42_net) /
+      20,
+  );
+  assert.equal(weightedPlan.wholesaleUnit, expectedAvg);
+
+  const tier25Plan = computeGoalPlan({
+    targetIncome: 50000000,
+    tier: 25,
+    mode: "retail_wholesale",
+    comboType: "duo",
+    wholesaleTeam: { count25: 5, count35: 7, count42: 8 },
+  });
+  assert.equal(tier25Plan.wholesaleUnit, 0);
+  assert.equal(tier25Plan.monthly.wholesaleBundles, 0);
+
+  const tier35Plan = computeGoalPlan({
+    targetIncome: 50000000,
+    tier: 35,
+    mode: "retail_wholesale",
+    comboType: "duo",
+    wholesaleTeam: { count25: 5, count35: 7, count42: 8 },
+  });
+  assert.equal(tier35Plan.wholesaleUnit, duoMatrix.tier35.via_25_net);
+
   for (const mode of [
     "retail_only",
     "retail_wholesale",

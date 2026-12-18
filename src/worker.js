@@ -80,6 +80,7 @@ import {
   handleImportBizworks,
   handleLeaderRadar,
   handleRevokeLeader,
+  handleUpdateMemberTier,
 } from './routes/admin.js';
 import { handleFileGet, handleFileUpload } from './routes/files.js';
 import { isValidCsrfOrigin, jsonResponse, withSecurityHeaders } from './lib/http.js';
@@ -194,6 +195,7 @@ export default {
     if (pathname === '/api/admin/radar' && request.method === 'GET') return handleLeaderRadar(request, env);
     if (pathname === '/api/admin/import-bizworks' && request.method === 'POST') return handleImportBizworks(request, env);
     if (pathname === '/api/admin/revoke-leader' && request.method === 'POST') return handleRevokeLeader(request, env);
+    if (pathname === '/api/admin/member-tier' && request.method === 'POST') return handleUpdateMemberTier(request, env);
     if (pathname === '/api/admin/handover-care' && request.method === 'POST') return handleHandoverCare(request, env);
 
     // Cloudflare R2 File Upload & Retrieval

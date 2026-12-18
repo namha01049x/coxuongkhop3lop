@@ -77,6 +77,28 @@ export function computeCrossTierMatrix(addonIds = []) {
   };
 }
 
+function computeBundleWholesale(matrix, tier, wholesaleTeam = {}) {
+  const t = Number(tier || 50);
+  if (t < 35) return 0;
+
+  const team = wholesaleTeam || {};
+  const c25 = Math.max(0, Number(team.count25) || 0);
+  const c35 = Math.max(0, Number(team.count35) || 0);
+  const c42 = Math.max(0, Number(team.count42) || 0);
+
+  if (t < 42) {
+    return matrix.tier35.via_25_net;
+  }
+  if (t < 50) {
+    const total = c25 + c35;
+    if (total <= 0) return matrix.tier42.via_25_net;
+    return Math.round((c25 * matrix.tier42.via_25_net + c35 * matrix.tier42.via_35_net) / total);
+  }
+  const total = c25 + c35 + c42;
+  if (total <= 0) return matrix.tier50.via_25_net;
+  return Math.round((c25 * matrix.tier50.via_25_net + c35 * matrix.tier50.via_35_net + c42 * matrix.tier50.via_42_net) / total);
+}
+
 /**
  * Máy tính ngược Mục tiêu Thu nhập (Tháng -> Tuần -> Ngày) theo 4 chế độ kinh doanh & Phễu 5 bước.
  */
@@ -89,9 +111,11 @@ export function computeGoalPlan({
   recurringCustomers = 0,
   funnelPreset = 'leader_10',
   customFunnel = null,
+  wholesaleTeam = null,
 }) {
   const addon = comboType === 'trio' ? ['f1'] : [];
   const duoInfo = computeCrossTierMatrix(addon);
+  const trioInfo = comboType === 'mixed' ? computeCrossTierMatrix(['f1']) : null;
   const pvPerBundle = comboType === 'mixed' ? Number(((31.6 + 55.55) / 2).toFixed(2)) : duoInfo.pv;
 
   // Lãi bán lẻ bình quân 1 bộ theo cấp bậc
@@ -102,10 +126,16 @@ export function computeGoalPlan({
     50: duoInfo.matrix.tier50.retail_profit,
   };
   const retailUnit = comboType === 'mixed'
-    ? Math.round((retailProfitMap[tier] + computeCrossTierMatrix(['f1']).matrix[`tier${tier}`].retail_profit) / 2)
+    ? Math.round((retailProfitMap[tier] + trioInfo.matrix[`tier${tier}`].retail_profit) / 2)
     : retailProfitMap[tier] || retailProfitMap[50];
 
-  const wholesaleUnit = tier >= 50 ? duoInfo.matrix.tier50.via_25_net : tier >= 42 ? duoInfo.matrix.tier42.via_25_net : 126901;
+  const wholesaleUnit = comboType === 'mixed'
+    ? Math.round(
+        (computeBundleWholesale(duoInfo.matrix, tier, wholesaleTeam) +
+          computeBundleWholesale(trioInfo.matrix, tier, wholesaleTeam)) /
+          2
+      )
+    : computeBundleWholesale(duoInfo.matrix, tier, wholesaleTeam);
   const roUnit = DUO_RO_5_AFTER_TAX + DUO_GET_PB_2_AFTER_TAX;
 
   // Xác định tỷ trọng 3 nguồn thu nhập
@@ -130,7 +160,7 @@ export function computeGoalPlan({
   }
 
   const retailBundles = wRetail > 0 ? Math.ceil((targetIncome * wRetail) / retailUnit) : 0;
-  const wholesaleBundles = wWholesale > 0 ? Math.ceil((targetIncome * wWholesale) / wholesaleUnit) : 0;
+  const wholesaleBundles = wWholesale > 0 && wholesaleUnit > 0 ? Math.ceil((targetIncome * wWholesale) / wholesaleUnit) : 0;
   const systemBundles = wSystem > 0 ? Math.ceil((targetIncome * wSystem) / roUnit) : 0;
   const totalBundles = retailBundles + wholesaleBundles + systemBundles;
   const totalPv = Number((totalBundles * pvPerBundle).toFixed(2));
@@ -150,6 +180,7 @@ export function computeGoalPlan({
     targetIncome,
     tier,
     mode,
+    wholesaleUnit,
     monthly: {
       retailBundles,
       wholesaleBundles,

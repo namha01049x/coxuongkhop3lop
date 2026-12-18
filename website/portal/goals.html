@@ -118,6 +118,25 @@
             <input id="recurringInput" class="form-control" type="number" min="0" value="5">
           </div>
 
+          <div id="wholesaleTeamBox" style="margin-bottom:14px;padding:12px;border-radius:10px;background:var(--deep);border:1px solid var(--border);">
+            <div class="form-label" style="margin-bottom:6px;">Số người tuyến dưới đang có (tính bình quân Chênh sỉ thực tế)</div>
+            <div class="grid-3" style="margin-bottom:6px;">
+              <div>
+                <label class="form-label" for="teamCount25" style="font-size:12.5px;">Tuyến dưới 25% (người)</label>
+                <input id="teamCount25" class="form-control" type="number" min="0" value="0">
+              </div>
+              <div>
+                <label class="form-label" for="teamCount35" style="font-size:12.5px;">Tuyến dưới 35% (người)</label>
+                <input id="teamCount35" class="form-control" type="number" min="0" value="0">
+              </div>
+              <div>
+                <label class="form-label" for="teamCount42" style="font-size:12.5px;">Tuyến dưới 42% (người)</label>
+                <input id="teamCount42" class="form-control" type="number" min="0" value="0">
+              </div>
+            </div>
+            <div id="wholesaleTeamHint" style="font-size:12px;color:var(--muted);line-height:1.45;">Để 0 / 0 / 0 = tạm tính theo tuyến dưới mới 25%.</div>
+          </div>
+
           <div id="splitBox" class="pro-only">
             <div class="form-label">Chia tỷ trọng 3 nguồn thu (tổng = 100%)</div>
             <div class="grid-3" style="margin-bottom:10px;">
