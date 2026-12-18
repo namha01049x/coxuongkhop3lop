@@ -19,12 +19,14 @@ function updatePeaseSummary() {
 
   const overall = Math.max(0.001, rI * rP * rQ * rC * rCl);
   const invitesPerSale = Math.ceil(1 / overall);
-  const phonesPerSale = Math.max(1, Math.round(invitesPerSale * rI * rP));
+  const interestedPerSale = Math.max(1, Math.round(invitesPerSale * rI));
+  const phonesPerSale = Math.max(1, Math.round(interestedPerSale * rP));
   const qualsPerSale = Math.max(1, Math.round(phonesPerSale * rQ));
+  const consultsPerSale = Math.max(1, Math.round(qualsPerSale * rC));
   const valuePerInvite = Math.round(lastRetailProfit / Math.max(1, invitesPerSale));
 
   box.innerHTML =
-    `<div><strong>Quy luật bình quân của bạn:</strong> Cứ mời <strong>${invitesPerSale} người</strong> → <strong>${phonesPerSale} người</strong> nghe máy → <strong>${qualsPerSale} cuộc</strong> tư vấn kỹ → <strong>chốt 1 khách mới</strong> (${fmtNum(overall * 100, 1)}%).</div>` +
+    `<div><strong>Quy luật bình quân của bạn:</strong> Cứ mời <strong>${invitesPerSale} người</strong> → <strong>${interestedPerSale} người</strong> quan tâm (xin SĐT) → <strong>${phonesPerSale} người</strong> nghe máy → <strong>${qualsPerSale} cuộc</strong> tư vấn kỹ → <strong>${consultsPerSale} cuộc</strong> hẹn 1-1 → <strong>chốt 1 khách mới</strong> (${fmtNum(overall * 100, 1)}%).</div>` +
     `<div style="margin-top:4px;color:var(--emerald);font-weight:600;">💡 Mỗi lời mời (kể cả bị từ chối) đều giúp bạn tiến 1 bước tới đơn hàng — giá trị trung bình <strong>~${fmtVnd(valuePerInvite)} / lời mời</strong>!</div>`;
 }
 
