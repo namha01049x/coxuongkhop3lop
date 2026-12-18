@@ -261,26 +261,52 @@
     </section>
 
     <!-- Kết quả chia nhỏ Tháng -> Tuần -> Ngày -->
-    <section class="card" id="planResultCard">
-      <h2 style="margin-top:0;color:var(--navy);font-size:1.15rem;">3. Bảng chia nhỏ việc cần làm: Tháng → Tuần → Ngày</h2>
-      <div id="moxaHint" style="margin-bottom:12px;padding:10px 12px;border-radius:10px;background:var(--mint-light);border:1px solid #c5dfd3;font-size:13.5px;line-height:1.55;color:var(--navy);"></div>
-      <div class="table-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Chu kỳ</th>
-              <th scope="col">Tổng bộ mục tiêu</th>
-              <th scope="col">Tổng PV</th>
-              <th scope="col">Cần mời mới →</th>
-              <th scope="col">Nghe máy →</th>
-              <th scope="col">Gọi tư vấn kỹ →</th>
-              <th scope="col">Khách lẻ mới cần chốt</th>
-            </tr>
-          </thead>
-          <tbody id="planBreakdownBody">
-            <tr><td colspan="7" style="color:var(--muted);">Nhấn "Tính kế hoạch ngay" để xem bảng chi tiết.</td></tr>
-          </tbody>
-        </table>
+    <section class="card" id="planResultCard" style="transition:box-shadow 0.35s ease,border-color 0.35s ease;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+        <h2 style="margin:0;color:var(--navy);font-size:1.15rem;">3. Bảng chia nhỏ việc cần làm: Tháng → Tuần → Ngày</h2>
+        <span id="planStaleBadge" style="display:none;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;">Thông số mới chưa tính</span>
+      </div>
+
+      <div id="planStaleBanner" style="display:none;margin-bottom:12px;padding:10px 14px;border-radius:10px;background:#fffbeb;border:1px solid #fcd34d;color:#92400e;font-size:13.5px;line-height:1.5;">
+        ⏳ <strong>Bạn vừa thay đổi thông số.</strong> Số liệu bên dưới đang là bản cũ — hãy nhấn <strong>"Tính kế hoạch ngay"</strong> ở trên để hệ thống phân tích và lập lộ trình mới.
+      </div>
+
+      <div id="planProgressBox" style="display:none;margin-bottom:14px;padding:16px;border-radius:12px;background:#f8fafc;border:1px solid #cbd5e1;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+          <strong style="color:var(--navy);font-size:14.5px;">⚙️ Đang phân tích &amp; tính ngược lộ trình cho bạn...</strong>
+          <span id="planCountdownText" style="font-size:13px;font-weight:700;color:var(--emerald);">Còn 8 giây (0%)</span>
+        </div>
+        <div style="height:10px;border-radius:999px;background:#e2e8f0;overflow:hidden;margin-bottom:12px;">
+          <div id="planProgressBar" style="height:100%;width:0%;background:linear-gradient(90deg,var(--navy),var(--emerald));transition:width 0.12s linear;"></div>
+        </div>
+        <div id="planStepsList" style="display:grid;gap:6px;font-size:13px;color:var(--muted);">
+          <div data-step="0">⏳ Bước 1/4: Đọc mục tiêu thu nhập, cấp chiết khấu &amp; trừ khách tái tiêu dùng...</div>
+          <div data-step="1">⏳ Bước 2/4: Chia tỷ trọng nguồn thu &amp; quy đổi số bộ / điểm PV...</div>
+          <div data-step="2">⏳ Bước 3/4: Áp dụng Quy luật Bình quân 5 bước tính ngược số người cần mời...</div>
+          <div data-step="3">⏳ Bước 4/4: Chia nhỏ KPI hành động theo Tháng (26 ngày) → Tuần → Ngày...</div>
+        </div>
+      </div>
+
+      <div id="planContentWrap" style="transition:opacity 0.25s ease;">
+        <div id="moxaHint" style="margin-bottom:12px;padding:10px 12px;border-radius:10px;background:var(--mint-light);border:1px solid #c5dfd3;font-size:13.5px;line-height:1.55;color:var(--navy);"></div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Chu kỳ</th>
+                <th scope="col">Tổng bộ mục tiêu</th>
+                <th scope="col">Tổng PV</th>
+                <th scope="col">Cần mời mới →</th>
+                <th scope="col">Nghe máy →</th>
+                <th scope="col">Gọi tư vấn kỹ →</th>
+                <th scope="col">Khách lẻ mới cần chốt</th>
+              </tr>
+            </thead>
+            <tbody id="planBreakdownBody">
+              <tr><td colspan="7" style="color:var(--muted);">Nhấn "Tính kế hoạch ngay" để xem bảng chi tiết.</td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </section>
 

@@ -106,7 +106,82 @@ function renderBreakdown(plan) {
     `<div style="margin-top:4px;color:var(--emerald);font-weight:600;">👉 Riêng phần Bán lẻ chỉ cần chốt thêm <strong>${m.newCustomersNeeded} khách mới</strong> (đã trừ khách tái tiêu dùng sẵn có).</div>`;
 }
 
-async function calculatePlan({ feedback = false } = {}) {
+let isCalculatingPlan = false;
+
+function setPlanStale(stale) {
+  const banner = document.getElementById('planStaleBanner');
+  const badge = document.getElementById('planStaleBadge');
+  const wrap = document.getElementById('planContentWrap');
+  const btn = document.getElementById('calcBtn');
+  if (banner) banner.style.display = stale ? 'block' : 'none';
+  if (badge) badge.style.display = stale ? 'inline-block' : 'none';
+  if (wrap) wrap.style.opacity = stale ? '0.52' : '1';
+  if (btn && !isCalculatingPlan) {
+    btn.textContent = stale ? '⚡ Tính kế hoạch ngay (có thay đổi)' : 'Tính kế hoạch ngay';
+  }
+}
+
+function updatePlanStepRows(activeIdx, doneAll = false) {
+  const rows = document.querySelectorAll('#planStepsList [data-step]');
+  const baseLabels = [
+    'Bước 1/4: Đọc mục tiêu thu nhập, cấp chiết khấu & trừ khách tái tiêu dùng...',
+    'Bước 2/4: Chia tỷ trọng nguồn thu & quy đổi số bộ / điểm PV...',
+    'Bước 3/4: Áp dụng Quy luật Bình quân 5 bước tính ngược số người cần mời...',
+    'Bước 4/4: Chia nhỏ KPI hành động theo Tháng (26 ngày) → Tuần → Ngày...',
+  ];
+  rows.forEach((el) => {
+    const idx = Number(el.dataset.step);
+    if (doneAll || idx < activeIdx) {
+      el.textContent = `✅ ${baseLabels[idx]}`;
+      el.style.color = 'var(--emerald)';
+      el.style.fontWeight = '600';
+    } else if (idx === activeIdx) {
+      el.textContent = `🔄 ${baseLabels[idx]}`;
+      el.style.color = 'var(--navy)';
+      el.style.fontWeight = '700';
+    } else {
+      el.textContent = `⏳ ${baseLabels[idx]}`;
+      el.style.color = 'var(--muted)';
+      el.style.fontWeight = '400';
+    }
+  });
+}
+
+function runPlanCountdown(durationMs = 8000) {
+  return new Promise((resolve) => {
+    const progressBox = document.getElementById('planProgressBox');
+    const bar = document.getElementById('planProgressBar');
+    const countdownEl = document.getElementById('planCountdownText');
+    const btn = document.getElementById('calcBtn');
+    const wrap = document.getElementById('planContentWrap');
+
+    if (progressBox) progressBox.style.display = 'block';
+    if (wrap) wrap.style.opacity = '0.38';
+    updatePlanStepRows(0, false);
+
+    const startedAt = Date.now();
+    const timer = setInterval(() => {
+      const elapsed = Date.now() - startedAt;
+      const ratio = Math.min(1, elapsed / durationMs);
+      const pct = Math.round(ratio * 100);
+      const remainSec = Math.max(0, Math.ceil((durationMs - elapsed) / 1000));
+      const stepIdx = Math.min(3, Math.floor(ratio * 4));
+
+      if (bar) bar.style.width = `${pct}%`;
+      if (countdownEl) countdownEl.textContent = remainSec > 0 ? `Còn ${remainSec} giây (${pct}%)` : 'Hoàn tất (100%)';
+      if (btn) btn.textContent = remainSec > 0 ? `Đang tính kế hoạch... (${remainSec}s)` : 'Đang hoàn tất...';
+      updatePlanStepRows(stepIdx, ratio >= 1);
+
+      if (ratio >= 1) {
+        clearInterval(timer);
+        resolve();
+      }
+    }, 100);
+  });
+}
+
+async function calculatePlan({ feedback = false, animate8s = false } = {}) {
+  if (isCalculatingPlan) return;
   const payload = readGoalPayload();
   if (payload.mode === 'combined_3_streams') {
     const sum = payload.split.retail + payload.split.wholesale + payload.split.system;
@@ -115,19 +190,69 @@ async function calculatePlan({ feedback = false } = {}) {
       return;
     }
   }
-  const { ok, data } = await apiJson('/api/goals/calculate', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
-  if (!ok || !data.plan) {
-    showBox('goalMsg', false, data.error || 'Không thể tính kế hoạch.');
+
+  const btn = document.getElementById('calcBtn');
+  const progressBox = document.getElementById('planProgressBox');
+  const resultCard = document.getElementById('planResultCard');
+
+  if (!animate8s) {
+    const { ok, data } = await apiJson('/api/goals/calculate', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    if (!ok || !data.plan) {
+      showBox('goalMsg', false, data.error || 'Không thể tính kế hoạch.');
+      return;
+    }
+    renderBreakdown(data.plan);
+    updatePeaseSummary();
+    setPlanStale(false);
+    if (feedback) {
+      showBox('goalMsg', true, 'Đã tính và cập nhật Bảng chia nhỏ việc cần làm bên dưới!');
+      resultCard?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
     return;
   }
-  renderBreakdown(data.plan);
-  updatePeaseSummary();
-  if (feedback) {
-    showBox('goalMsg', true, 'Đã tính và cập nhật Bảng chia nhỏ việc cần làm bên dưới!');
-    document.getElementById('planResultCard')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+  isCalculatingPlan = true;
+  if (btn) btn.disabled = true;
+  showBox('goalMsg', true, 'Đang phân tích thông số trong 8 giây — vui lòng xem tiến trình ở Bảng 3 bên dưới...');
+  resultCard?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+  try {
+    const [apiRes] = await Promise.all([
+      apiJson('/api/goals/calculate', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+      runPlanCountdown(8000),
+    ]);
+
+    const { ok, data } = apiRes;
+    if (!ok || !data.plan) {
+      if (progressBox) progressBox.style.display = 'none';
+      showBox('goalMsg', false, data.error || 'Không thể tính kế hoạch.');
+      return;
+    }
+
+    if (progressBox) progressBox.style.display = 'none';
+    renderBreakdown(data.plan);
+    updatePeaseSummary();
+    setPlanStale(false);
+    showBox('goalMsg', true, '✅ Đã hoàn tất tính kế hoạch mới và cập nhật Bảng chia nhỏ việc cần làm!');
+
+    if (resultCard) {
+      resultCard.style.boxShadow = '0 0 0 3px rgba(16, 185, 129, 0.35)';
+      setTimeout(() => {
+        resultCard.style.boxShadow = '';
+      }, 1600);
+    }
+  } finally {
+    isCalculatingPlan = false;
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Tính kế hoạch ngay';
+    }
   }
 }
 
@@ -236,12 +361,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('rateConsult').value = r.quality_to_consult;
     document.getElementById('rateClose').value = r.consult_to_close;
     updatePeaseSummary();
-    calculatePlan();
+    setPlanStale(true);
   });
 
   document.getElementById('goalForm').addEventListener('submit', (e) => {
     e.preventDefault();
-    calculatePlan({ feedback: true });
+    calculatePlan({ feedback: true, animate8s: true });
   });
 
   document.getElementById('commitBtn').addEventListener('click', async () => {
@@ -327,29 +452,38 @@ document.addEventListener('DOMContentLoaded', async () => {
   await loadMyGoalAndRollup({ restoreForm: true });
   syncGoalUi();
 
-  document.getElementById('targetIncome').addEventListener('input', syncGoalUi);
+  document.getElementById('targetIncome').addEventListener('input', () => {
+    syncGoalUi();
+    setPlanStale(true);
+  });
   document.getElementById('modeSelect').addEventListener('change', () => {
     syncGoalUi();
-    calculatePlan();
+    setPlanStale(true);
   });
   document.getElementById('tierSelect').addEventListener('change', () => {
-    calculatePlan();
     calculateMatrix();
+    setPlanStale(true);
   });
   document.getElementById('comboSelect').addEventListener('change', () => {
     syncComboToMatrix();
-    calculatePlan();
+    setPlanStale(true);
   });
-  document.getElementById('recurringInput').addEventListener('change', calculatePlan);
-  ['splitRetail', 'splitWholesale', 'splitSystem', 'rateInvite', 'ratePhone', 'rateQual', 'rateConsult', 'rateClose'].forEach(
-    (id) => document.getElementById(id)?.addEventListener('change', calculatePlan)
+  document.getElementById('recurringInput').addEventListener('change', () => setPlanStale(true));
+  ['splitRetail', 'splitWholesale', 'splitSystem'].forEach((id) =>
+    document.getElementById(id)?.addEventListener('change', () => setPlanStale(true))
+  );
+  ['rateInvite', 'ratePhone', 'rateQual', 'rateConsult', 'rateClose'].forEach((id) =>
+    document.getElementById(id)?.addEventListener('change', () => {
+      updatePeaseSummary();
+      setPlanStale(true);
+    })
   );
   document.querySelectorAll('.split-preset-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       document.getElementById('splitRetail').value = btn.dataset.r;
       document.getElementById('splitWholesale').value = btn.dataset.w;
       document.getElementById('splitSystem').value = btn.dataset.s;
-      calculatePlan();
+      setPlanStale(true);
     });
   });
 
