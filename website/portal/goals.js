@@ -106,10 +106,18 @@ function renderBreakdown(plan) {
     `<div style="margin-top:4px;color:var(--emerald);font-weight:600;">👉 Riêng phần Bán lẻ chỉ cần chốt thêm <strong>${m.newCustomersNeeded} khách mới</strong> (đã trừ khách tái tiêu dùng sẵn có).</div>`;
 }
 
-async function calculatePlan() {
+async function calculatePlan({ feedback = false } = {}) {
+  const payload = readGoalPayload();
+  if (payload.mode === 'combined_3_streams') {
+    const sum = payload.split.retail + payload.split.wholesale + payload.split.system;
+    if (sum !== 100) {
+      showBox('goalMsg', false, `Tổng 3 tỷ trọng hiện là ${sum}% (cần đúng 100% để áp dụng).`);
+      return;
+    }
+  }
   const { ok, data } = await apiJson('/api/goals/calculate', {
     method: 'POST',
-    body: JSON.stringify(readGoalPayload()),
+    body: JSON.stringify(payload),
   });
   if (!ok || !data.plan) {
     showBox('goalMsg', false, data.error || 'Không thể tính kế hoạch.');
@@ -117,6 +125,10 @@ async function calculatePlan() {
   }
   renderBreakdown(data.plan);
   updatePeaseSummary();
+  if (feedback) {
+    showBox('goalMsg', true, 'Đã tính và cập nhật Bảng chia nhỏ việc cần làm bên dưới!');
+    document.getElementById('planResultCard')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
 }
 
 async function calculateMatrix() {
@@ -229,7 +241,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   document.getElementById('goalForm').addEventListener('submit', (e) => {
     e.preventDefault();
-    calculatePlan();
+    calculatePlan({ feedback: true });
   });
 
   document.getElementById('commitBtn').addEventListener('click', async () => {
