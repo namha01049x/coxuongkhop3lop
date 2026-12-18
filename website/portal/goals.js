@@ -332,6 +332,14 @@ document.addEventListener('DOMContentLoaded', async () => {
   ['splitRetail', 'splitWholesale', 'splitSystem', 'rateInvite', 'ratePhone', 'rateQual', 'rateConsult', 'rateClose'].forEach(
     (id) => document.getElementById(id)?.addEventListener('change', calculatePlan)
   );
+  document.querySelectorAll('.split-preset-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.getElementById('splitRetail').value = btn.dataset.r;
+      document.getElementById('splitWholesale').value = btn.dataset.w;
+      document.getElementById('splitSystem').value = btn.dataset.s;
+      calculatePlan();
+    });
+  });
 
   await Promise.all([calculatePlan(), syncComboToMatrix(), loadOnboarding()]);
   startCrossDeviceSync(async () => {
