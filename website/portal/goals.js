@@ -43,18 +43,21 @@ function readGoalPayload() {
   const rConsult = Number(document.getElementById('rateConsult').value || 60) / 100;
   const rClose = Number(document.getElementById('rateClose').value || 25) / 100;
 
+  const split = {
+    retail: Number(document.getElementById('splitRetail').value || 0),
+    wholesale: Number(document.getElementById('splitWholesale').value || 0),
+    system: Number(document.getElementById('splitSystem').value || 0),
+  };
+  const mode = split.retail === 100 && split.wholesale === 0 && split.system === 0 ? 'retail_only' : 'combined_3_streams';
+
   return {
     targetIncome: Number(document.getElementById('targetIncome').value || 0),
     tier: Number(document.getElementById('tierSelect').value || 50),
-    mode: document.getElementById('modeSelect').value,
+    mode,
     comboType: document.getElementById('comboSelect').value,
     recurringCustomers: Number(document.getElementById('recurringInput').value || 0),
     funnelPreset: document.getElementById('funnelPreset').value,
-    split: {
-      retail: Number(document.getElementById('splitRetail').value || 40),
-      wholesale: Number(document.getElementById('splitWholesale').value || 30),
-      system: Number(document.getElementById('splitSystem').value || 30),
-    },
+    split,
     customFunnel: {
       inviteToPhone: Math.max(0.05, rInvite * rPhone),
       phoneToQuality: Math.max(0.05, rQual),
@@ -320,7 +323,6 @@ async function loadMyGoalAndRollup({ restoreForm = false } = {}) {
           document.getElementById('targetIncome').value = Number(data.goal.target_income_hidden);
         }
         const meta = JSON.parse(data.goal.funnel_preset_json || '{}');
-        if (meta.mode) document.getElementById('modeSelect').value = meta.mode;
         if (meta.tier) document.getElementById('tierSelect').value = String(meta.tier);
       }
     } catch {
@@ -446,13 +448,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     const val = Number(document.getElementById('targetIncome').value || 0);
     const hint = document.getElementById('targetIncomeHint');
     if (hint) hint.textContent = `= ${fmtVnd(val)}/tháng`;
-    const mode = document.getElementById('modeSelect').value;
-    const splitBox = document.getElementById('splitBox');
-    if (splitBox) splitBox.style.display = mode === 'combined_3_streams' ? 'block' : 'none';
 
+    const splitWholesale = Number(document.getElementById('splitWholesale')?.value || 0);
     const teamBox = document.getElementById('wholesaleTeamBox');
-    const hasWholesale = mode === 'retail_wholesale' || mode === 'combined_3_streams';
-    if (teamBox) teamBox.style.display = hasWholesale ? 'block' : 'none';
+    if (teamBox) teamBox.style.display = splitWholesale > 0 ? 'block' : 'none';
 
     const tier = Number(document.getElementById('tierSelect').value || 50);
     const el25 = document.getElementById('teamCount25');
@@ -493,10 +492,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     syncGoalUi();
     setPlanStale(true);
   });
-  document.getElementById('modeSelect').addEventListener('change', () => {
-    syncGoalUi();
-    setPlanStale(true);
-  });
   document.getElementById('tierSelect').addEventListener('change', () => {
     syncGoalUi();
     calculateMatrix();
@@ -514,7 +509,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
   document.getElementById('recurringInput').addEventListener('change', () => setPlanStale(true));
   ['splitRetail', 'splitWholesale', 'splitSystem'].forEach((id) =>
-    document.getElementById(id)?.addEventListener('change', () => setPlanStale(true))
+    document.getElementById(id)?.addEventListener('input', () => {
+      syncGoalUi();
+      setPlanStale(true);
+    })
   );
   ['rateInvite', 'ratePhone', 'rateQual', 'rateConsult', 'rateClose'].forEach((id) =>
     document.getElementById(id)?.addEventListener('change', () => {
@@ -527,6 +525,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       document.getElementById('splitRetail').value = btn.dataset.r;
       document.getElementById('splitWholesale').value = btn.dataset.w;
       document.getElementById('splitSystem').value = btn.dataset.s;
+      syncGoalUi();
       setPlanStale(true);
     });
   });

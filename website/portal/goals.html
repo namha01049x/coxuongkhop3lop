@@ -95,15 +95,6 @@
 
           <div class="grid-2">
             <div class="form-group">
-              <label class="form-label" for="modeSelect">Mô hình nguồn thu</label>
-              <select id="modeSelect" class="form-control">
-                <option value="retail_only">1. Chỉ bán lẻ (tự bán trực tiếp)</option>
-                <option value="retail_wholesale">2. Bán lẻ + Chênh lệch sỉ</option>
-                <option value="system_50_ro">3. Thu nhập hệ thống (RO 5% + PB 2%)</option>
-                <option value="combined_3_streams" selected>4. Kết hợp 3 nguồn (Lẻ + Sỉ + Hệ thống)</option>
-              </select>
-            </div>
-            <div class="form-group">
               <label class="form-label" for="comboSelect">Combo chủ lực</label>
               <select id="comboSelect" class="form-control">
                 <option value="duo">Bộ đôi (Xtra-Cal + Joint Support • 31.60 PV)</option>
@@ -111,33 +102,13 @@
                 <option value="mixed">Hỗn hợp (TB 42 PV/bộ)</option>
               </select>
             </div>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="recurringInput">Khách tái tiêu dùng sẵn có mỗi tháng (bộ/tháng)</label>
-            <input id="recurringInput" class="form-control" type="number" min="0" value="5">
-          </div>
-
-          <div id="wholesaleTeamBox" style="margin-bottom:14px;padding:12px;border-radius:10px;background:var(--deep);border:1px solid var(--border);">
-            <div class="form-label" style="margin-bottom:6px;">Số người tuyến dưới đang có (tính bình quân Chênh sỉ thực tế)</div>
-            <div class="grid-3" style="margin-bottom:6px;">
-              <div>
-                <label class="form-label" for="teamCount25" style="font-size:12.5px;">Tuyến dưới 25% (người)</label>
-                <input id="teamCount25" class="form-control" type="number" min="0" value="0">
-              </div>
-              <div>
-                <label class="form-label" for="teamCount35" style="font-size:12.5px;">Tuyến dưới 35% (người)</label>
-                <input id="teamCount35" class="form-control" type="number" min="0" value="0">
-              </div>
-              <div>
-                <label class="form-label" for="teamCount42" style="font-size:12.5px;">Tuyến dưới 42% (người)</label>
-                <input id="teamCount42" class="form-control" type="number" min="0" value="0">
-              </div>
+            <div class="form-group">
+              <label class="form-label" for="recurringInput">Khách tái tiêu dùng sẵn có (bộ/tháng)</label>
+              <input id="recurringInput" class="form-control" type="number" min="0" value="5">
             </div>
-            <div id="wholesaleTeamHint" style="font-size:12px;color:var(--muted);line-height:1.45;">Để 0 / 0 / 0 = tạm tính theo tuyến dưới mới 25%.</div>
           </div>
 
-          <div id="splitBox" class="pro-only">
+          <div id="splitBox">
             <div class="form-label">Chia tỷ trọng 3 nguồn thu (tổng = 100%)</div>
             <div class="grid-3" style="margin-bottom:10px;">
               <div>
@@ -167,6 +138,12 @@
                   </thead>
                   <tbody>
                     <tr>
+                      <td><strong>0. Chỉ bán lẻ</strong></td>
+                      <td style="white-space:nowrap;">100% / 0% / 0%</td>
+                      <td>Tập trung bán trực tiếp cho khách hàng lẻ</td>
+                      <td><button type="button" class="btn btn-outline split-preset-btn" data-r="100" data-w="0" data-s="0" style="min-height:28px;padding:4px 10px;font-size:11.5px;white-space:nowrap;">Áp dụng</button></td>
+                    </tr>
+                    <tr>
                       <td><strong>1. Khởi động (25–42%)</strong></td>
                       <td style="white-space:nowrap;">70% / 30% / 0%</td>
                       <td>Thành viên mới, chưa có GSV tuyến dưới</td>
@@ -188,6 +165,25 @@
                 </table>
               </div>
             </details>
+          </div>
+
+          <div id="wholesaleTeamBox" style="margin-bottom:14px;padding:12px;border-radius:10px;background:var(--deep);border:1px solid var(--border);">
+            <div class="form-label" style="margin-bottom:6px;">Số người tuyến dưới đang có (tính bình quân Chênh sỉ thực tế)</div>
+            <div class="grid-3" style="margin-bottom:6px;">
+              <div>
+                <label class="form-label" for="teamCount25" style="font-size:12.5px;">Tuyến dưới 25% (người)</label>
+                <input id="teamCount25" class="form-control" type="number" min="0" value="0">
+              </div>
+              <div>
+                <label class="form-label" for="teamCount35" style="font-size:12.5px;">Tuyến dưới 35% (người)</label>
+                <input id="teamCount35" class="form-control" type="number" min="0" value="0">
+              </div>
+              <div>
+                <label class="form-label" for="teamCount42" style="font-size:12.5px;">Tuyến dưới 42% (người)</label>
+                <input id="teamCount42" class="form-control" type="number" min="0" value="0">
+              </div>
+            </div>
+            <div id="wholesaleTeamHint" style="font-size:12px;color:var(--muted);line-height:1.45;">Để 0 / 0 / 0 = tạm tính theo tuyến dưới mới 25%.</div>
           </div>
 
           <details class="pro-only" style="margin-bottom:14px;background:var(--deep);border:1px solid var(--border);border-radius:10px;padding:10px 12px;">
