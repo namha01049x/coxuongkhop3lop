@@ -1,4 +1,4 @@
-import { createBrainGraph } from './brain-graph.js?v=20261218f';
+import { createBrainGraph } from './brain-graph.js?v=20261218g';
 import { apiJson, escHtml, initPortalHeader, startCrossDeviceSync } from './portal-shared.js';
 
 const PILLAR_LABELS = {

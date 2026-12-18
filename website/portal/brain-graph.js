@@ -500,9 +500,10 @@ export function createBrainGraph(container, { onSelectDoc, onSelectPillar } = {}
     if (activePointers.size === 2) {
       const pts = [...activePointers.values()];
       const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-      if (lastPinchDist && dist > 0) {
-        const ratio = dist / lastPinchDist;
-        targetZoom = Math.max(0.45, Math.min(2.6, targetZoom * ratio));
+      if (lastPinchDist && lastPinchDist > 10 && dist > 10) {
+        const rawRatio = dist / lastPinchDist;
+        const dampedRatio = Math.max(0.92, Math.min(1.08, 1 + (rawRatio - 1) * 0.65));
+        targetZoom = Math.max(0.45, Math.min(2.6, targetZoom * dampedRatio));
       }
       lastPinchDist = dist;
       tooltip.style.display = 'none';
@@ -571,7 +572,12 @@ export function createBrainGraph(container, { onSelectDoc, onSelectPillar } = {}
     'wheel',
     (e) => {
       e.preventDefault();
-      const factor = e.deltaY < 0 ? 1.1 : 0.91;
+      let dy = e.deltaY;
+      if (e.deltaMode === 1) dy *= 16;
+      else if (e.deltaMode === 2) dy *= 400;
+      const clamped = Math.max(-45, Math.min(45, dy));
+      const sensitivity = e.ctrlKey ? 0.004 : 0.0018;
+      const factor = Math.exp(-clamped * sensitivity);
       targetZoom = Math.max(0.45, Math.min(2.6, targetZoom * factor));
     },
     { passive: false }
@@ -595,10 +601,10 @@ export function createBrainGraph(container, { onSelectDoc, onSelectPillar } = {}
       autoRotate = Boolean(val);
     },
     zoomIn() {
-      targetZoom = Math.min(2.6, targetZoom * 1.2);
+      targetZoom = Math.min(2.6, targetZoom * 1.14);
     },
     zoomOut() {
-      targetZoom = Math.max(0.45, targetZoom * 0.82);
+      targetZoom = Math.max(0.45, targetZoom * 0.88);
     },
     resetView() {
       targetRotX = 0.22;
