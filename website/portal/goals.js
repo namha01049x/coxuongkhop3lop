@@ -1,9 +1,9 @@
 import { apiJson, escHtml, fmtNum, fmtVnd, initPortalHeader, startCrossDeviceSync } from './portal-shared.js';
 
 const PRESET_RATES = {
-  leader_10: { invite_to_interest: 60, interest_to_phone: 60, phone_to_quality: 50, quality_to_consult: 70, consult_to_close: 35 },
-  mid_15: { invite_to_interest: 50, interest_to_phone: 50, phone_to_quality: 40, quality_to_consult: 60, consult_to_close: 25 },
-  newbie_20: { invite_to_interest: 40, interest_to_phone: 40, phone_to_quality: 35, quality_to_consult: 50, consult_to_close: 20 },
+  leader_10: { invite_to_interest: 60, interest_to_phone: 65, phone_to_quality: 50, quality_to_consult: 65, consult_to_close: 33 },
+  mid_15: { invite_to_interest: 45, interest_to_phone: 60, phone_to_quality: 45, quality_to_consult: 60, consult_to_close: 25 },
+  newbie_20: { invite_to_interest: 30, interest_to_phone: 50, phone_to_quality: 40, quality_to_consult: 60, consult_to_close: 25 },
 };
 
 let lastRetailProfit = 1179140;
@@ -223,6 +223,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('rateQual').value = r.phone_to_quality;
     document.getElementById('rateConsult').value = r.quality_to_consult;
     document.getElementById('rateClose').value = r.consult_to_close;
+    updatePeaseSummary();
+    calculatePlan();
   });
 
   document.getElementById('goalForm').addEventListener('submit', (e) => {
