@@ -343,21 +343,26 @@
         <label class="pill"><input type="checkbox" value="ppp"> Đạm PPP (17.95 PV)</label>
       </div>
       <button id="matrixBtn" class="btn btn-navy" type="button" style="margin-bottom:12px;">Tính Ma Trận 1-Click</button>
+      <div id="matrixSummaryBar" style="margin-bottom:10px;padding:10px 12px;border-radius:10px;background:var(--deep);border:1px solid var(--border);font-size:13.5px;color:var(--navy);line-height:1.5;"></div>
       <div class="table-scroll">
         <table>
           <thead>
             <tr>
-              <th scope="col">Cấp bậc</th>
-              <th scope="col">Giá lẻ tham khảo</th>
-              <th scope="col">Giá sỉ sau CK</th>
-              <th scope="col">Lãi bán lẻ / bộ</th>
-              <th scope="col">Tổng PV / bộ</th>
-              <th scope="col">Quà Cứu Ngải (ước tính)</th>
+              <th scope="col">Cấp của bạn</th>
+              <th scope="col">Giá nhập (CK)</th>
+              <th scope="col">Bán giá Lẻ (Lãi)</th>
+              <th scope="col">Chênh sỉ qua 42%</th>
+              <th scope="col">Chênh sỉ qua 35%</th>
+              <th scope="col">Chênh sỉ qua 25%</th>
+              <th scope="col">PV &amp; Quà Cứu Ngải</th>
             </tr>
           </thead>
           <tbody id="matrixBody"></tbody>
         </table>
       </div>
+      <p style="margin:8px 0 0;font-size:12px;color:var(--muted);">
+        * Cột <strong>Chênh sỉ qua 42% / 35% / 25%</strong> là lợi nhuận thực nhận khi tuyến dưới ở mức đó lấy hàng (đã trừ thuế TNCN 5%). Tuân thủ đúng giá niêm yết chính hãng, không bán lẻ giảm giá.
+      </p>
     </section>
 
     <!-- Goal Roll-Up Tuyến dưới (ẩn thu nhập cá nhân) -->

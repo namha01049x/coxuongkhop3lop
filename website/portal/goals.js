@@ -286,16 +286,32 @@ async function calculateMatrix() {
     lastRetailProfit = Number(m[activeTierKey].retail_profit);
     updatePeaseSummary();
   }
+  const summaryBar = document.getElementById('matrixSummaryBar');
+  if (summaryBar) {
+    const itemNames = Array.isArray(info.items) ? info.items.join(' + ') : 'Xtra-Cal + Joint Support';
+    summaryBar.innerHTML =
+      `📦 <strong>Bộ đang tính:</strong> ${escHtml(itemNames)} · ` +
+      `<strong>Giá lẻ niêm yết:</strong> ${fmtVnd(info.prices?.retail)} · ` +
+      `<strong>Tổng PV:</strong> ${fmtNum(info.pv, 2)} PV`;
+  }
+  const fmtSpread = (netVal, grossVal) =>
+    netVal !== undefined
+      ? `<strong style="color:var(--navy);">${fmtVnd(netVal)}</strong><div style="font-size:11px;color:var(--muted);">gốc ${fmtVnd(grossVal)}</div>`
+      : '<span style="color:var(--muted);">—</span>';
+  const giftBadge = info.qualifies_49pv_gift
+    ? '<div style="font-size:11.5px;color:var(--emerald);font-weight:700;">✅ Đạt &gt;= 49 PV (+1 bộ)</div>'
+    : '<div style="font-size:11.5px;color:var(--muted);">Chưa đủ 49 PV</div>';
   document.getElementById('matrixBody').innerHTML = tiers
     .map(
       ([tier, t]) => `
       <tr style="${tier === activeTier ? 'background:var(--mint-light);' : ''}">
         <td><strong>${tier}%${tier === activeTier ? ' (Cấp bạn)' : ''}</strong></td>
-        <td>${fmtVnd(info.prices?.retail)}</td>
         <td>${fmtVnd(t?.cost)}</td>
         <td style="color:var(--emerald);font-weight:700;">${fmtVnd(t?.retail_profit)}</td>
-        <td>${fmtNum(info.pv, 2)} PV</td>
-        <td>${info.qualifies_49pv_gift ? 'Đạt mốc >= 49 PV (+1 bộ lẻ)' : 'Chưa đủ 49 PV/đơn'}</td>
+        <td>${fmtSpread(t?.via_42_net, t?.via_42_gross)}</td>
+        <td>${fmtSpread(t?.via_35_net, t?.via_35_gross)}</td>
+        <td>${fmtSpread(t?.via_25_net, t?.via_25_gross)}</td>
+        <td><strong>${fmtNum(info.pv, 2)} PV</strong>${giftBadge}</td>
       </tr>`
     )
     .join('');
