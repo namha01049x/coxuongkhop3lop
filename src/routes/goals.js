@@ -1,5 +1,5 @@
 import { isInSubtree, jsonResponse, requireAuth } from '../lib/http.js';
-import { computeCrossTierMatrix, computeGoalPlan } from '../lib/pricing.js';
+import { computeCrossTierMatrix, computeEffectiveWholesaleTeam, computeGoalPlan } from '../lib/pricing.js';
 
 function currentMonthKey() {
   return new Date().toISOString().slice(0, 7);
@@ -34,7 +34,14 @@ export async function handleGetMyGoal(request, env) {
     .bind(user.id, monthKey)
     .first();
 
-  return jsonResponse({ ok: true, month_key: monthKey, goal, actual });
+  const { results: downlines } = await env.DB.prepare(
+    "SELECT tree_path, discount_tier, status FROM members WHERE tree_path LIKE ? AND id != ? AND status = 'active'"
+  )
+    .bind(`${user.tree_path}%`, user.id)
+    .all();
+  const wholesaleTeam = computeEffectiveWholesaleTeam(user.tree_path, user.discount_tier, downlines || []);
+
+  return jsonResponse({ ok: true, month_key: monthKey, goal, actual, wholesale_team: wholesaleTeam });
 }
 
 /**

@@ -5,6 +5,7 @@ import { DatabaseSync } from "node:sqlite";
 import worker from "../src/worker.js";
 import {
   computeCrossTierMatrix,
+  computeEffectiveWholesaleTeam,
   computeGoalPlan,
   computeMoxaGifts,
 } from "../src/lib/pricing.js";
@@ -242,6 +243,18 @@ test("Stage 2 Unit: Pricing Matrix, 4 Income Modes (>50M) & Moxa Gift Thresholds
     wholesaleTeam: { count25: 5, count35: 7, count42: 8 },
   });
   assert.equal(tier35Plan.wholesaleUnit, duoMatrix.tier35.via_25_net);
+
+  // N-tier Herbalife wholesale tree counter: F1(35%) blocks F2(25%) into 35% bucket; GSV(50%) cuts off branch
+  const counted = computeEffectiveWholesaleTeam("/VA0/", 50, [
+    { tree_path: "/VA0/VA1/", discount_tier: 25, status: "active" },
+    { tree_path: "/VA0/VA2/", discount_tier: 35, status: "active" },
+    { tree_path: "/VA0/VA2/VA21/", discount_tier: 25, status: "active" },
+    { tree_path: "/VA0/VA3/", discount_tier: 42, status: "active" },
+    { tree_path: "/VA0/VA3/VA31/VA311/", discount_tier: 25, status: "active" },
+    { tree_path: "/VA0/VA4/", discount_tier: 50, status: "active" },
+    { tree_path: "/VA0/VA4/VA41/", discount_tier: 25, status: "active" },
+  ]);
+  assert.deepEqual(counted, { count25: 1, count35: 2, count42: 2 });
 
   for (const mode of [
     "retail_only",

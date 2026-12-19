@@ -100,6 +100,54 @@ function computeBundleWholesale(matrix, tier, wholesaleTeam = {}) {
 }
 
 /**
+ * Đếm số người tuyến dưới hưởng Chênh sỉ qua n tầng theo đúng luật Herbalife:
+ * - Cắt nhánh nếu có người trung gian (hoặc chính thành viên đó) đạt cấp >= userTier (ví dụ đã lên GSV 50%).
+ * - Tính theo mức chiết khấu cao nhất trên đường dẫn từ bạn xuống thành viên đó (tránh tính trùng khi F1 ở 35%/42% đứng chắn).
+ */
+export function computeEffectiveWholesaleTeam(userTreePath, userTier, downlines = []) {
+  const result = { count25: 0, count35: 0, count42: 0 };
+  const myTier = Number(userTier || 50);
+  if (myTier < 35 || !userTreePath) return result;
+
+  const tierByCode = new Map();
+  for (const d of downlines || []) {
+    if (d.status && d.status !== 'active') continue;
+    const parts = String(d.tree_path || '').split('/').filter(Boolean);
+    const code = parts[parts.length - 1];
+    if (code) tierByCode.set(code, Number(d.discount_tier || 25));
+  }
+
+  const baseParts = String(userTreePath).split('/').filter(Boolean);
+  for (const d of downlines || []) {
+    if (d.status && d.status !== 'active') continue;
+    const path = String(d.tree_path || '');
+    if (!path.startsWith(userTreePath) || path === userTreePath) continue;
+
+    const relParts = path.split('/').filter(Boolean).slice(baseParts.length);
+    if (!relParts.length) continue;
+
+    let blocked = false;
+    let effectiveTier = 25;
+    for (let i = 0; i < relParts.length; i++) {
+      const segTier = i === relParts.length - 1
+        ? Number(d.discount_tier || 25)
+        : (tierByCode.get(relParts[i]) ?? 25);
+      if (segTier >= myTier) {
+        blocked = true;
+        break;
+      }
+      if (segTier > effectiveTier) effectiveTier = segTier;
+    }
+    if (blocked) continue;
+
+    if (effectiveTier >= 42) result.count42++;
+    else if (effectiveTier >= 35) result.count35++;
+    else result.count25++;
+  }
+  return result;
+}
+
+/**
  * Máy tính ngược Mục tiêu Thu nhập (Tháng -> Tuần -> Ngày) theo 4 chế độ kinh doanh & Phễu 5 bước.
  */
 export function computeGoalPlan({

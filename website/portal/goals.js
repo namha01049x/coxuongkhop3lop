@@ -7,6 +7,7 @@ const PRESET_RATES = {
 };
 
 let lastRetailProfit = 1179140;
+let detectedWholesaleTeam = { count25: 0, count35: 0, count42: 0 };
 
 function updatePeaseSummary() {
   const box = document.getElementById('peaseSummaryBox');
@@ -302,6 +303,24 @@ async function calculateMatrix() {
 
 async function loadMyGoalAndRollup({ restoreForm = false } = {}) {
   const { ok, data } = await apiJson('/api/goals/me');
+  if (ok && data.wholesale_team) {
+    detectedWholesaleTeam = data.wholesale_team;
+    if (restoreForm) {
+      const sumNow =
+        Number(document.getElementById('teamCount25')?.value || 0) +
+        Number(document.getElementById('teamCount35')?.value || 0) +
+        Number(document.getElementById('teamCount42')?.value || 0);
+      const sumTree =
+        Number(detectedWholesaleTeam.count25 || 0) +
+        Number(detectedWholesaleTeam.count35 || 0) +
+        Number(detectedWholesaleTeam.count42 || 0);
+      if (sumNow === 0 && sumTree > 0) {
+        document.getElementById('teamCount25').value = detectedWholesaleTeam.count25 || 0;
+        document.getElementById('teamCount35').value = detectedWholesaleTeam.count35 || 0;
+        document.getElementById('teamCount42').value = detectedWholesaleTeam.count42 || 0;
+      }
+    }
+  }
   if (ok && data.goal) {
     document.getElementById('sumMonthBundles').textContent =
       `${data.actual?.bundles || 0} / ${data.goal.target_bundles} bộ`;
@@ -503,6 +522,13 @@ document.addEventListener('DOMContentLoaded', async () => {
       setPlanStale(true);
     })
   );
+  document.getElementById('autoCountTeamBtn')?.addEventListener('click', () => {
+    document.getElementById('teamCount25').value = detectedWholesaleTeam.count25 || 0;
+    document.getElementById('teamCount35').value = detectedWholesaleTeam.count35 || 0;
+    document.getElementById('teamCount42').value = detectedWholesaleTeam.count42 || 0;
+    syncGoalUi();
+    setPlanStale(true);
+  });
   document.getElementById('comboSelect').addEventListener('change', () => {
     syncComboToMatrix();
     setPlanStale(true);
