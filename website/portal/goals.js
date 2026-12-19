@@ -306,6 +306,7 @@ async function calculateMatrix() {
       ([tier, t]) => `
       <tr style="${tier === activeTier ? 'background:var(--mint-light);' : ''}">
         <td><strong>${tier}%${tier === activeTier ? ' (Cấp bạn)' : ''}</strong></td>
+        <td>${fmtVnd(info.prices?.retail)}</td>
         <td>${fmtVnd(t?.cost)}</td>
         <td style="color:var(--emerald);font-weight:700;">${fmtVnd(t?.retail_profit)}</td>
         <td>${fmtSpread(t?.via_42_net, t?.via_42_gross)}</td>
